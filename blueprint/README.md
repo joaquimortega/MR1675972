@@ -23,9 +23,12 @@ Notation: r = 1-|z|², E = Σ z_k∂_k, ε_j = dz̄_j∧, ι_j its contraction, 
 lemma, on frames (diagonalize β and ∂ρ simultaneously). Prop 3.1 by direct integration by parts of test forms (check against
 det(β)β⁻¹ being divergence free, i.e. the Kähler identity, in coordinates). Props 3.3/3.6 **without analytic continuation**: cut off by χ(-ρ/ε);
 the commutator ⟨∂̄χ_ε∧g, φ⟩_Ω = χ'(-ρ/ε)(-ρ/ε)/B · (∂ρ⌟φ, g) is bounded and supported in {ε<-ρ<2ε}, so it tends to 0 for every α>0.
-Prop 3.4 **without Lemma 3.5**: C_c^∞ is dense in the graph norm of ∂̄ (constant coefficients) when α≥1: logarithmic cutoff
-η_ε(-ρ) with |η'(t)| ≤ 1/(t log(1/ε)): |∂̄η∧g|²_Ω(-ρ)^α dV ≤ C|η'|²(-ρ)²·(-ρ)^{α-2}·…; settle the exact power (the norm of ∂̄ρ is
-|∂̄ρ|²_Ω = (-ρ)|∂̄ρ|²_β/B·…, compute it from Lemma 2.1) — then mollify the compactly supported form.
+Prop 3.4 **without Lemma 3.5** for a general operator P; two steps, in this order (t = -ρ, ‖g‖²_α ≈ ∫ t^{α-1}(t|g|²+|∂̄ρ∧g|²) dm):
+ (a) forms smooth up to the boundary are dense in the graph norm of ∂̄ for α ≥ 1: partition of unity, inward shift g(·-εν) (dilation on the ball)
+     and mollification at a scale ≪ ε; they commute with ∂̄. The anisotropy costs |∂̄ρ(z)-∂̄ρ(z-εν)|²|g(z-εν)|² ≤ Cε²|g|² ≤ C'ε t(z-εν)|g(z-εν)|²,
+     because t(z-εν) ≥ t(z)+cε, and t(z)^{α-1} ≤ t(z-εν)^{α-1} because α ≥ 1 (this is where α ≥ 1 is needed);
+ (b) for g *smooth up to the boundary* cut off by η_ε(t), |η_ε'(t)| ≤ 2/(t log(1/ε)), supported in ε² < t < ε: |∂̄ρ|²_Ω = t|∂̄ρ|²_β/B, so
+     ‖∂̄η_ε∧g‖²_α ≤ C∫ |η_ε'|² t^α dm ≤ C/log(1/ε) → 0 for α ≥ 1. (For a general g ∈ L²_α step (b) fails: do (a) first.)
 Prop 3.7 and (3.6): abstract Hilbert complex.
 
 **Ball: polynomial Hodge theory** (M04, M05). On forms with polynomial coefficients in (z, z̄):
@@ -54,7 +57,7 @@ Prop 3.7 and (3.6): abstract Hilbert complex.
 
 **Boundary kernel (5.2)** (M07). For |z|<1, t_1,…,t_q ⊥ z (that is ∑ t_{i,j} z̄_j = 0), m = α+n-q-1, A = 1-ζ̄·z, the contracted conjugate kernel is
  κ = c q! (z·dζ̄)∧(t_1·dζ̄)∧…∧(t_q·dζ̄) / (Ā^m A^{q+1}), c = Γ(m)/Γ(n+α), smooth for ζ in the closed ball, and
- ∂̄κ = 0 for κ up to the A-factor: κ is ∂̄_ζ of the analogous h (do it directly or show ∂̄_ζκ=0 only modulo what is needed; `(∂̄*v, κ) = (v, ∂̄κ)`),
+ ∂̄_ζκ = 0 exactly (Ā is holomorphic in ζ, ∂̄_ζA = -z·dζ̄ and (z·dζ̄)∧(z·dζ̄) = 0), hence (∂̄*v, κ) = (v, ∂̄κ) = 0, and
  ∂̄*_ακ = c m q! Ā^{-m-1}[ (1-|z|²)A^{-q-1}T - A^{-q}T - A^{-q-1}Σ_i ±(ζ̄·t_i) z∧T_î ],  T = t_1∧…∧t_q,
  and the last two terms are -(1/q)·(alternated z-derivative along t_i of the numerator of κ^{q-1}); for q = 0:
  ∂̄*κ = (1-|z|²)/(Ā^{n+α}A) - Ā^{-(n+α)}, which also proves the kernel (5.1).
