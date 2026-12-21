@@ -11,7 +11,7 @@ pages 2–28). TeX preprint `literature/mats2.tex` differs from the print (secti
 | Thm 5.1, 5.2, 6.1, Prop 6.2, Thm 6.3 | ball, all α>0, **unconditional**: the paper's "well-known" input (5.5) is not used |
 | boundary complex (K_b, α = 1 in Prop 4.1/Thm 4.3), Prop 4.2 | second wave (M12), nothing depends on it |
 | Prop 6.4, (6.6)–(6.9) | only sketched/cited in the paper; second wave (M13) |
-| Remarks 2, 4 | explicit claims, M11 |
+| Remarks 2, 4 | explicit claims, M11, in corrected form (NOTEBOOK N-37: the guess (3.7) is false for 0<α<1; N-66: the kernel for n = 1) |
 α = 0 in Thms 5.1, 5.2 is not meaningful as printed (Γ(α), pole at q = n-1): stated for α > 0.
 §§2–5: (0,q)-forms, all degrees together (`Form n`); (p,q)-forms only in §6, `K_α` acting on coefficients of dζ^I.
 Definitions: `Defs.lean` (frozen). Main statements: `Statements.lean` (each moves verbatim to its module). Namespace `CH`.
@@ -22,7 +22,8 @@ Notation: r = 1-|z|², E = Σ z_k∂_k, ε_j = dz̄_j∧, ι_j its contraction, 
 **General D** (M01–M03). Ω = β + ∂ρ⊗∂̄ρ/(-ρ) is a rank-one update of β; Lemma 2.1 is Sherman–Morrison plus the matrix determinant
 lemma, on frames (diagonalize β and ∂ρ simultaneously). Prop 3.1 by direct integration by parts of test forms (check against
 det(β)β⁻¹ being divergence free, i.e. the Kähler identity, in coordinates). Props 3.3/3.6 **without analytic continuation**: cut off by χ(-ρ/ε);
-the commutator ⟨∂̄χ_ε∧g, φ⟩_Ω = χ'(-ρ/ε)(-ρ/ε)/B · (∂ρ⌟φ, g) is bounded and supported in {ε<-ρ<2ε}, so it tends to 0 for every α>0.
+with t = -ρ, Lemma 2.1 and ∂ρ⌟∂ρ⌟φ = 0 give |⟨∂̄χ_ε∧g, φ⟩_Ω| t^α dV ≤ C t^{α-1}|∂̄ρ∧g|_β dm on {ε<t<2ε}, and by Cauchy–Schwarz
+ ∫ t^{α-1}|∂̄ρ∧g| ≤ (∫_{ε<t<2ε} t^{α-1})^{1/2}(∫ t^{α-1}|∂̄ρ∧g|²)^{1/2} → 0 for every α>0 (the integrand is not bounded for general g ∈ L²_α; NOTEBOOK N-25).
 Prop 3.4 **without Lemma 3.5** for a general operator P; two steps, in this order (t = -ρ, ‖g‖²_α ≈ ∫ t^{α-1}(t|g|²+|∂̄ρ∧g|²) dm):
  (a) forms smooth up to the boundary are dense in the graph norm of ∂̄ for α ≥ 1: partition of unity, inward shift g(·-εν) (dilation on the ball)
      and mollification at a scale ≪ ε; they commute with ∂̄. The anisotropy costs |∂̄ρ(z)-∂̄ρ(z-εν)|²|g(z-εν)|² ≤ Cε²|g|² ≤ C'ε t(z-εν)|g(z-εν)|²,
