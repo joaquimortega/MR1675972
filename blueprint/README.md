@@ -75,7 +75,8 @@ Prop 3.7 and (3.6): abstract Hilbert complex.
  Prop 6.2 and Thm 6.3 are then algebra of the relations ∂̄K+K∂̄ = I-P, ∂K_α = -K_{α+1}∂.
 
 Numerics (`scratch/numerics`, local): (5.2), (5.3) as in `Defs.lean` agree with the true canonical operator for n = 2, q = 0, 1,
-α ∈ {0.3, 0.5, 1, 1.7, 2.5} (1e-14 for α ≥ 1; quadrature-limited for α < 1).  The coordinator checks n = 3, q = 2 separately.
+α ∈ {0.3, 0.5, 1, 1.7, 2.5} (1e-14 for α ≥ 1; quadrature-limited for α < 1).  The also checked: n = 3, q = 0, 1, 2, exactly as written in `Defs.lean`
+(`n3_check.py`, `n3_orth.py`); Lemma 2.1 and `dbarStar` for a non-constant, non-diagonal β, n = 2 (`general_rho.py`, exact).
 
 **Thm 6.1 in degree 0**: Props 3.2, 3.6 say nothing about orthogonality to A²_{α+1} (gap of the paper too). Either (∂_jf,h)_{α+1} = (n+α)(f,z_jh)_α for
  holomorphic *polynomials* h and density, or pass to the limit in the polynomial identity (preferred).
