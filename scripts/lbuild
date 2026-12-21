@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# lake build with a memory cap and at most 2 concurrent Lean builds on this machine (all
+# lake build with a memory cap and one Lean build at a time on this machine (all
 # worktrees of this project share the slots).  Usage: scripts/lbuild <lake build args>
 # Run it from the root of your worktree.  When all slots are busy it polls every slot (not only
 # slot 1) until one is free.
 set -uo pipefail
 while true; do
-  for i in 1 2; do
+  for i in 1; do
     exec 9>/tmp/mr1675972-build-$i.lock
     if flock -n 9; then
       exec systemd-run --user --scope -q -p MemoryMax=6G -p MemorySwapMax=0 \

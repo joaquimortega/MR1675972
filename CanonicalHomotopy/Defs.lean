@@ -248,4 +248,75 @@ def opKBdry (α : ℝ) (f : Form n) : Form n := fun J z ↦
 def opP (α : ℝ) (f : Form n) : Form n := fun J z ↦
   if J = ∅ then pairing α f fun ζ ↦ Pi.single ∅ ((1 - bdot ζ z) ^ (-(n + α : ℝ) : ℂ)) else 0
 
+/-! ## The adjoint of `~` -/
+
+/-- The operator `M` of Proposition 5.4, for `g = a + dξ̄ ∧ b` on `ℂⁿ⁺¹`; `ξ` is the last
+coordinate. -/
+def opM (ρ : (Fin n → ℂ) → ℝ) (α : ℝ) (g : Form (n + 1)) : Form n := fun J z ↦
+  ((α - 1) / Real.pi : ℝ) * ∫ τ in Metric.ball (0 : ℂ) 1, ((1 - ‖τ‖ ^ 2) ^ (α - 2) : ℝ) *
+    (g (J.map Fin.castSuccEmb) (Fin.snoc z (√(-ρ z) * τ)) -
+      conj τ / √(-ρ z) * wedge (dbarRho ρ z) (fun I ↦ (-1) ^ #I *
+        g (insert (Fin.last n) (I.map Fin.castSuccEmb)) (Fin.snoc z (√(-ρ z) * τ))) J)
+
+/-! ## `(p,q)`-forms in the ball -/
+
+/-- Coefficients `f I J` of a form `∑ f_{IJ} dz̄_J ∧ dz_I` on `ℂⁿ`. -/
+abbrev PQForm (n : ℕ) := Finset (Fin n) → Form n
+
+/-- `f` is a `(p,q)`-form. -/
+def IsBidegree (p q : ℕ) (f : PQForm n) : Prop := ∀ I J, #I ≠ p ∨ #J ≠ q → f I J = 0
+
+/-- The coefficients are smooth on the closed ball. -/
+def PQSmooth (f : PQForm n) : Prop := ∀ I, SmoothUpTo (rhoBall n) (f I)
+
+/-- `f = g` on the open ball. -/
+def EqBall (f g : PQForm n) : Prop := ∀ I J, EqOn (f I J) (g I J) (dom (rhoBall n))
+
+/-- The complex conjugate form. -/
+def pqConj (f : PQForm n) : PQForm n := fun I J z ↦ (-1) ^ (#I * #J) * conj (f J I z)
+
+/-- `∂̄f`. -/
+def pqDbar (f : PQForm n) : PQForm n := fun I ↦ dbar (f I)
+
+/-- `∂f`. -/
+def pqD (f : PQForm n) : PQForm n := fun I J z ↦
+  (-1) ^ #J * ∑ k ∈ I, sgn k I * dz k (f (I.erase k) J) z
+
+open Classical in
+/-- `K_α`, acting on the coefficients of `dζ_I`: the representative that is smooth on the closed
+ball. It vanishes on `(p,0)`-forms. -/
+def opK (α : ℝ) (f : PQForm n) : PQForm n := fun I J z ↦
+  if h : z ∈ closure (dom (rhoBall n)) ∧ ∃ u, SmoothUpTo (rhoBall n) u ∧
+    IsCanonical (rhoBall n) α (fun J ↦ if J = ∅ then 0 else f I J) u then h.2.choose J z else 0
+
+open Classical in
+/-- The orthogonal projection on the `∂̄`-closed forms, acting on the coefficients of `dζ_I`: it is
+`∂̄K_α` on `(p,q)`-forms with `q ≥ 1` and `P_α` on `(p,0)`-forms. -/
+def opQ (α : ℝ) (f : PQForm n) : PQForm n := fun I J z ↦
+  if h : z ∈ closure (dom (rhoBall n)) ∧ ∃ u, SmoothUpTo (rhoBall n) u ∧
+    IsProj (rhoBall n) α (f I) u then h.2.choose J z else 0
+
+/-- `K̄_α f`, the conjugate of `K_α f̄`. -/
+def opKbar (α : ℝ) (f : PQForm n) : PQForm n := pqConj (opK α (pqConj f))
+
+/-- The conjugate of `opQ`. -/
+def opQbar (α : ℝ) (f : PQForm n) : PQForm n := pqConj (opQ α (pqConj f))
+
+/-- `M_α = (i/2)(K̄_α K_{α+1} - K_α K̄_{α+1})`. -/
+def opMdd (α : ℝ) (f : PQForm n) : PQForm n :=
+  (Complex.I / 2) • (opKbar α (opK (α + 1) f) - opK α (opKbar (α + 1) f))
+
+/-- `D_α`, the projection on the `d`-closed forms. For `q ≥ 1` this is
+`(∂K̄_α ∂̄K_α + ∂̄K_α ∂K̄_α)/2`, for functions `P_α P̄_α`. -/
+def opD (α : ℝ) (f : PQForm n) : PQForm n :=
+  (1 / 2 : ℂ) • (opQbar α (opQ α f) + opQ α (opQbar α f))
+
+/-- `Π_α = ∂̄K_α + ∂K̄_α - D_α`, the projection on the `∂∂̄`-closed forms. -/
+def opPi (α : ℝ) (f : PQForm n) : PQForm n := opQ α f + opQbar α f - opD α f
+
+/-- `R_α dθ`, by the formula after (6.5). -/
+def opRd (α : ℝ) (f : PQForm n) : PQForm n :=
+  opKbar α (pqD f) + opK α (pqDbar f) - (1 / 2 : ℂ) •
+    (opKbar α (pqD (opK α (pqDbar f))) + opK α (pqDbar (opKbar α (pqD f))))
+
 end CH

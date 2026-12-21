@@ -75,7 +75,14 @@ Prop 3.7 and (3.6): abstract Hilbert complex.
  Prop 6.2 and Thm 6.3 are then algebra of the relations ∂̄K+K∂̄ = I-P, ∂K_α = -K_{α+1}∂.
 
 Numerics (`scratch/numerics`, local): (5.2), (5.3) as in `Defs.lean` agree with the true canonical operator for n = 2, q = 0, 1,
-α ∈ {0.3, 0.5, 1, 1.7, 2.5} (1e-14 for α ≥ 1; quadrature-limited for α < 1).  The author of M07/M08 must check n = 3, q = 0, 1, 2 before anything else.
+α ∈ {0.3, 0.5, 1, 1.7, 2.5} (1e-14 for α ≥ 1; quadrature-limited for α < 1).  The coordinator checks n = 3, q = 2 separately.
+
+**Thm 6.1 in degree 0**: Props 3.2, 3.6 say nothing about orthogonality to A²_{α+1} (gap of the paper too). Either (∂_jf,h)_{α+1} = (n+α)(f,z_jh)_α for
+ holomorphic *polynomials* h and density, or pass to the limit in the polynomial identity (preferred).
+
+**Spikes** (prove in Lean first, everything else rests on them): C: (H3) and the spectral gap. D: (R2) and (R4). A: the change of frame in
+ `formInner` is Cauchy–Binet for minors: search Mathlib/Tau Ceti first; if missing it is its own file. D also owns a named transfer lemma from
+ `Fin n → ℂ` (sup norm, complex values) to `EuclideanSpace ℝ` and real values for the Tau Ceti theorem used in (R5).
 
 ## 3. Modules
 | Module | File | Content | Depends | Author |
@@ -89,12 +96,13 @@ Numerics (`scratch/numerics`, local): (5.2), (5.3) as in `Defs.lean` agree with 
 | M07 | BoundaryKernel | `bergman_ball`, approximate identity, `theorem51_boundary` | M04, M05 (M06 only for non-polynomial f) | E |
 | M08 | InteriorKernel | fibre integrals, hypergeometric/Jacobi, continuation, `theorem51_interior` | M05, M07, M09 | E |
 | M09 | UpDown | `IsDefining.rhoUp`, `prop41_*`, `theorem43_*`, Prop 5.4 | M01–M03 | B |
-| M10 | DDbar | `theorem61_*`, (p,q)-forms, Prop 6.2, Thm 6.3 (author states them) | M05, M06 | F |
+| M10 | DDbar | `theorem61_*`, (p,q)-forms, `prop62_*`, `homotopy_pq`, `theorem63_*` | M02, M05, M06 | F |
 | M11 | Remarks | Remark 2 (disc counterexample, non-surjectivity), Remark 4 | M05, M08 | F |
 
 ### Interface contract (names other modules may use)
 M02: `ip_add_left`, `ip_smul_left`, `ip_conj_symm`, `norm_ip_le`, `MemL2.add/.sub/.const_smul`, `MemL2.of_smoothUpTo` (α>0),
- `IsWeakDbar.of_contDiffOn` (∂̄ classical = weak), `ae_eq_zero_of_ip_self`, `exists_memL2_limit` (completeness).
+ `IsWeakDbar.of_contDiffOn` (∂̄ classical = weak), `ae_eq_zero_of_ip_self`, and an actual Hilbert space `L2 ρ α` (a.e. classes, isometric to an `Lp`; `prop37` needs K_α bounded,
+ by the closed graph theorem) with `MemL2.toL2`, `inner_toL2`, `exists_rep`.
 M04: `PolyForm`-free formulation preferred: predicate `IsPoly (f : Form n)`; `IsPoly.dbar`, `IsPoly.dbarStarBall`, `IsPoly.lieDz`;
  `polyK α f`, `polyKstar α f`, `polyN α f`, `polyProj α f` with `IsPoly`, their defining equations, bounds and commutation lemmas.
 M05: `isCanonical_polyK`, `isProj_polyProj`, `exists_poly_approx` (L²_α), `IsCanonical.norm_le` (∃ C(α,n)).

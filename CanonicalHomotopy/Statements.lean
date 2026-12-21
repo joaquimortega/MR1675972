@@ -49,7 +49,7 @@ theorem solvable_ball (hα : 0 < α) : Solvable (rhoBall n) α := by
 /-! ### Section 3 -/
 
 /-- **Proposition 3.1**: `dbarStar` is the formal adjoint of `∂̄`. -/
-theorem prop31 (hρ : IsDefining ρ) (hα : 0 < α) (hf : ∀ J, IsTest (dom ρ) (f J))
+theorem prop31 (hρ : IsDefining ρ) (hf : ∀ J, ContDiffOn ℝ 1 (f J) (dom ρ))
     (hg : ∀ J, IsTest (dom ρ) (g J)) : ip ρ α (dbar f) g = ip ρ α f (dbarStar ρ α g) := by
   sorry
 
@@ -82,19 +82,27 @@ theorem IsCanonical.ae_eq (hρ : IsDefining ρ) (hα : 0 < α) {u v : Form n}
   sorry
 
 /-- The homotopy relation **(1.3)**: `K_α ∂̄f + ∂̄K_α f = f - P_α f`. -/
-theorem homotopy (hρ : IsDefining ρ) (hα : 0 < α) (hs : Solvable ρ α) {f₀ p v w : Form n}
+theorem homotopy (hρ : IsDefining ρ) (hα : 0 < α) {f₀ p v w : Form n}
     (hf : MemL2 ρ α f) (hg : MemL2 ρ α g) (hfg : IsWeakDbar (dom ρ) f g)
     (h₀ : f₀ = fun J ↦ if J = ∅ then f ∅ else 0) (hp : IsProj ρ α f₀ p)
     (hv : IsCanonical ρ α g v) (hw : IsCanonical ρ α (f - f₀) w) :
     IsWeakDbar (dom ρ) w (f - p - v) := by
   sorry
 
-/-- **Proposition 3.7**: `K*_α f ∈ Dom ∂̄*_α` and `∂̄K_α f + ∂̄*_α K*_α f = f - P_α f`, for forms of
-positive degree. The operator `K*_α` is given by its defining property. -/
-theorem prop37 (hρ : IsDefining ρ) (hα : 0 < α) (hs : Solvable ρ α) {p v : Form n}
-    (hp : IsProj ρ α f p) (hv : MemL2 ρ α v) (hv0 : v ∅ = 0)
-    (h : ∀ g u, IsCanonical ρ α g u → ip ρ α u f = ip ρ α g v) :
-    IsAdjointDbar ρ α v (f - p) := by
+/-- **Proposition 3.7**: the adjoint `v = K*_α f` exists, is in `Dom ∂̄*_α`, and
+`∂̄*_α K*_α f = f - p`, where `p` is the projection of `f` on `𝒦_α`; `p = ∂̄K_α f` in positive
+degree and `p = P_α f` on functions. -/
+theorem prop37 (hρ : IsDefining ρ) (hα : 0 < α) (hs : Solvable ρ α) {p : Form n}
+    (hp : IsProj ρ α f p) : ∃ v, v ∅ = 0 ∧
+      (∀ g u, IsCanonical ρ α g u → ip ρ α u f = ip ρ α g v) ∧ IsAdjointDbar ρ α v (f - p) := by
+  sorry
+
+/-- **(3.6)**: `□_α` is surjective on the complement of the holomorphic functions. Here `e` is
+`E_α f`, `a = ∂̄*_α e` and `b = ∂̄e`. -/
+theorem eq36 (hρ : IsDefining ρ) (hα : 0 < α) (hs : Solvable ρ α) {f₀ p : Form n}
+    (hf : MemL2 ρ α f) (h₀ : f₀ = fun J ↦ if J = ∅ then f ∅ else 0) (hp : IsProj ρ α f₀ p) :
+    ∃ e a b c d, IsAdjointDbar ρ α e a ∧ IsWeakDbar (dom ρ) e b ∧ IsWeakDbar (dom ρ) a c ∧
+      IsAdjointDbar ρ α b d ∧ MemL2 ρ α c ∧ f - p = c + d := by
   sorry
 
 /-! ### Section 4 -/
@@ -114,7 +122,7 @@ theorem prop41_i_mem (hρ : IsDefining ρ) (hα : 1 < α) :
   sorry
 
 /-- **Proposition 4.1 (ii)**. -/
-theorem prop41_ii (hρ : IsDefining ρ) (hα : 1 < α) (hf : MemL2 ρ α f) (hg : MemL2 ρ α g) :
+theorem prop41_ii (hρ : IsDefining ρ) (hf : MemL2 ρ α f) (hg : MemL2 ρ α g) :
     IsWeakDbar (dom (rhoUp ρ)) (lift f) (lift g) ↔ IsWeakDbar (dom ρ) f g := by
   sorry
 
@@ -139,6 +147,12 @@ theorem theorem43_proj (hρ : IsDefining ρ) (hα : 1 < α) :
     IsProj (rhoUp ρ) (α - 1) (lift f) (lift u) ↔ IsProj ρ α f u := by
   sorry
 
+/-- **Proposition 5.4**: `M` is the adjoint of `~`. -/
+theorem prop54 (hρ : IsDefining ρ) (hα : 1 < α) (hf : MemL2 ρ α f) {g : Form (n + 1)}
+    (hg : MemL2 (rhoUp ρ) (α - 1) g) :
+    MemL2 ρ α (opM ρ α g) ∧ ip (rhoUp ρ) (α - 1) (lift f) g = ip ρ α f (opM ρ α g) := by
+  sorry
+
 /-! ### Section 5 -/
 
 /-- The Bergman projection of the ball has the kernel (5.1). -/
@@ -153,7 +167,7 @@ theorem theorem51_interior (hα : 0 < α) (hf : SmoothUpTo (rhoBall n) f) (h0 : 
 
 /-- **Theorem 5.1 (5.2)**: at boundary points the complex tangential part of `K_α f` is given by
 the kernel (5.2). -/
-theorem theorem51_boundary (hα : 0 < α) (hf : SmoothUpTo (rhoBall n) f) (h0 : f ∅ = 0)
+theorem theorem51_boundary (hα : 0 < α) (hf : SmoothUpTo (rhoBall n) f)
     (hu : SmoothUpTo (rhoBall n) u) (h : IsCanonical (rhoBall n) α f u) {z : Fin n → ℂ}
     (hz : rhoBall n z = 0) : wedge z (u · z) = wedge z (opKBdry α f · z) := by
   sorry
@@ -174,6 +188,13 @@ theorem theorem52_adjoint (hα : 0 < α) (hf : SmoothUpTo (rhoBall n) f) :
       ∀ g u, IsCanonical (rhoBall n) α g u → ip (rhoBall n) α u f = ip (rhoBall n) α g v := by
   sorry
 
+/-- **Theorem 5.2** for the equation `□_α v = f - P_α f`. -/
+theorem theorem52_box (hα : 0 < α) (hf : SmoothUpTo (rhoBall n) f) : ∃ v p,
+    SmoothUpTo (rhoBall n) v ∧ IsProj (rhoBall n) α (fun J ↦ if J = ∅ then f ∅ else 0) p ∧
+      ∀ J, EqOn (dbar (dbarStarBall α v) J + dbarStarBall α (dbar v) J) (f J - p J)
+        (dom (rhoBall n)) := by
+  sorry
+
 /-! ### Section 6 -/
 
 /-- **Theorem 6.1 (6.2)**: `∂/∂z_j K_α = K_{α+1} ∂/∂ζ_j`. -/
@@ -187,5 +208,49 @@ theorem theorem61_proj (hα : 0 < α) (j : Fin n) (hf : SmoothUpTo (rhoBall n) f
     (hu : SmoothUpTo (rhoBall n) u) (h : IsProj (rhoBall n) α f u) :
     IsProj (rhoBall n) (α + 1) (lieDz j f) (lieDz j u) := by
   sorry
+
+section PQForms
+
+variable {p : ℕ} {f θ : PQForm n}
+
+/-- **Proposition 6.2** for `K_α`. -/
+theorem prop62_canonical (hα : 0 < α) (hf : PQSmooth f) :
+    EqBall (pqD (opK α f)) (-opK (α + 1) (pqD f)) := by
+  sorry
+
+/-- **Proposition 6.2** for the projections; on `(p,0)`-forms `opQ` is `P_α`. -/
+theorem prop62_proj (hα : 0 < α) (hf : PQSmooth f) :
+    EqBall (pqD (opQ α f)) (opQ (α + 1) (pqD f)) := by
+  sorry
+
+/-- The homotopy formula for `(p,q)`-forms, `q ≥ 1`. -/
+theorem homotopy_pq (hα : 0 < α) (hf : PQSmooth f) (hq : 1 ≤ q) (hd : IsBidegree p q f) :
+    EqBall (pqDbar (opK α f) + opK α (pqDbar f)) f := by
+  sorry
+
+/-- **Theorem 6.3 (a)**: `D_α` is a projection onto the `d`-closed forms. -/
+theorem theorem63_a (hα : 0 < α) (hf : PQSmooth f) (hd : IsBidegree q q f) :
+    PQSmooth (opD α f) ∧ EqBall (pqD (opD α f)) 0 ∧ EqBall (pqDbar (opD α f)) 0 ∧
+      (EqBall (pqD f) 0 → EqBall (pqDbar f) 0 → EqBall (opD α f) f) := by
+  sorry
+
+/-- **Theorem 6.3 (b)**: `Π_α` is a projection onto the `∂∂̄`-closed forms. -/
+theorem theorem63_b (hα : 0 < α) (hf : PQSmooth f) (hd : IsBidegree q q f) :
+    PQSmooth (opPi α f) ∧ EqBall (pqD (pqDbar (opPi α f))) 0 ∧
+      (EqBall (pqD (pqDbar f)) 0 → EqBall (opPi α f) f) := by
+  sorry
+
+/-- **Theorem 6.3 (c), (6.4)**: `M_α(i∂∂̄u) = u - Π_α u`. -/
+theorem theorem63_c1 (hα : 0 < α) (hf : PQSmooth f) (hd : IsBidegree q q f) :
+    EqBall (opMdd α (Complex.I • pqD (pqDbar f))) (f - opPi α f) := by
+  sorry
+
+/-- **Theorem 6.3 (c), (6.5)**: `i∂∂̄M_α θ = D_{α+1} θ = θ - R_{α+1} dθ`. -/
+theorem theorem63_c2 (hα : 0 < α) (hθ : PQSmooth θ) (hq : 1 ≤ q) (hd : IsBidegree q q θ) :
+    EqBall (Complex.I • pqD (pqDbar (opMdd α θ))) (opD (α + 1) θ) ∧
+      EqBall (opD (α + 1) θ) (θ - opRd (α + 1) θ) := by
+  sorry
+
+end PQForms
 
 end CH
