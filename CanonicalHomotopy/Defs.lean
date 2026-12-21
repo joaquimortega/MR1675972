@@ -1,0 +1,251 @@
+/-
+Copyright (c) 2026 Joaquim Ortega-Cerdà. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Joaquim Ortega-Cerdà
+-/
+module
+
+public import Mathlib
+
+/-!
+# Statement-level definitions
+
+M. Andersson, J. Boo, J. Ortega-Cerdà, *Canonical homotopy operators for the `∂̄` complex in
+strictly pseudoconvex domains*, Bull. Soc. Math. France **126** (1998), 245–271 (MR1675972).
+
+This file imports only `Mathlib` and contains every definition that appears in the statements of
+the main theorems. It is copied verbatim into `CHChallenge.lean`, so it must stay free of project
+imports.
+
+## Conventions
+
+* `ℂⁿ` is `Fin n → ℂ` with Lebesgue measure `volume`.
+* A form `∑_J f_J dz̄_J` is the family `f : Finset (Fin n) → (Fin n → ℂ) → ℂ` of its coefficients,
+  `dz̄_J` being the wedge product in increasing order; a `(0,q)`-form has `f J = 0` for `#J ≠ q`.
+* `|dz_j| = 1` for the metric form `i ∑ dz_j ∧ dz̄_j`, whose volume form is `2ⁿ` times Lebesgue
+  measure. These are the normalizations of the paper.
+* The operator `K_α` is described by the relation `CH.IsCanonical`: `K_α f = u` when `u` is the
+  minimal solution of `∂̄u = Πf`, `Π` being the orthogonal projection onto the `∂̄`-closed forms.
+-/
+
+@[expose] public noncomputable section
+
+open MeasureTheory Set Finset Matrix
+open scoped ComplexConjugate ComplexOrder ContDiff
+
+namespace CH
+
+/-! ## Forms and the operator `∂̄` -/
+
+/-- Coefficients of a form `∑_J f_J dz̄_J` on `ℂⁿ`, all degrees together. -/
+abbrev Form (n : ℕ) := Finset (Fin n) → (Fin n → ℂ) → ℂ
+
+variable {n : ℕ}
+
+/-- `f` is a `(0,q)`-form. -/
+def IsDegree (q : ℕ) (f : Form n) : Prop := ∀ J, #J ≠ q → f J = 0
+
+/-- The derivative `∂g/∂z_j`. -/
+def dz (j : Fin n) (g : (Fin n → ℂ) → ℂ) (z : Fin n → ℂ) : ℂ :=
+  (fderiv ℝ g z (Pi.single j 1) - Complex.I * fderiv ℝ g z (Pi.single j Complex.I)) / 2
+
+/-- The derivative `∂g/∂z̄_j`. -/
+def dzbar (j : Fin n) (g : (Fin n → ℂ) → ℂ) (z : Fin n → ℂ) : ℂ :=
+  (fderiv ℝ g z (Pi.single j 1) + Complex.I * fderiv ℝ g z (Pi.single j Complex.I)) / 2
+
+/-- The sign `(-1)^#{i ∈ J | i < j}` of `dz̄_j ∧ dz̄_{J \ {j}} = ± dz̄_J`. -/
+def sgn (j : Fin n) (J : Finset (Fin n)) : ℂ := (-1) ^ #{i ∈ J | i < j}
+
+/-- The wedge product `(∑_j a_j dz̄_j) ∧ v` at a point. -/
+def wedge (a : Fin n → ℂ) (v : Finset (Fin n) → ℂ) (J : Finset (Fin n)) : ℂ :=
+  ∑ j ∈ J, sgn j J * a j * v (J.erase j)
+
+/-- The contraction of `v` at a point with the vector `∑_j a_j ∂/∂z̄_j`. -/
+def contract (a : Fin n → ℂ) (v : Finset (Fin n) → ℂ) (J : Finset (Fin n)) : ℂ :=
+  ∑ j ∈ Jᶜ, sgn j J * a j * v (insert j J)
+
+/-- `∂̄f`, for differentiable coefficients. -/
+def dbar (f : Form n) : Form n := fun J z ↦ ∑ j ∈ J, sgn j J * dzbar j (f (J.erase j)) z
+
+/-- The Lie derivative `∂f/∂z_j`. -/
+def lieDz (j : Fin n) (f : Form n) : Form n := fun J ↦ dz j (f J)
+
+/-! ## The metric -/
+
+/-- The inner product of forms at a point, for the Gram matrix `G j k = ⟨dz̄_j, dz̄_k⟩`. -/
+def formInner (G : Matrix (Fin n) (Fin n) ℂ) (v w : Finset (Fin n) → ℂ) : ℂ :=
+  ∑ I, ∑ J, if h : #J = #I then
+    (G.submatrix (I.orderEmbOfFin rfl) (J.orderEmbOfFin h)).det * v I * conj (w J) else 0
+
+/-- The matrix `∂²ρ/∂z_j∂z̄_k` of the form `β = i∂∂̄ρ`. -/
+def betaMatrix (ρ : (Fin n → ℂ) → ℝ) (z : Fin n → ℂ) : Matrix (Fin n) (Fin n) ℂ :=
+  Matrix.of fun j k ↦ dz j (dzbar k fun w ↦ (ρ w : ℂ)) z
+
+/-- The components of `∂̄ρ`. -/
+def dbarRho (ρ : (Fin n → ℂ) → ℝ) (z : Fin n → ℂ) (j : Fin n) : ℂ := dzbar j (fun w ↦ (ρ w : ℂ)) z
+
+/-- The matrix of the form `Ω = (-ρ) i∂∂̄ log(1/(-ρ))` of (1.2). -/
+def omegaMatrix (ρ : (Fin n → ℂ) → ℝ) (z : Fin n → ℂ) : Matrix (Fin n) (Fin n) ℂ :=
+  Matrix.of fun j k ↦ -(ρ z : ℂ) * dz j (dzbar k fun w ↦ ((Real.log (1 / -ρ w) : ℝ) : ℂ)) z
+
+/-- The function `B = -ρ + |∂̄ρ|²_β` of Lemma 2.1. -/
+def bigB (ρ : (Fin n → ℂ) → ℝ) (z : Fin n → ℂ) : ℝ :=
+  -ρ z + (∑ j, ∑ k, (betaMatrix ρ z)⁻¹ j k * dbarRho ρ z j * conj (dbarRho ρ z k)).re
+
+/-! ## Domains -/
+
+/-- `ρ` is a strictly plurisubharmonic defining function of the smoothly bounded domain
+`{ρ < 0}`. -/
+structure IsDefining (ρ : (Fin n → ℂ) → ℝ) : Prop where
+  contDiff : ContDiff ℝ ∞ ρ
+  nonempty : {z | ρ z < 0}.Nonempty
+  isBounded : Bornology.IsBounded {z | ρ z < 0}
+  posDef : ∀ z ∈ closure {z | ρ z < 0}, (betaMatrix ρ z).PosDef
+  fderiv_ne_zero : ∀ z ∈ frontier {z | ρ z < 0}, fderiv ℝ ρ z ≠ 0
+
+/-- The domain `{ρ < 0}`. -/
+def dom (ρ : (Fin n → ℂ) → ℝ) : Set (Fin n → ℂ) := {z | ρ z < 0}
+
+/-- The defining function `|z|² - 1` of the unit ball. -/
+def rhoBall (n : ℕ) (z : Fin n → ℂ) : ℝ := ∑ j, ‖z j‖ ^ 2 - 1
+
+/-- The function `ρ̃(z,w) = ρ(z) + |w|²` on `ℂⁿ⁺¹`; `w` is the last coordinate. -/
+def rhoUp (ρ : (Fin n → ℂ) → ℝ) (z : Fin (n + 1) → ℂ) : ℝ :=
+  ρ (Fin.init z) + ‖z (Fin.last n)‖ ^ 2
+
+/-- The form `f̃(z,w) = f(z)`. -/
+def lift (f : Form n) : Form (n + 1) := fun J z ↦
+  if Fin.last n ∈ J then 0 else f {j | Fin.castSucc j ∈ J} (Fin.init z)
+
+/-! ## The spaces `L²_α` -/
+
+/-- The integrand of `(f, g)_α`: `(-ρ)^α ⟨f, g⟩_Ω dV`, `dV = Ωⁿ/n!`, without the constant. -/
+def density (ρ : (Fin n → ℂ) → ℝ) (α : ℝ) (f g : Form n) (z : Fin n → ℂ) : ℂ :=
+  ((-ρ z) ^ α : ℝ) * formInner (omegaMatrix ρ z)⁻¹ (f · z) (g · z) *
+    (2 ^ n * (omegaMatrix ρ z).det)
+
+/-- The inner product `(f, g)_α` of (1.1). -/
+def ip (ρ : (Fin n → ℂ) → ℝ) (α : ℝ) (f g : Form n) : ℂ :=
+  (Real.Gamma (n + α) / (2 ^ n * Real.pi ^ n * Real.Gamma α) : ℝ) *
+    ∫ z in dom ρ, density ρ α f g z
+
+/-- `f ∈ L²_α`. -/
+structure MemL2 (ρ : (Fin n → ℂ) → ℝ) (α : ℝ) (f : Form n) : Prop where
+  aestronglyMeasurable : ∀ J, AEStronglyMeasurable (f J) (volume.restrict (dom ρ))
+  integrable : IntegrableOn (density ρ α f f) (dom ρ)
+
+/-- Test functions on `D`. -/
+def IsTest (D : Set (Fin n → ℂ)) (φ : (Fin n → ℂ) → ℂ) : Prop :=
+  ContDiff ℝ ∞ φ ∧ HasCompactSupport φ ∧ tsupport φ ⊆ D
+
+/-- `∂̄u = f` on `D` in the sense of distributions. -/
+def IsWeakDbar (D : Set (Fin n → ℂ)) (u f : Form n) : Prop :=
+  ∀ φ, IsTest D φ → ∀ J,
+    ∫ z in D, f J z * φ z = -∑ j ∈ J, sgn j J * ∫ z in D, u (J.erase j) z * dzbar j φ z
+
+/-- `f ∈ 𝒦_α = L²_α ∩ Ker ∂̄`. -/
+def IsClosedL2 (ρ : (Fin n → ℂ) → ℝ) (α : ℝ) (f : Form n) : Prop :=
+  MemL2 ρ α f ∧ IsWeakDbar (dom ρ) f 0
+
+/-- `f ∈ 𝒦_α^⊥`. -/
+def IsCoclosedL2 (ρ : (Fin n → ℂ) → ℝ) (α : ℝ) (f : Form n) : Prop :=
+  MemL2 ρ α f ∧ ∀ g, IsClosedL2 ρ α g → ip ρ α f g = 0
+
+/-- `P f = p`, the orthogonal projection of `f ∈ L²_α` onto `𝒦_α`. On functions it is the Bergman
+projection `P_α`. -/
+def IsProj (ρ : (Fin n → ℂ) → ℝ) (α : ℝ) (f p : Form n) : Prop :=
+  MemL2 ρ α f ∧ IsClosedL2 ρ α p ∧ IsCoclosedL2 ρ α (f - p)
+
+/-- `K_α f = u`, the canonical homotopy operator: `∂̄u` is the projection of `f` on `𝒦_α` and `u`
+is orthogonal to `𝒦_α`. Here `f` has no component of degree `0`. -/
+def IsCanonical (ρ : (Fin n → ℂ) → ℝ) (α : ℝ) (f u : Form n) : Prop :=
+  f ∅ = 0 ∧ IsCoclosedL2 ρ α u ∧ ∃ p, IsProj ρ α f p ∧ IsWeakDbar (dom ρ) u p
+
+/-- `f ∈ Dom ∂̄*_α` and `∂̄*_α f = g`, for the von Neumann adjoint. -/
+def IsAdjointDbar (ρ : (Fin n → ℂ) → ℝ) (α : ℝ) (f g : Form n) : Prop :=
+  MemL2 ρ α f ∧ MemL2 ρ α g ∧ ∀ u v, MemL2 ρ α u → MemL2 ρ α v →
+    IsWeakDbar (dom ρ) u v → ip ρ α u g = ip ρ α v f
+
+/-- `f ∈ 𝓔_*`: the coefficients are smooth up to the boundary. -/
+def SmoothUpTo (ρ : (Fin n → ℂ) → ℝ) (f : Form n) : Prop :=
+  ∀ J, ContDiffOn ℝ ∞ (f J) (closure (dom ρ))
+
+/-- Solvability of `∂̄` in `L²_α`, the weak form of Theorem 2.2 used to define `K_α`. -/
+def Solvable (ρ : (Fin n → ℂ) → ℝ) (α : ℝ) : Prop :=
+  ∀ q, ∀ f, IsDegree (q + 1) f → IsClosedL2 ρ α f →
+    ∃ u, IsDegree q u ∧ MemL2 ρ α u ∧ IsWeakDbar (dom ρ) u f
+
+/-! ## The formal adjoint -/
+
+/-- The vector `∂ρ⌟`: `v_j = ∑_k ⟨dz̄_j, dz̄_k⟩_β ∂ρ/∂z_k`. -/
+def gradVec (ρ : (Fin n → ℂ) → ℝ) (z : Fin n → ℂ) (j : Fin n) : ℂ :=
+  ∑ k, (betaMatrix ρ z)⁻¹ j k * conj (dbarRho ρ z k)
+
+/-- The formal adjoint `∂̄*_α` on `(0,q)`-forms, by the formula of Proposition 3.1:
+`-i(β - γ/B)⌟∂f + ((α + n - q)/B) ∂ρ⌟f`. -/
+def dbarStar (ρ : (Fin n → ℂ) → ℝ) (α : ℝ) (f : Form n) : Form n := fun J z ↦
+  ∑ j ∈ Jᶜ, sgn j J * (-∑ k, ((betaMatrix ρ z)⁻¹ j k -
+      gradVec ρ z j * conj (gradVec ρ z k) / bigB ρ z) * dz k (f (insert j J)) z +
+    (α + n - (#J + 1)) / bigB ρ z * gradVec ρ z j * f (insert j J) z)
+
+/-- The formal adjoint `∂̄*_α` in the ball, on `(0,q)`-forms: Proposition 3.1 for `ρ = |z|² - 1`. -/
+def dbarStarBall (α : ℝ) (f : Form n) : Form n := fun J z ↦
+  ∑ j ∈ Jᶜ, sgn j J * (-dz j (f (insert j J)) z +
+    conj (z j) * (∑ k, z k * dz k (f (insert j J)) z + (α + n - (#J + 1)) * f (insert j J) z))
+
+/-! ## The kernels in the ball -/
+
+/-- `ζ̄ · z`. -/
+def bdot (ζ z : Fin n → ℂ) : ℂ := ∑ j, conj (ζ j) * z j
+
+/-- `|a|² = (1 - |ζ|²)(1 - |z|²) / |1 - ζ̄·z|²`. -/
+def absASq (ζ z : Fin n → ℂ) : ℝ := rhoBall n ζ * rhoBall n z / ‖1 - bdot ζ z‖ ^ 2
+
+/-- The value `P_m^{α,β}(1 - 2t)` of the Jacobi polynomial,
+`∑_k (-1)^k C(m,k) (α+β+m+1)_k (α+k+1)_{m-k} t^k / m!`. -/
+def jacobiAt (m : ℕ) (α β t : ℝ) : ℝ :=
+  ∑ k ∈ range (m + 1), (-1) ^ k * (m.choose k : ℝ) *
+    (ascPochhammer ℝ k).eval (α + β + m + 1) * (ascPochhammer ℝ (m - k)).eval (α + k + 1) *
+      t ^ k / m.factorial
+
+/-- `dζ_J`, as a covector at a point. -/
+def basisForm (J : Finset (Fin n)) : Finset (Fin n) → ℂ := Pi.single J 1
+
+/-- The coefficient of `dz̄_J` in the kernel (5.2), `q = #J`, as a form in `dζ`. -/
+def kernelBdry (α : ℝ) (J : Finset (Fin n)) (ζ z : Fin n → ℂ) : Finset (Fin n) → ℂ :=
+  let q := #J
+  ((q.factorial * Real.Gamma (α + n - q - 1) / Real.Gamma (n + α) : ℝ) /
+    ((1 - bdot ζ z) ^ ((α + n - q - 1 : ℝ) : ℂ) * (1 - bdot z ζ) ^ (q + 1))) •
+      wedge (fun j ↦ conj (z j)) (basisForm J)
+
+/-- The coefficient of `dz̄_J` in the kernel (5.3), `q = #J`, as a form in `dζ`. -/
+def kernelInt (α : ℝ) (J : Finset (Fin n)) (ζ z : Fin n → ℂ) : Finset (Fin n) → ℂ :=
+  let q := #J
+  let zb := fun j ↦ conj (z j)
+  let ζb := fun j ↦ conj (ζ j)
+  let P₁ : ℂ := jacobiAt (n - q - 1) (α - 1) (-n) (absASq ζ z)
+  let P₂ : ℂ := jacobiAt (n - q - 1) α (-n) (absASq ζ z)
+  ((q.factorial * Real.Gamma α * Real.Gamma (n - q) / Real.Gamma (n + α) : ℝ) /
+    ((1 - bdot ζ z) ^ ((n + α - q : ℝ) : ℂ) * (1 - bdot z ζ) ^ (q + 1) *
+      ((1 - absASq ζ z) ^ n : ℝ))) •
+    (((1 - bdot ζ z) * P₁) • wedge zb (basisForm J) +
+      (rhoBall n z * P₂) • wedge ζb (basisForm J) +
+      P₂ • wedge zb (wedge ζb (contract z (basisForm J))))
+
+/-- `(f, k̄)_α` for a form `f` and a form `k = ∑ k_I dζ_I`; the convention of Remark 3. -/
+def pairing (α : ℝ) (f : Form n) (k : (Fin n → ℂ) → Finset (Fin n) → ℂ) : ℂ :=
+  ip (rhoBall n) α f fun J ζ ↦ conj (k ζ J)
+
+/-- The operator with kernel (5.3). -/
+def opKInt (α : ℝ) (f : Form n) : Form n := fun J z ↦
+  if J = Finset.univ then 0 else pairing α f fun ζ ↦ kernelInt α J ζ z
+
+/-- The operator with kernel (5.2). -/
+def opKBdry (α : ℝ) (f : Form n) : Form n := fun J z ↦
+  if J = Finset.univ then 0 else pairing α f fun ζ ↦ kernelBdry α J ζ z
+
+/-- The Bergman projection of a function, with kernel (5.1). -/
+def opP (α : ℝ) (f : Form n) : Form n := fun J z ↦
+  if J = ∅ then pairing α f fun ζ ↦ Pi.single ∅ ((1 - bdot ζ z) ^ (-(n + α : ℝ) : ℂ)) else 0
+
+end CH

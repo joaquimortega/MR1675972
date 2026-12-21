@@ -1,0 +1,16 @@
+.lake/
+*.olean
+/build
+
+# Source papers are kept locally only (copyright).
+/literature
+*.pdf
+
+# Corrected paper: only its PDF is committed; sources and red-marked version stay local.
+fixed/*
+!fixed/canonical_homotopy_fixed.pdf
+
+# Scratch files, coordinator log, Claude Code session files
+scratch/
+STATE.md
+.claude/
