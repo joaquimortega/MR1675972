@@ -194,6 +194,73 @@ theorem lintegral_empty_le (hα : 0 < α) {g : Form n} (hg : MemL2 (rhoBall n) �
 theorem ballW_pos (hα : 0 < α) (hζ : ζ ∈ dom (rhoBall n)) : 0 < ballW n α ζ :=
   mul_pos (ballC_pos n hα) (Real.rpow_pos_of_pos (by linarith [mem_dom_iff.1 hζ]) _)
 
+/-- Closed polynomial forms that converge to the projection converge pointwise to (5.1). -/
+theorem tendsto_closed_poly_empty (hα : 0 < α) (hp : IsProj (rhoBall n) α f p)
+    {h : ℕ → Form n} (hh1 : ∀ k, IsPoly (h k)) (hh2 : ∀ k, dbar (h k) = 0)
+    (hlim0 : Tendsto (fun k ↦ (ip (rhoBall n) α (p - h k) (p - h k)).re) atTop (𝓝 0))
+    (hz1 : nsq z < 1) : Tendsto (fun k ↦ h k ∅ z) atTop (𝓝 (opP α f ∅ z)) := by
+  have hρ := isDefining_rhoBall n
+  have hp0 := hp.2.1.1
+  have hhm : ∀ k, MemL2 (rhoBall n) α (h k) := fun k ↦ (hh1 k).memL2 hα
+  have hb := isClosedL2_bergK (n := n) hα hz1
+  have h1 : opP α f ∅ z = ip (rhoBall n) α p (bergK α z) := by
+    have := hp.2.2.2 _ hb
+    rw [ip_sub_left hρ hp.1 hp0 hb.1, sub_eq_zero] at this
+    rw [opP_empty f hz1, this]
+  rw [h1, tendsto_iff_norm_sub_tendsto_zero]
+  have h2 : Tendsto (fun k ↦ √(ip (rhoBall n) α (p - h k) (p - h k)).re *
+      √(ip (rhoBall n) α (bergK α z) (bergK α z)).re) atTop (𝓝 0) := by
+    simpa using (hlim0.sqrt).mul_const (√(ip (rhoBall n) α (bergK α z) (bergK α z)).re)
+  refine squeeze_zero (fun _ ↦ norm_nonneg _) (fun k ↦ ?_) h2
+  rw [← ip_poly_bergK hα (hh1 k) (hh2 k) hz1, norm_sub_rev, ← ip_sub_left hρ hp0 (hhm k) hb.1]
+  exact norm_ip_le hρ hα (hp0.sub hρ (hhm k)) hb.1
+
+/-- Fatou: if closed polynomial forms tend to `p` in norm and pointwise to `g`, then
+`p_∅ = g` almost everywhere. -/
+theorem ae_eq_of_tendsto_closed_poly (hα : 0 < α) (hp0 : MemL2 (rhoBall n) α p)
+    {h : ℕ → Form n} (hhm : ∀ k, MemL2 (rhoBall n) α (h k))
+    (hlim0 : Tendsto (fun k ↦ (ip (rhoBall n) α (p - h k) (p - h k)).re) atTop (𝓝 0))
+    {g : (Fin n → ℂ) → ℂ}
+    (hpt : ∀ z ∈ dom (rhoBall n), Tendsto (fun k ↦ h k ∅ z) atTop (𝓝 (g z))) :
+    p ∅ =ᵐ[volume.restrict (dom (rhoBall n))] g := by
+  have hρ := isDefining_rhoBall n
+  have hm : ∀ k, AEMeasurable (fun ζ ↦ ENNReal.ofReal (ballW n α ζ * ‖(p - h k) ∅ ζ‖ ^ 2))
+      (volume.restrict (dom (rhoBall n))) := fun k ↦
+    ((integrableOn_ballW hα).1.mul
+      (((hp0.sub hρ (hhm k)).aestronglyMeasurable ∅).norm.pow 2)).aemeasurable.ennreal_ofReal
+  have hlim : ∀ ζ ∈ dom (rhoBall n),
+      Tendsto (fun k ↦ ENNReal.ofReal (ballW n α ζ * ‖(p - h k) ∅ ζ‖ ^ 2)) atTop
+        (𝓝 (ENNReal.ofReal (ballW n α ζ * ‖p ∅ ζ - g ζ‖ ^ 2))) := fun ζ hζ ↦
+    (ENNReal.continuous_ofReal.tendsto _).comp
+      ((((hpt ζ hζ).const_sub (p ∅ ζ)).norm.pow 2).const_mul _)
+  have h0 : ∫⁻ ζ in dom (rhoBall n),
+      ENNReal.ofReal (ballW n α ζ * ‖p ∅ ζ - g ζ‖ ^ 2) = 0 := by
+    refine le_antisymm ?_ zero_le
+    calc _ = ∫⁻ ζ in dom (rhoBall n), liminf
+          (fun k ↦ ENNReal.ofReal (ballW n α ζ * ‖(p - h k) ∅ ζ‖ ^ 2)) atTop :=
+          setLIntegral_congr_fun measurableSet_domBall fun ζ hζ ↦ (hlim ζ hζ).liminf_eq.symm
+      _ ≤ liminf (fun k ↦ ∫⁻ ζ in dom (rhoBall n),
+          ENNReal.ofReal (ballW n α ζ * ‖(p - h k) ∅ ζ‖ ^ 2)) atTop := lintegral_liminf_le' hm
+      _ ≤ liminf (fun k ↦ ENNReal.ofReal (ip (rhoBall n) α (p - h k) (p - h k)).re) atTop :=
+          liminf_le_liminf (.of_forall fun k ↦ lintegral_empty_le hα (hp0.sub hρ (hhm k)))
+      _ = 0 := by
+          have := (ENNReal.continuous_ofReal.tendsto _).comp hlim0
+          rw [ENNReal.ofReal_zero] at this
+          exact this.liminf_eq
+  have hm0 : AEMeasurable (fun ζ ↦ ENNReal.ofReal (ballW n α ζ * ‖p ∅ ζ - g ζ‖ ^ 2))
+      (volume.restrict (dom (rhoBall n))) :=
+    aemeasurable_of_tendsto_metrizable_ae atTop hm
+      ((ae_restrict_mem measurableSet_domBall).mono fun ζ hζ ↦ hlim ζ hζ)
+  filter_upwards [(lintegral_eq_zero_iff' hm0).1 h0, ae_restrict_mem measurableSet_domBall]
+    with ζ hζ hζd
+  have h1 := ballW_pos hα hζd
+  have h2 : ballW n α ζ * ‖p ∅ ζ - g ζ‖ ^ 2 ≤ 0 := ENNReal.ofReal_eq_zero.1 hζ
+  have h3 : ‖p ∅ ζ - g ζ‖ ^ 2 ≤ 0 := by
+    by_contra h'
+    exact absurd h2 (not_le.2 (mul_pos h1 (not_le.1 h')))
+  exact sub_eq_zero.1 (norm_eq_zero.1 (pow_eq_zero_iff two_ne_zero |>.1
+    (le_antisymm h3 (sq_nonneg _))))
+
 /-- The component of degree `0` of the projection is given by (5.1). -/
 theorem opP_ae_eq (hα : 0 < α) (hp : IsProj (rhoBall n) α f p) :
     p ∅ =ᵐ[volume.restrict (dom (rhoBall n))] opP α f ∅ := by
@@ -212,59 +279,8 @@ theorem opP_ae_eq (hα : 0 < α) (hp : IsProj (rhoBall n) α f p) :
     rw [RCLike.re_eq_complex_re, Complex.re_ofReal_mul]
     exact mul_nonneg (ballW_nonneg hα hζ)
       ((sq_nonneg _).trans (norm_sq_empty_le (dom_subset hζ) _))
-  -- pointwise convergence
-  have hpt : ∀ z ∈ dom (rhoBall n), Tendsto (fun k ↦ h k ∅ z) atTop (𝓝 (opP α f ∅ z)) := by
-    intro z hz
-    have hz1 := mem_dom_iff.1 hz
-    have hb := isClosedL2_bergK (n := n) hα hz1
-    have h1 : opP α f ∅ z = ip (rhoBall n) α p (bergK α z) := by
-      have := hp.2.2.2 _ hb
-      rw [ip_sub_left hρ hp.1 hp0 hb.1, sub_eq_zero] at this
-      rw [opP_empty f hz1, this]
-    rw [h1, tendsto_iff_norm_sub_tendsto_zero]
-    have h2 : Tendsto (fun k ↦ √(ip (rhoBall n) α (p - h k) (p - h k)).re *
-        √(ip (rhoBall n) α (bergK α z) (bergK α z)).re) atTop (𝓝 0) := by
-      simpa using (hlim0.sqrt).mul_const (√(ip (rhoBall n) α (bergK α z) (bergK α z)).re)
-    refine squeeze_zero (fun _ ↦ norm_nonneg _) (fun k ↦ ?_) h2
-    rw [← ip_poly_bergK hα (hh1 k) (hh2 k) hz1, norm_sub_rev, ← ip_sub_left hρ hp0 (hhm k) hb.1]
-    exact norm_ip_le hρ hα (hp0.sub hρ (hhm k)) hb.1
-  -- Fatou
-  have hm : ∀ k, AEMeasurable (fun ζ ↦ ENNReal.ofReal (ballW n α ζ * ‖(p - h k) ∅ ζ‖ ^ 2))
-      (volume.restrict (dom (rhoBall n))) := fun k ↦
-    ((integrableOn_ballW hα).1.mul
-      (((hp0.sub hρ (hhm k)).aestronglyMeasurable ∅).norm.pow 2)).aemeasurable.ennreal_ofReal
-  have hlim : ∀ ζ ∈ dom (rhoBall n),
-      Tendsto (fun k ↦ ENNReal.ofReal (ballW n α ζ * ‖(p - h k) ∅ ζ‖ ^ 2)) atTop
-        (𝓝 (ENNReal.ofReal (ballW n α ζ * ‖p ∅ ζ - opP α f ∅ ζ‖ ^ 2))) := fun ζ hζ ↦
-    (ENNReal.continuous_ofReal.tendsto _).comp
-      ((((hpt ζ hζ).const_sub (p ∅ ζ)).norm.pow 2).const_mul _)
-  have h0 : ∫⁻ ζ in dom (rhoBall n),
-      ENNReal.ofReal (ballW n α ζ * ‖p ∅ ζ - opP α f ∅ ζ‖ ^ 2) = 0 := by
-    refine le_antisymm ?_ zero_le
-    calc _ = ∫⁻ ζ in dom (rhoBall n), liminf
-          (fun k ↦ ENNReal.ofReal (ballW n α ζ * ‖(p - h k) ∅ ζ‖ ^ 2)) atTop :=
-          setLIntegral_congr_fun measurableSet_domBall fun ζ hζ ↦ (hlim ζ hζ).liminf_eq.symm
-      _ ≤ liminf (fun k ↦ ∫⁻ ζ in dom (rhoBall n),
-          ENNReal.ofReal (ballW n α ζ * ‖(p - h k) ∅ ζ‖ ^ 2)) atTop := lintegral_liminf_le' hm
-      _ ≤ liminf (fun k ↦ ENNReal.ofReal (ip (rhoBall n) α (p - h k) (p - h k)).re) atTop :=
-          liminf_le_liminf (.of_forall fun k ↦ lintegral_empty_le hα (hp0.sub hρ (hhm k)))
-      _ = 0 := by
-          have := (ENNReal.continuous_ofReal.tendsto _).comp hlim0
-          rw [ENNReal.ofReal_zero] at this
-          exact this.liminf_eq
-  have hm0 : AEMeasurable (fun ζ ↦ ENNReal.ofReal (ballW n α ζ * ‖p ∅ ζ - opP α f ∅ ζ‖ ^ 2))
-      (volume.restrict (dom (rhoBall n))) :=
-    aemeasurable_of_tendsto_metrizable_ae atTop hm
-      ((ae_restrict_mem measurableSet_domBall).mono fun ζ hζ ↦ hlim ζ hζ)
-  filter_upwards [(lintegral_eq_zero_iff' hm0).1 h0, ae_restrict_mem measurableSet_domBall]
-    with ζ hζ hζd
-  have h1 := ballW_pos hα hζd
-  have h2 : ballW n α ζ * ‖p ∅ ζ - opP α f ∅ ζ‖ ^ 2 ≤ 0 := ENNReal.ofReal_eq_zero.1 hζ
-  have h3 : ‖p ∅ ζ - opP α f ∅ ζ‖ ^ 2 ≤ 0 := by
-    by_contra h'
-    exact absurd h2 (not_le.2 (mul_pos h1 (not_le.1 h')))
-  exact sub_eq_zero.1 (norm_eq_zero.1 (pow_eq_zero_iff two_ne_zero |>.1
-    (le_antisymm h3 (sq_nonneg _))))
+  exact ae_eq_of_tendsto_closed_poly hα hp0 hhm hlim0 fun z hz ↦
+    tendsto_closed_poly_empty hα hp hh1 hh2 hlim0 (mem_dom_iff.1 hz)
 
 /-- The projection of a function is a function. -/
 theorem isProj_degree_zero (hα : 0 < α) (hp : IsProj (rhoBall n) α f p) (h0 : IsDegree 0 f)

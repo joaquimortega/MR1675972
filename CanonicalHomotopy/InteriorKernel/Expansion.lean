@@ -88,6 +88,22 @@ theorem opKInt_eq (hJ : J ≠ Finset.univ) (β : ℝ) (g : Form n) (z : Fin n �
   rw [opKInt, ite_eq_right hJ, pairing, ip_eq_integral]
   rfl
 
+/-- The conjugate of the kernel (5.3) as a combination of `numV` and `z ∧ dζ̄_J`. -/
+theorem conj_kernelInt_eq_numV (β : ℝ) (hz : nsq z < 1) (hζ : nsq ζ ≤ 1)
+    (J : Finset (Fin n)) :
+    (fun I ↦ conj (kernelInt β J ζ z I)) =
+      (cInt n β #J * (((1 - absASq ζ z) ^ n)⁻¹ : ℝ) * scalarG (expM n β #J) (#J + 1) z ζ) •
+        ((jacobiAt (n - #J - 1) β (-n) (absASq ζ z) : ℂ) • numV z J ζ +
+          (-((1 - absASq ζ z) * ∑ k ∈ range (n - #J - 1),
+            jc (n - #J - 1 - 1) (-n + 1) k β * absASq ζ z ^ k : ℝ) : ℂ) •
+              wedge z (basisForm J)) := by
+  ext I
+  have h := jacobiAt_prev (n - #J - 1) β (-n) (absASq ζ z)
+  rw [conj_kernelInt β hz hζ]
+  simp only [Pi.smul_apply, Pi.add_apply, smul_eq_mul, numV, h]
+  push_cast
+  ring
+
 theorem iInt_expand (hβ : 0 < β) (hz : nsq z < 1) (hζ : nsq ζ < 1) (hJ : #J < n) :
     iInt β g z J ζ = ∑ k ∈ range (n - #J - 1 + 1), (jc (n - #J - 1) (-n) k β : ℂ) *
         (wgt z β ζ * gY g z J k ζ) -
@@ -99,17 +115,8 @@ theorem iInt_expand (hβ : 0 < β) (hz : nsq z < 1) (hζ : nsq ζ < 1) (hJ : #J 
   set t := absASq ζ z
   set E := ∑ k ∈ range M, jc (M - 1) (-n + 1) k β * t ^ k with hE
   set c : ℂ := cInt n β #J * (((1 - t) ^ n)⁻¹ : ℝ) * scalarG (expM n β #J) (#J + 1) z ζ with hc
-  have h1 : (fun I ↦ conj (kernelInt β J ζ z I)) =
-      c • ((jacobiAt M β (-n) t : ℂ) • numV z J ζ +
-        (-((1 - t) * E : ℝ) : ℂ) • wedge z (basisForm J)) := by
-    ext I
-    have h5 : jacobiAt M (β - 1) (-n) t = jacobiAt M β (-n) t - (1 - t) * E :=
-      jacobiAt_prev M β _ t
-    have h6 : absASq ζ z = t := rfl
-    rw [conj_kernelInt β hz hζ.le]
-    simp only [Pi.smul_apply, Pi.add_apply, smul_eq_mul, numV, hc, ← hM, h6, h5]
-    push_cast
-    ring
+  have h1 := conj_kernelInt_eq_numV β hz hζ.le J
+  rw [← hM, show absASq ζ z = t from rfl, ← hE, ← hc] at h1
   have hm : (expM n β #J : ℂ) = β + (M : ℕ) := by
     have : expM n β #J = β + (M : ℕ) := by
       have h2 : (n : ℝ) = (M : ℝ) + #J + 1 := by

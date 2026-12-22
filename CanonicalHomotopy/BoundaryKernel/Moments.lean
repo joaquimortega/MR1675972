@@ -121,6 +121,50 @@ theorem integral_diskMeasure_moment (hα : 0 < α) (k l : ℕ) :
   push_cast
   rfl
 
+/-- The moments of the ball of `ℂⁿ⁺¹` factor through the ball of `ℂⁿ` and the disc. -/
+theorem integral_ball_monomial_succ (hα : 0 < α) (a b : Fin (n + 1) → ℕ) :
+    ∫ ζ in dom (rhoBall (n + 1)),
+        (ballW (n + 1) α ζ : ℂ) * ((∏ j, ζ j ^ a j) * conj (∏ j, ζ j ^ b j)) =
+      (2 * π / (α + 1 - 1)) • ((∫ z in dom (rhoBall n), ((1 / 2 * ballC (n + 1) α : ℝ) : ℂ) *
+        (((-rhoBall n z) ^ α * √(-rhoBall n z) ^ (a (Fin.last n) + b (Fin.last n)) : ℝ) *
+          ((∏ j : Fin n, z j ^ a j.castSucc) * conj (∏ j : Fin n, z j ^ b j.castSucc)))) *
+        ∫ τ, τ ^ a (Fin.last n) * conj τ ^ b (Fin.last n) ∂diskMeasure (α + 1)) := by
+  set k := a (Fin.last n)
+  set l := b (Fin.last n)
+  set a' : Fin n → ℕ := fun j ↦ a j.castSucc
+  set b' : Fin n → ℕ := fun j ↦ b j.castSucc
+  set A : (Fin n → ℂ) → ℂ := fun z ↦ (∏ j, z j ^ a' j) * conj (∏ j, z j ^ b' j)
+  have hm : Measurable (rhoBall n) := (isDefining_rhoBall n).contDiff.continuous.measurable
+  have h1 := integral_domUp (ρ := rhoBall n) hm (α := α + 1) (by linarith)
+    (F := fun ζ ↦ (ballW (n + 1) α ζ : ℂ) *
+      ((∏ j, ζ j ^ a j) * conj (∏ j, ζ j ^ b j)))
+    (H := fun p ↦ (((1 / 2 * ballC (n + 1) α : ℝ) : ℂ) *
+      (((-rhoBall n p.1) ^ α * √(-rhoBall n p.1) ^ (k + l) : ℝ) * A p.1)) *
+        (p.2 ^ k * conj p.2 ^ l)) fun z τ hz hτ ↦ by
+      have hr : 0 < -rhoBall n z := by linarith
+      have hs : 0 < 1 - ‖τ‖ ^ 2 := by nlinarith [norm_nonneg τ]
+      have e1 : 1 - nsq (Fin.snoc z ((√(-rhoBall n z) : ℂ) * τ) : Fin (n + 1) → ℂ) =
+          -rhoBall n z * (1 - ‖τ‖ ^ 2) := by
+        have : √(-rhoBall n z) ^ 2 = -rhoBall n z := Real.sq_sqrt hr.le
+        simp only [nsq, Fin.sum_univ_castSucc, Fin.snoc_castSucc, Fin.snoc_last, norm_mul,
+          Complex.norm_real, mul_pow, Real.norm_eq_abs, sq_abs, this]
+        simp only [rhoBall]
+        ring
+      have e2 : (-rhoBall n z) ^ α = -rhoBall n z * (-rhoBall n z) ^ (α - 1) := by
+        rw [Real.rpow_sub_one hr.ne', mul_div_cancel₀ _ hr.ne']
+      simp only [ballW, e1, Fin.prod_univ_castSucc, Fin.snoc_castSucc, Fin.snoc_last,
+        Complex.real_smul, map_mul, map_pow, Complex.conj_ofReal, A, ballC, e2,
+        Real.mul_rpow hr.le hs.le, show α + 1 - 2 = α - 1 by ring]
+      push_cast
+      ring
+  have := isProbabilityMeasure_diskMeasure (show 1 < α + 1 by linarith)
+  rw [← rhoUp_rhoBall, h1, upProd]
+  congr 1
+  exact integral_prod_mul (μ := volume.restrict (dom (rhoBall n))) (ν := diskMeasure (α + 1))
+    (fun z ↦ ((1 / 2 * ballC (n + 1) α : ℝ) : ℂ) *
+      (((-rhoBall n z) ^ α * √(-rhoBall n z) ^ (k + l) : ℝ) * A z))
+    (fun τ ↦ τ ^ k * conj τ ^ l)
+
 /-- The moments of the ball. -/
 theorem integral_ball_monomial (hα : 0 < α) (a b : Fin n → ℕ) :
     ∫ ζ in dom (rhoBall n), (ballW n α ζ : ℂ) * ((∏ j, ζ j ^ a j) * conj (∏ j, ζ j ^ b j)) =
@@ -139,35 +183,8 @@ theorem integral_ball_monomial (hα : 0 < α) (a b : Fin n → ℕ) :
     set a' : Fin n → ℕ := fun j ↦ a j.castSucc
     set b' : Fin n → ℕ := fun j ↦ b j.castSucc
     set A : (Fin n → ℂ) → ℂ := fun z ↦ (∏ j, z j ^ a' j) * conj (∏ j, z j ^ b' j)
-    have hm : Measurable (rhoBall n) := (isDefining_rhoBall n).contDiff.continuous.measurable
-    have h1 := integral_domUp (ρ := rhoBall n) hm (α := α + 1) (by linarith)
-      (F := fun ζ ↦ (ballW (n + 1) α ζ : ℂ) *
-        ((∏ j, ζ j ^ a j) * conj (∏ j, ζ j ^ b j)))
-      (H := fun p ↦ (((1 / 2 * ballC (n + 1) α : ℝ) : ℂ) *
-        (((-rhoBall n p.1) ^ α * √(-rhoBall n p.1) ^ (k + l) : ℝ) * A p.1)) *
-          (p.2 ^ k * conj p.2 ^ l)) fun z τ hz hτ ↦ by
-        have hr : 0 < -rhoBall n z := by linarith
-        have hs : 0 < 1 - ‖τ‖ ^ 2 := by nlinarith [norm_nonneg τ]
-        have e1 : 1 - nsq (Fin.snoc z ((√(-rhoBall n z) : ℂ) * τ) : Fin (n + 1) → ℂ) =
-            -rhoBall n z * (1 - ‖τ‖ ^ 2) := by
-          have : √(-rhoBall n z) ^ 2 = -rhoBall n z := Real.sq_sqrt hr.le
-          simp only [nsq, Fin.sum_univ_castSucc, Fin.snoc_castSucc, Fin.snoc_last, norm_mul,
-            Complex.norm_real, mul_pow, Real.norm_eq_abs, sq_abs, this]
-          simp only [rhoBall]
-          ring
-        have e2 : (-rhoBall n z) ^ α = -rhoBall n z * (-rhoBall n z) ^ (α - 1) := by
-          rw [Real.rpow_sub_one hr.ne', mul_div_cancel₀ _ hr.ne']
-        simp only [ballW, e1, Fin.prod_univ_castSucc, Fin.snoc_castSucc, Fin.snoc_last,
-          Complex.real_smul, map_mul, map_pow, Complex.conj_ofReal, A, ballC, e2,
-          Real.mul_rpow hr.le hs.le, show α + 1 - 2 = α - 1 by ring]
-        push_cast
-        ring
-    have := isProbabilityMeasure_diskMeasure (show 1 < α + 1 by linarith)
-    rw [← rhoUp_rhoBall, h1, upProd, integral_prod_mul (μ := volume.restrict (dom (rhoBall n)))
-      (ν := diskMeasure (α + 1))
-      (fun z ↦ ((1 / 2 * ballC (n + 1) α : ℝ) : ℂ) *
-        (((-rhoBall n z) ^ α * √(-rhoBall n z) ^ (k + l) : ℝ) * A z))
-      (fun τ ↦ τ ^ k * conj τ ^ l), integral_diskMeasure_moment hα, integral_const_mul]
+    have h2 := integral_diskMeasure_moment hα k l
+    rw [integral_ball_monomial_succ hα, h2, integral_const_mul]
     have hab : a = b ↔ k = l ∧ a' = b' := by
       refine ⟨fun h ↦ by subst h; exact ⟨rfl, rfl⟩, fun h ↦ ?_⟩
       ext j

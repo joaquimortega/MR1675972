@@ -54,6 +54,40 @@ theorem integral_ball_cpow (hα : 0 < α) (hz : nsq z < 1) (a b : ℂ) :
     ((n : ℂ) + α) h2 (integral_ball_moment hα z)
   simpa only [conj_bdot] using h
 
+/-- The moments `∫ ζ^a (ζ̄·z)^m` of the ball. -/
+theorem integral_ball_monomial_mul_bdot_pow (hα : 0 < α) (z : Fin n → ℂ) (a : Fin n → ℕ)
+    (m : ℕ) :
+    ∫ ζ in dom (rhoBall n), (ballW n α ζ : ℂ) * (∏ j, ζ j ^ a j) * bdot ζ z ^ m =
+      if m = ∑ j, a j then
+        (m ! : ℂ) / (ascPochhammer ℂ m).eval ((n + α : ℝ) : ℂ) * ∏ j, z j ^ a j else 0 := by
+  set c : ℂ := ((n + α : ℝ) : ℂ) with hc
+  have h4 : ∀ ζ, (ballW n α ζ : ℂ) * (∏ j, ζ j ^ a j) * bdot ζ z ^ m =
+      ∑ b ∈ piAntidiag Finset.univ m,
+        ((Nat.multinomial Finset.univ b : ℂ) * ∏ j, z j ^ b j) *
+          ((ballW n α ζ : ℂ) * ((∏ j, ζ j ^ a j) * conj (∏ j, ζ j ^ b j))) := fun ζ ↦ by
+    rw [← conj_bdot z ζ, ← map_pow, bdot_pow, map_sum, mul_sum]
+    refine sum_congr rfl fun b _ ↦ ?_
+    simp only [map_mul, map_natCast, map_prod, map_pow, Complex.conj_conj]
+    ring
+  simp_rw [h4]
+  rw [integral_finsetSum _ fun b _ ↦
+    (integrableOn_ballW_mul hα (Continuous.continuousOn (by fun_prop))).const_mul _]
+  simp_rw [integral_const_mul, integral_ball_monomial hα]
+  split_ifs with hm
+  · have ha : a ∈ piAntidiag Finset.univ m := mem_piAntidiag.2 ⟨hm.symm, by simp⟩
+    rw [sum_eq_single_of_mem a ha fun b _ hb ↦ by rw [ite_eq_right hb.symm, mul_zero],
+      ite_eq_left rfl, ← hm, Complex.ofReal_div, ofReal_ascPochhammer, ← hc]
+    have h5 : (∏ j, ((a j)! : ℂ)) * (Nat.multinomial Finset.univ a : ℂ) = (m ! : ℂ) := by
+      have := Nat.multinomial_spec Finset.univ a
+      rw [← hm] at this
+      exact_mod_cast this
+    rw [← h5]
+    push_cast
+    ring
+  · refine sum_eq_zero fun b hb ↦ ?_
+    have : a ≠ b := fun h ↦ hm (by rw [← (mem_piAntidiag.1 hb).1, h])
+    rw [ite_eq_right this, mul_zero]
+
 /-- The reproducing property of the Bergman kernel for monomials. -/
 theorem integral_ball_reproducing (hα : 0 < α) (hz : nsq z < 1) (a : Fin n → ℕ) :
     ∫ ζ in dom (rhoBall n), (ballW n α ζ : ℂ) * (∏ j, ζ j ^ a j) *
@@ -68,35 +102,8 @@ theorem integral_ball_reproducing (hα : 0 < α) (hz : nsq z < 1) (a : Fin n →
   set c : ℂ := ((n + α : ℝ) : ℂ) with hc
   have h2 := hasSum_integral_mul_pow hw hX.aestronglyMeasurable hXR
     (summable_norm_binCoeff c (Real.sqrt_nonneg _) h1)
-  have h3 : ∀ m : ℕ, ∫ ζ in dom (rhoBall n), (ballW n α ζ : ℂ) * (∏ j, ζ j ^ a j) *
-      bdot ζ z ^ m = if m = ∑ j, a j then
-        (m ! : ℂ) / (ascPochhammer ℂ m).eval c * ∏ j, z j ^ a j else 0 := fun m ↦ by
-    have h4 : ∀ ζ, (ballW n α ζ : ℂ) * (∏ j, ζ j ^ a j) * bdot ζ z ^ m =
-        ∑ b ∈ piAntidiag Finset.univ m,
-          ((Nat.multinomial Finset.univ b : ℂ) * ∏ j, z j ^ b j) *
-            ((ballW n α ζ : ℂ) * ((∏ j, ζ j ^ a j) * conj (∏ j, ζ j ^ b j))) := fun ζ ↦ by
-      rw [← conj_bdot z ζ, ← map_pow, bdot_pow, map_sum, mul_sum]
-      refine sum_congr rfl fun b _ ↦ ?_
-      simp only [map_mul, map_natCast, map_prod, map_pow, Complex.conj_conj]
-      ring
-    simp_rw [h4]
-    rw [integral_finsetSum _ fun b _ ↦
-      (integrableOn_ballW_mul hα (Continuous.continuousOn (by fun_prop))).const_mul _]
-    simp_rw [integral_const_mul, integral_ball_monomial hα]
-    split_ifs with hm
-    · have ha : a ∈ piAntidiag Finset.univ m := mem_piAntidiag.2 ⟨hm.symm, by simp⟩
-      rw [sum_eq_single_of_mem a ha fun b _ hb ↦ by rw [ite_eq_right hb.symm, mul_zero],
-        ite_eq_left rfl, ← hm, Complex.ofReal_div, ofReal_ascPochhammer, ← hc]
-      have h5 : (∏ j, ((a j)! : ℂ)) * (Nat.multinomial Finset.univ a : ℂ) = (m ! : ℂ) := by
-        have := Nat.multinomial_spec Finset.univ a
-        rw [← hm] at this
-        exact_mod_cast this
-      rw [← h5]
-      push_cast
-      ring
-    · refine sum_eq_zero fun b hb ↦ ?_
-      have : a ≠ b := fun h ↦ hm (by rw [← (mem_piAntidiag.1 hb).1, h])
-      rw [ite_eq_right this, mul_zero]
+  have h3 := integral_ball_monomial_mul_bdot_pow hα z a
+  simp only [← hc] at h3
   simp_rw [h3] at h2
   have h6 := h2.unique (hasSum_single (∑ j, a j) fun m hm ↦ by rw [ite_eq_right hm, mul_zero])
   rw [ite_eq_left rfl] at h6
