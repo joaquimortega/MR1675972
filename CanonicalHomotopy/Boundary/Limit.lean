@@ -24,6 +24,17 @@ namespace CH
 variable {n : ℕ} {ρ : (Fin n → ℂ) → ℝ} {f g h u v p : Form n}
 
 
+/-- Integration by parts with `h(t) = t^α`. -/
+theorem integral_rpow_mul (hρ : IsDefining ρ) {α : ℝ} (hα : 0 < α)
+    {ψ : Fin n → (Fin n → ℂ) → ℂ} (hψ : ∀ j, ContDiff ℝ ∞ (ψ j)) :
+    (α : ℂ) * ∫ z in dom ρ, (((-ρ z) ^ (α - 1) : ℝ) : ℂ) * ∑ j, ψ j z * dbarRho ρ z j =
+      ∫ z in dom ρ, (((-ρ z) ^ α : ℝ) : ℂ) * ∑ j, dzbar j (ψ j) z := by
+  sorry
+
+theorem exists_mul_integral_rpow_le (hρ : IsDefining ρ) :
+    ∃ C, ∀ α, 0 < α → α ≤ 1 → α * ∫ z in dom ρ, (-ρ z) ^ (α - 1) ≤ C := by
+  sorry
+
 /-- `α ∫_D t^{α-1} H dm → ∫_{∂D} H dσ₀`, `t = -ρ`. -/
 theorem tendsto_mul_integral_rpow (hρ : IsDefining ρ) {H : (Fin n → ℂ) → ℝ} (hH : Continuous H) :
     Tendsto (fun α : ℝ ↦ α * ∫ z in dom ρ, (-ρ z) ^ (α - 1) * H z) (𝓝[>] 0)

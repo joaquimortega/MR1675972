@@ -99,7 +99,8 @@ theorem continuous_integral_circleMeasure {X E : Type*} [TopologicalSpace X]
     exact (hF.comp (Continuous.prodMk_right x)).aestronglyMeasurable
   simp_rw [h]
   refine Continuous.const_smul
-    (intervalIntegral.continuous_parametric_intervalIntegral_of_continuous' (f := fun x (θ : ℝ) ↦ F x (Complex.exp (θ * Complex.I))) ?_ _ _) _
+    (intervalIntegral.continuous_parametric_intervalIntegral_of_continuous'
+      (f := fun x (θ : ℝ) ↦ F x (Complex.exp (θ * Complex.I))) ?_ _ _) _
   exact hF.comp (by fun_prop : Continuous fun p : X × ℝ ↦ (p.1, Complex.exp (p.2 * Complex.I)))
 
 /-- Polar coordinates with the variable `s = |w|²`. -/
@@ -206,7 +207,8 @@ theorem setIntegral_shell_rhoUp (hρ : IsDefining ρ) {φ : (Fin (n + 1) → ℂ
     exact Prod.ext (by simpa using congrArg Fin.init h) (by simpa using congrFun h (Fin.last n))
   have hint' := (volume_preserving_snoc n).integrable_comp_of_integrable hint
   rw [← integral_indicator hSm, ← (volume_preserving_snoc n).integral_comp hme,
-    Measure.volume_eq_prod, integral_prod (fun p : (Fin n → ℂ) × ℂ ↦ S.indicator φ (Fin.snoc p.1 p.2)) hint',
+    Measure.volume_eq_prod,
+    integral_prod (fun p : (Fin n → ℂ) × ℂ ↦ S.indicator φ (Fin.snoc p.1 p.2)) hint',
     ← integral_const_mul, ← integral_indicator (measurableSet_dom hρ)]
   refine integral_congr_ae ?_
   filter_upwards [Integrable.prod_right_ae hint'] with z hz

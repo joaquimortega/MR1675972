@@ -15,6 +15,7 @@ public import CanonicalHomotopy.Boundary.Fibre
 public import CanonicalHomotopy.Boundary.Weak
 public import CanonicalHomotopy.Boundary.Theorem43
 public import CanonicalHomotopy.Boundary.Invariant
+public import CanonicalHomotopy.Boundary.DiscMean
 public import CanonicalHomotopy.Boundary.Smooth
 
 /-!
