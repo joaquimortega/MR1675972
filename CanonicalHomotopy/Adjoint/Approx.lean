@@ -230,6 +230,35 @@ theorem ip_self_re_le (α : ℝ) (hα : 0 < α) (f : Form n) :
   refine (Complex.re_le_norm _).trans ?_
   rw [ip_eq, norm_mul, Complex.norm_real, Real.norm_of_nonneg (ipConst_pos n hα).le]
 
+/-- The pointwise bound for the commutator of `∂̄` with the cutoff. -/
+private theorem norm_density_commutator_le (hα0 : 0 ≤ α) {A Cu K : ℝ} (hA : 0 ≤ A)
+    {η : ℝ → ℝ} (hη : ∀ s, |η s| ≤ A) (hCu : ∀ J, ∀ z ∈ closure (dom ρ), ‖u J z‖ ≤ Cu)
+    (hK0 : 0 ≤ K) (hK : ∀ α, ∀ z ∈ dom ρ, ∀ F v : Form n, (∀ J, ‖v J z‖ ≤ A * Cu) →
+      (∀ J, F J z = wedge (dbarRho ρ z) (v · z) J) → ‖density ρ α F F z‖ ≤ K * (-ρ z) ^ α)
+    (k : ℕ) {E : Form n} {z : Fin n → ℂ}
+    (hE : ∀ J, E J z = (((k + 1) * η ((k + 1) * -ρ z) : ℝ) : ℂ) *
+      wedge (dbarRho ρ z) (u · z) J) (hzD : z ∈ dom ρ)
+    (hz : -ρ z ≤ 2 * (1 / ((k : ℝ) + 1))) :
+    ‖density ρ α E E z‖ ≤ (k + 1) ^ 2 * (K * (2 * (1 / ((k : ℝ) + 1))) ^ α) := by
+  have hk : (0 : ℝ) < k + 1 := by positivity
+  set F : Form n := fun J w ↦ wedge (dbarRho ρ w)
+    (fun L ↦ ((η ((k + 1) * -ρ z) : ℝ) : ℂ) * u L z) J
+  have hF : density ρ α E E z = (((k : ℝ) + 1 : ℝ) : ℂ) ^ 2 * density ρ α F F z := by
+    have h3 (J) : E J z = (((k : ℝ) + 1 : ℝ) : ℂ) * F J z := by
+      rw [hE J]
+      have h4 : (fun L ↦ ((η ((k + 1) * -ρ z) : ℝ) : ℂ) * u L z) =
+        ((η ((k + 1) * -ρ z) : ℝ) : ℂ) • (u · z) := rfl
+      simp only [F]
+      rw [h4, wedge_smul, Pi.smul_apply, smul_eq_mul, Complex.ofReal_mul, mul_assoc]
+    simp only [density_eq_sum, h3, map_mul, Complex.conj_ofReal, mul_sum]
+    exact sum_congr rfl fun I _ ↦ sum_congr rfl fun J _ ↦ by ring
+  rw [hF, norm_mul, norm_pow, Complex.norm_real, Real.norm_of_nonneg hk.le]
+  refine mul_le_mul_of_nonneg_left ((hK α z hzD F (fun L _ ↦
+    ((η ((k + 1) * -ρ z) : ℝ) : ℂ) * u L z) (fun J ↦ ?_) fun J ↦ rfl).trans ?_) (by positivity)
+  · rw [norm_mul, Complex.norm_real]
+    exact mul_le_mul (hη _) (hCu J z (subset_closure hzD)) (norm_nonneg _) hA
+  · exact mul_le_mul_of_nonneg_left (Real.rpow_le_rpow (neg_pos.2 hzD).le hz hα0) hK0
+
 /-- The commutator of `∂̄` with the cutoff is bounded in `L²_α` for `α ≥ 1`. -/
 theorem exists_ip_commutator_le (hρ : IsDefining ρ) (hα : 1 ≤ α) (hu : SmoothUpTo ρ u) {A : ℝ}
     {η : ℝ → ℝ} (hη : ∀ s, |η s| ≤ A) (h1 : ∀ s < 1, η s = 0) (h2 : ∀ s, 2 < s → η s = 0) :
@@ -260,26 +289,8 @@ theorem exists_ip_commutator_le (hρ : IsDefining ρ) (hα : 1 ≤ α) (hu : Smo
   rw [setIntegral_eq_of_subset_of_forall_sdiff_eq_zero (measurableSet_dom hρ) hS hz0]
   have hSf : volume S < ⊤ := (measure_mono hS).trans_lt (volume_dom_lt_top hρ)
   have hb : ∀ z ∈ S, ‖density ρ α E E z‖ ≤
-      (k + 1) ^ 2 * (K * (2 * (1 / ((k : ℝ) + 1))) ^ α) := by
-    intro z hz
-    have hzD := hS hz
-    set F : Form n := fun J w ↦ wedge (dbarRho ρ w)
-      (fun L ↦ ((η ((k + 1) * -ρ z) : ℝ) : ℂ) * u L z) J
-    have hF : density ρ α E E z = (((k : ℝ) + 1 : ℝ) : ℂ) ^ 2 * density ρ α F F z := by
-      have h3 (J) : E J z = (((k : ℝ) + 1 : ℝ) : ℂ) * F J z := by
-        rw [hE J z hzD]
-        have h4 : (fun L ↦ ((η ((k + 1) * -ρ z) : ℝ) : ℂ) * u L z) =
-          ((η ((k + 1) * -ρ z) : ℝ) : ℂ) • (u · z) := rfl
-        simp only [F]
-        rw [h4, wedge_smul, Pi.smul_apply, smul_eq_mul, Complex.ofReal_mul, mul_assoc]
-      simp only [density_eq_sum, h3, map_mul, Complex.conj_ofReal, mul_sum]
-      exact sum_congr rfl fun I _ ↦ sum_congr rfl fun J _ ↦ by ring
-    rw [hF, norm_mul, norm_pow, Complex.norm_real, Real.norm_of_nonneg hk.le]
-    refine mul_le_mul_of_nonneg_left ((hK α z hzD F (fun L _ ↦
-      ((η ((k + 1) * -ρ z) : ℝ) : ℂ) * u L z) (fun J ↦ ?_) fun J ↦ rfl).trans ?_) (by positivity)
-    · rw [norm_mul, Complex.norm_real]
-      exact mul_le_mul (hη _) (hCu J z (subset_closure hzD)) (norm_nonneg _) hA
-    · exact mul_le_mul_of_nonneg_left (Real.rpow_le_rpow (neg_pos.2 hzD).le hz.2 hα0.le) hK0
+      (k + 1) ^ 2 * (K * (2 * (1 / ((k : ℝ) + 1))) ^ α) := fun z hz ↦
+    norm_density_commutator_le hα0.le hA hη hCu hK0 hK k (hE · z (hS hz)) (hS hz) hz.2
   refine (norm_setIntegral_le_of_norm_le_const hSf hb).trans ?_
   have hV' : volume.real S ≤ V * (1 / ((k : ℝ) + 1)) := hV _ (by positivity)
   have hV0 : 0 ≤ V := by
@@ -312,6 +323,32 @@ theorem dbar_cutoff (hρ : IsDefining ρ) {χ : ℝ → ℝ} {χ' : ℝ} {z : Fi
   simp only [dbar, wedge, h3, mul_sum, ← sum_sub_distrib]
   exact sum_congr rfl fun j _ ↦ by ring
 
+/-- Test forms that are bounded in `L²_α` and vanish where `(k+1)(-ρ) > 2` tend weakly to `0`. -/
+private theorem tendsto_ip_of_vanishing (hρ : IsDefining ρ) (hα0 : 0 < α) {E : ℕ → Form n}
+    (hEt : ∀ k J, IsTest (dom ρ) (E k J)) {M : ℝ} (hM : ∀ k, (ip ρ α (E k) (E k)).re ≤ M)
+    (hE : ∀ (k : ℕ) J, ∀ z ∈ dom ρ, 2 < ((k : ℝ) + 1) * -ρ z → E k J z = 0)
+    (hf : MemL2 ρ α f) :
+    Filter.Tendsto (fun k ↦ ip ρ α (E k) f) Filter.atTop (𝓝 (ip ρ α 0 f)) := by
+  have hk0 (k : ℕ) : (0 : ℝ) < k + 1 := by positivity
+  refine tendsto_ip_of_bounded hρ hα0 (fun k ↦ MemL2.of_isTest hρ (hEt k)) MemL2.zero
+    hM (fun φ hφ ↦ ?_) hf
+  obtain ⟨δ, hδ, hφδ⟩ := exists_pos_forall_eq_zero hρ hφ
+  rw [zero_ip]
+  refine tendsto_const_nhds.congr' ?_
+  obtain ⟨N, hN⟩ := exists_nat_gt (2 / δ)
+  filter_upwards [Filter.eventually_ge_atTop N] with k hk
+  have hkδ : 2 < ((k : ℝ) + 1) * δ := by
+    rw [← div_lt_iff₀ hδ]
+    have : (N : ℝ) ≤ k := by exact_mod_cast hk
+    linarith
+  rw [ip_eq, setIntegral_eq_zero_of_forall_eq_zero fun z hz ↦ ?_, mul_zero]
+  rcases lt_or_ge (-ρ z) δ with hz' | hz'
+  · simp [density_eq_sum, hφδ z hz']
+  · have h3 : 2 < ((k : ℝ) + 1) * -ρ z :=
+      hkδ.trans_le (mul_le_mul_of_nonneg_left hz' (hk0 k).le)
+    simp only [density_eq_sum, hE k _ z hz h3]
+    simp
+
 /-- The identity of Proposition 3.4 for forms that are smooth up to the boundary. -/
 theorem ip_eq_ip_dbar_of_smoothUpTo (hρ : IsDefining ρ) (hα : 1 ≤ α) (hf : MemL2 ρ α f)
     (hg : MemL2 ρ α g)
@@ -321,31 +358,16 @@ theorem ip_eq_ip_dbar_of_smoothUpTo (hρ : IsDefining ρ) (hα : 1 ≤ α) (hf :
   have hD := isOpen_dom hρ
   obtain ⟨χ, hχ, χ0, χ1, χb, dχ, dχ', C, -, hC⟩ := exists_step
   obtain ⟨b, hb, hub⟩ := hu.exists_dbar hρ
-  obtain ⟨Cu, -, hCu⟩ := hu.exists_bound hρ
-  obtain ⟨Cb, -, hCb⟩ := hb.exists_bound hρ
-  have hk0 (k : ℕ) : (0 : ℝ) < k + 1 := by positivity
   set w : ℕ → Form n := fun k J z ↦ ((χ ((k + 1) * -ρ z) : ℝ) : ℂ) * u J z with hw
   set w' : ℕ → Form n := fun k J z ↦ ((χ ((k + 1) * -ρ z) : ℝ) : ℂ) * b J z
-  have ht (a : Form n) (ha : SmoothUpTo ρ a) (k : ℕ) (J : Finset (Fin n)) :
-      IsTest (dom ρ) fun z ↦ ((χ ((k + 1) * -ρ z) : ℝ) : ℂ) * a J z := isTest_cutoff hρ ha
-    (χ := fun t ↦ χ ((k + 1) * t)) (hχ.comp (contDiff_const.mul contDiff_id))
-    (δ := 1 / (k + 1)) (by positivity) (fun t ht ↦ χ0 _ (by
-      rwa [le_div_iff₀ (hk0 k), mul_comm] at ht)) J
-  have hwt := ht u hu
-  have hwt' := ht b hb
-  have hχn (s) : ‖((χ s : ℝ) : ℂ)‖ ≤ 1 := by
-    rw [Complex.norm_real, Real.norm_of_nonneg (χb s).1]; exact (χb s).2
-  have hlim (a : Form n) (Ca : ℝ) (hCa : ∀ J, ∀ z ∈ closure (dom ρ), ‖a J z‖ ≤ Ca)
-      (ha : SmoothUpTo ρ a) (G : Form n) (hG : MemL2 ρ α G) :
+  have hwt (k J) : IsTest (dom ρ) (w k J) := isTest_cutoff_step hρ hu hχ χ0 k J
+  have hwt' (k J) : IsTest (dom ρ) (w' k J) := isTest_cutoff_step hρ hb hχ χ0 k J
+  have hlim (a : Form n) (ha : SmoothUpTo ρ a) (G : Form n) (hG : MemL2 ρ α G) :
       Filter.Tendsto (fun k : ℕ ↦ ip ρ α (fun J z ↦ ((χ ((k + 1) * -ρ z) : ℝ) : ℂ) * a J z) G)
         Filter.atTop (𝓝 (ip ρ α a G)) := by
-    refine tendsto_ip_left hρ hα0 hG (C := Ca)
-      (fun k J ↦ (ht a ha k J).1.continuous.aestronglyMeasurable) (fun k J z hz ↦ ?_)
-      fun J z hz ↦ tendsto_const_nhds.congr' ?_
-    · rw [norm_mul]
-      exact (mul_le_of_le_one_left (norm_nonneg _) (hχn _)).trans (hCa J z (subset_closure hz))
-    · filter_upwards [eventually_two_lt_mul hz] with k hk
-      rw [χ1 _ hk.le, Complex.ofReal_one, one_mul]
+    have h := (Complex.continuous_conj.tendsto _).comp
+      (tendsto_ip_cutoff hρ hα0 ha hG hχ χ0 χ1 χb)
+    simpa only [Function.comp_def, ip_conj_symm hρ] using h
   set E : ℕ → Form n := fun k ↦ dbar (w k) - w' k with hE
   have hEt (k J) : IsTest (dom ρ) (E k J) := by
     have h1 := (isTest_dbar (hwt k) J).add ((hwt' k J).const_mul (-1))
@@ -354,12 +376,7 @@ theorem ip_eq_ip_dbar_of_smoothUpTo (hρ : IsDefining ρ) (hα : 1 ≤ α) (hf :
     rw [h2]; exact h1
   have hEz (k J z) (hz : z ∈ dom ρ) : E k J z =
       (((k + 1) * -deriv χ ((k + 1) * -ρ z) : ℝ) : ℂ) * wedge (dbarRho ρ z) (u · z) J := by
-    have hd : HasDerivAt (fun t : ℝ ↦ χ ((k + 1) * t)) (deriv χ ((k + 1) * -ρ z) * (k + 1))
-        (-ρ z) := by
-      have h1 := (hχ.differentiable (by simp) ((k + 1) * -ρ z)).hasDerivAt
-      have h2 : HasDerivAt (fun t : ℝ ↦ (k + 1 : ℝ) * t) (k + 1) (-ρ z) := by
-        simpa using (hasDerivAt_id (-ρ z)).const_mul (k + 1 : ℝ)
-      exact h1.comp (-ρ z) h2
+    have hd := hasDerivAt_comp_mul hχ (k + 1) (-ρ z)
     have h3 := dbar_cutoff hρ hd (fun K ↦ ((hu K).contDiffAt
       (Filter.mem_of_superset (hD.mem_nhds hz) subset_closure)).differentiableAt (by simp)) J
     have h4 : E k J z = dbar (w k) J z - ((χ ((k + 1) * -ρ z) : ℝ) : ℂ) * dbar u J z := by
@@ -371,32 +388,16 @@ theorem ip_eq_ip_dbar_of_smoothUpTo (hρ : IsDefining ρ) (hα : 1 ≤ α) (hf :
   obtain ⟨M, hM⟩ := exists_ip_commutator_le hρ hα hu (A := C) (η := fun s ↦ -deriv χ s)
     (fun s ↦ by rw [abs_neg]; exact (hC s).1) (fun s hs ↦ by rw [dχ' s hs, neg_zero])
     (fun s hs ↦ by rw [dχ s hs, neg_zero])
-  have hE0 : Filter.Tendsto (fun k ↦ ip ρ α (E k) f) Filter.atTop (𝓝 (ip ρ α 0 f)) := by
-    refine tendsto_ip_of_bounded hρ hα0 (fun k ↦ MemL2.of_isTest hρ (hEt k)) MemL2.zero
-      (fun k ↦ hM k (E k) (hEz k)) (fun φ hφ ↦ ?_) hf
-    obtain ⟨δ, hδ, hφδ⟩ := exists_pos_forall_eq_zero hρ hφ
-    rw [zero_ip]
-    refine tendsto_const_nhds.congr' ?_
-    obtain ⟨N, hN⟩ := exists_nat_gt (2 / δ)
-    filter_upwards [Filter.eventually_ge_atTop N] with k hk
-    have hkδ : 2 < ((k : ℝ) + 1) * δ := by
-      rw [← div_lt_iff₀ hδ]
-      have : (N : ℝ) ≤ k := by exact_mod_cast hk
-      linarith
-    rw [ip_eq, setIntegral_eq_zero_of_forall_eq_zero fun z hz ↦ ?_, mul_zero]
-    rcases lt_or_ge (-ρ z) δ with hz' | hz'
-    · simp [density_eq_sum, hφδ z hz']
-    · have h3 : 2 < ((k : ℝ) + 1) * -ρ z :=
-        hkδ.trans_le (mul_le_mul_of_nonneg_left hz' (hk0 k).le)
-      simp only [density_eq_sum, hEz k _ z hz, dχ _ h3]
-      simp
+  have hE0 : Filter.Tendsto (fun k ↦ ip ρ α (E k) f) Filter.atTop (𝓝 (ip ρ α 0 f)) :=
+    tendsto_ip_of_vanishing hρ hα0 hEt (fun k ↦ hM k (E k) (hEz k))
+      (fun k J z hz hk ↦ by rw [hEz k J z hz, dχ _ hk]; simp) hf
   have hsum (k) : ip ρ α (w k) g = ip ρ α (w' k) f + ip ρ α (E k) f := by
     rw [h _ (hwt k), ← ip_add_left hρ (MemL2.of_isTest hρ (hwt' k)) (MemL2.of_isTest hρ (hEt k))
       hf]
     simp only [hE]
     rw [add_sub_cancel]
-  have l1 := hlim u Cu hCu hu g hg
-  have l2 := (hlim b Cb hCb hb f hf).add hE0
+  have l1 := hlim u hu g hg
+  have l2 := (hlim b hb f hf).add hE0
   rw [zero_ip, add_zero] at l2
   have e : ip ρ α (dbar u) f = ip ρ α b f :=
     ip_congr_ae (fun J ↦ by

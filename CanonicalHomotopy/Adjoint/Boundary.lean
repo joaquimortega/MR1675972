@@ -119,6 +119,42 @@ theorem exists_le_normSq_dbarRho (hρ : IsDefining ρ) :
         positivity⟩
     simp only [h]; linarith
 
+/-- The diagonal of `β` is bounded on `D`. -/
+private theorem exists_norm_betaMatrix_diag_le (hρ : IsDefining ρ) :
+    ∃ b, 0 ≤ b ∧ ∀ z ∈ dom ρ, ∀ j, ‖betaMatrix ρ z j j‖ ≤ b := by
+  have hβc : ContinuousOn (fun z ↦ ∑ j, ‖betaMatrix ρ z j j‖) (closure (dom ρ)) :=
+    Continuous.continuousOn (continuous_finsetSum _ fun j _ ↦
+      (contDiff_betaMatrix hρ.contDiff j j).continuous.norm)
+  obtain ⟨b, hb⟩ := (isCompact_closure_dom hρ).exists_bound_of_continuousOn hβc
+  refine ⟨max b 0, le_max_right _ _, fun z hz j ↦ le_max_of_le_left
+    (le_trans ?_ (hb z (subset_closure hz)))⟩
+  rw [Real.norm_of_nonneg (sum_nonneg fun _ _ ↦ norm_nonneg _)]
+  exact single_le_sum (f := fun j ↦ ‖betaMatrix ρ z j j‖) (fun _ _ ↦ norm_nonneg _)
+    (Finset.mem_univ j)
+
+/-- Integration by parts bounds `∫ g(-ρ) |∂̄_jρ|²` by a bound for the primitive of `g`. -/
+private theorem setIntegral_mul_normSq_dbarRho_le (hρ : IsDefining ρ) {g : ℝ → ℝ}
+    (hg : Continuous g) {δ : ℝ} (hδ : 0 < δ) (hgδ : ∀ t ≤ δ, g t = 0) {M b : ℝ} (hMn : 0 ≤ M)
+    (hM : ∀ z ∈ dom ρ, ‖∫ s in 0..-ρ z, g s‖ ≤ M) (j : Fin n)
+    (hb : ∀ z ∈ dom ρ, ‖betaMatrix ρ z j j‖ ≤ b) :
+    ∫ z in dom ρ, g (-ρ z) * ‖dbarRho ρ z j‖ ^ 2 ≤ M * b * volume.real (dom ρ) := by
+  set h : ℝ → ℝ := fun t ↦ ∫ s in 0..t, g s
+  have hh (t) : HasDerivAt h (g t) t := hg.integral_hasStrictDerivAt 0 t |>.hasDerivAt
+  have h0 : ∀ t ≤ δ, h t = 0 := by
+    intro t ht
+    refine intervalIntegral.integral_zero_ae (Filter.Eventually.of_forall fun s hs ↦ hgδ s ?_)
+    exact hs.2.trans (max_le hδ.le ht)
+  have e : ((∫ z in dom ρ, g (-ρ z) * ‖dbarRho ρ z j‖ ^ 2 : ℝ) : ℂ) =
+      ∫ z in dom ρ, ((h (-ρ z) : ℝ) : ℂ) * conj (betaMatrix ρ z j j) := by
+    rw [← integral_deriv_mul_norm_dbarRho hρ hh hg hδ h0 hgδ j, ← integral_complex_ofReal]
+    refine integral_congr_ae (Filter.Eventually.of_forall fun z ↦ ?_)
+    simp [Complex.mul_conj, Complex.normSq_eq_norm_sq]
+  refine (le_abs_self _).trans ?_
+  rw [← Real.norm_eq_abs, ← Complex.norm_real, e]
+  refine norm_setIntegral_le_of_norm_le_const (volume_dom_lt_top hρ) fun z hz ↦ ?_
+  rw [norm_mul, Complex.norm_real, RCLike.norm_conj]
+  exact mul_le_mul (hM z hz) (hb z hz) (norm_nonneg _) hMn
+
 /-- The integral over `D` of a function of `-ρ` is controlled by an integral in one variable. -/
 theorem exists_integral_comp_rho_le (hρ : IsDefining ρ) {T : ℝ}
     (hT : ∀ z ∈ closure (dom ρ), -ρ z ≤ T) :
@@ -126,38 +162,23 @@ theorem exists_integral_comp_rho_le (hρ : IsDefining ρ) {T : ℝ}
       (∃ δ, 0 < δ ∧ ∀ t ≤ δ, g t = 0) → (∀ t, 0 ≤ t → t ≤ T → t * g t ≤ M) →
         ∫ t in 0..T, g t ≤ M → ∫ z in dom ρ, g (-ρ z) ≤ K * M := by
   obtain ⟨c, hc, hcle⟩ := exists_le_normSq_dbarRho hρ
-  have hβc : ContinuousOn (fun z ↦ ∑ j, ‖betaMatrix ρ z j j‖) (closure (dom ρ)) :=
-    Continuous.continuousOn (continuous_finsetSum _ fun j _ ↦
-      (contDiff_betaMatrix hρ.contDiff j j).continuous.norm)
-  obtain ⟨b, hb⟩ := (isCompact_closure_dom hρ).exists_bound_of_continuousOn hβc
-  have hb' (z) (hz : z ∈ dom ρ) (j : Fin n) : ‖betaMatrix ρ z j j‖ ≤ max b 0 := by
-    refine le_max_of_le_left (le_trans ?_ (hb z (subset_closure hz)))
-    rw [Real.norm_of_nonneg (sum_nonneg fun _ _ ↦ norm_nonneg _)]
-    exact single_le_sum (f := fun j ↦ ‖betaMatrix ρ z j j‖) (fun _ _ ↦ norm_nonneg _)
-      (Finset.mem_univ j)
+  obtain ⟨b, hb0, hb'⟩ := exists_norm_betaMatrix_diag_le hρ
   set V := volume.real (dom ρ)
   have hV : 0 ≤ V := measureReal_nonneg
-  refine ⟨(n * (max b 0 * V) + V) / c, div_nonneg (add_nonneg (mul_nonneg n.cast_nonneg
-    (mul_nonneg (le_max_right _ _) hV)) hV) hc.le, fun g M hg hg0 ⟨δ, hδ, hgδ⟩ hM hM' ↦ ?_⟩
+  refine ⟨(n * (b * V) + V) / c, div_nonneg (add_nonneg (mul_nonneg n.cast_nonneg
+    (mul_nonneg hb0 hV)) hV) hc.le, fun g M hg hg0 ⟨δ, hδ, hgδ⟩ hM hM' ↦ ?_⟩
   have hD := isOpen_dom hρ
   have hTpos : 0 ≤ T := by
     obtain ⟨z, hz⟩ := hρ.nonempty
     exact (neg_pos.2 hz).le.trans (hT z (subset_closure hz))
   have hMn : 0 ≤ M := by simpa using hM 0 le_rfl hTpos
-  set h : ℝ → ℝ := fun t ↦ ∫ s in 0..t, g s
-  have hh (t) : HasDerivAt h (g t) t := hg.integral_hasStrictDerivAt 0 t |>.hasDerivAt
-  have h0 : ∀ t ≤ δ, h t = 0 := by
-    intro t ht
-    refine intervalIntegral.integral_zero_ae (Filter.Eventually.of_forall fun s hs ↦ hgδ s ?_)
-    exact hs.2.trans (max_le hδ.le ht)
-  have hhM : ∀ z ∈ dom ρ, ‖h (-ρ z)‖ ≤ M := by
+  have hhM : ∀ z ∈ dom ρ, ‖∫ s in 0..-ρ z, g s‖ ≤ M := by
     intro z hz
     have hz0 : 0 < -ρ z := neg_pos.2 hz
     rw [Real.norm_of_nonneg (intervalIntegral.integral_nonneg hz0.le fun s _ ↦ hg0 s)]
     refine le_trans ?_ hM'
     exact intervalIntegral.integral_mono_interval le_rfl hz0.le (hT z (subset_closure hz))
       (Filter.Eventually.of_forall fun s ↦ hg0 s) (hg.intervalIntegrable _ _)
-  have key (j : Fin n) := integral_deriv_mul_norm_dbarRho hρ hh hg hδ h0 hgδ j
   obtain ⟨b1, b2, -⟩ := isTest_comp_rho hρ (contDiff_zero.2 hg) hδ hgδ (by simp)
   have hgi (w : (Fin n → ℂ) → ℝ) (hw : Continuous w) : Integrable fun z ↦ g (-ρ z) * w z := by
     have h1 : Integrable fun z ↦ (((g (-ρ z) : ℝ) : ℂ) * ((w z : ℝ) : ℂ)) :=
@@ -167,17 +188,8 @@ theorem exists_integral_comp_rho_le (hρ : IsDefining ρ) {T : ℝ}
   have hgρ : Integrable fun z ↦ g (-ρ z) * -ρ z := hgi (fun z ↦ -ρ z) hρ.contDiff.continuous.neg
   have hac (j : Fin n) : Continuous fun z ↦ ‖dbarRho ρ z j‖ ^ 2 :=
     (contDiff_dbarRho hρ.contDiff j).continuous.norm.pow 2
-  have h1 (j : Fin n) : ∫ z in dom ρ, g (-ρ z) * ‖dbarRho ρ z j‖ ^ 2 ≤ M * max b 0 * V := by
-    have e : ((∫ z in dom ρ, g (-ρ z) * ‖dbarRho ρ z j‖ ^ 2 : ℝ) : ℂ) =
-        ∫ z in dom ρ, ((h (-ρ z) : ℝ) : ℂ) * conj (betaMatrix ρ z j j) := by
-      rw [← key j, ← integral_complex_ofReal]
-      refine integral_congr_ae (Filter.Eventually.of_forall fun z ↦ ?_)
-      simp [Complex.mul_conj, Complex.normSq_eq_norm_sq]
-    refine (le_abs_self _).trans ?_
-    rw [← Real.norm_eq_abs, ← Complex.norm_real, e]
-    refine norm_setIntegral_le_of_norm_le_const (volume_dom_lt_top hρ) fun z hz ↦ ?_
-    rw [norm_mul, Complex.norm_real, RCLike.norm_conj]
-    exact mul_le_mul (hhM z hz) (hb' z hz j) (norm_nonneg _) hMn
+  have h1 (j : Fin n) : ∫ z in dom ρ, g (-ρ z) * ‖dbarRho ρ z j‖ ^ 2 ≤ M * b * V :=
+    setIntegral_mul_normSq_dbarRho_le hρ hg hδ hgδ hMn hhM j fun z hz ↦ hb' z hz j
   have h2 : ∫ z in dom ρ, g (-ρ z) * -ρ z ≤ M * V := by
     refine (le_abs_self _).trans ?_
     rw [← Real.norm_eq_abs]
@@ -287,12 +299,12 @@ theorem integrableOn_rpow (hρ : IsDefining ρ) (hα : 0 < α) :
     exact setIntegral_le_integral (hcut k).integrableOn
       (Filter.Eventually.of_forall fun z ↦ powCut_nonneg α k _)
 
-/-- The volume of a strip along the boundary is at most proportional to its width. -/
-theorem exists_volume_strip_le (hρ : IsDefining ρ) :
-    ∃ C, ∀ ε, 0 < ε → volume.real {z | ε ≤ -ρ z ∧ -ρ z ≤ 2 * ε} ≤ C * ε := by
-  obtain ⟨T, hT0, hT⟩ := exists_neg_rho_le hρ
-  obtain ⟨K, -, hK⟩ := exists_integral_comp_rho_le hρ hT
-  refine ⟨K * 3, fun ε hε ↦ ?_⟩
+/-- A continuous function between `0` and `1`, equal to `1` on `[ε, 2ε]`, with support in
+`[ε/2, 3ε]`. -/
+private theorem exists_tent {ε T : ℝ} (hε : 0 < ε) (hT0 : 0 < T) :
+    ∃ g : ℝ → ℝ, Continuous g ∧ (∀ t, 0 ≤ g t) ∧ (∀ t, g t ≤ 1) ∧ (∀ t ≤ ε / 2, g t = 0) ∧
+      (∀ t, 3 * ε ≤ t → g t = 0) ∧ (∀ t, ε ≤ t → t ≤ 2 * ε → g t = 1) ∧
+      ∫ t in 0..T, g t ≤ 3 * ε := by
   set g : ℝ → ℝ := fun t ↦ max 0 (min 1 (min (2 * t / ε - 1) (3 - t / ε))) with hg
   have hgc : Continuous g := by fun_prop
   have hg0 (t) : 0 ≤ g t := le_max_left _ _
@@ -325,6 +337,15 @@ theorem exists_volume_strip_le (hρ : IsDefining ρ) :
       _ ≤ ∫ _ in 0..3 * ε, (1 : ℝ) := intervalIntegral.integral_mono_on h3
           (hgc.intervalIntegrable _ _) (by simp) fun t _ ↦ hg1 t
       _ = 3 * ε := by simp
+  exact ⟨g, hgc, hg0, hg1, hgl, hgr, hgs, hint⟩
+
+/-- The volume of a strip along the boundary is at most proportional to its width. -/
+theorem exists_volume_strip_le (hρ : IsDefining ρ) :
+    ∃ C, ∀ ε, 0 < ε → volume.real {z | ε ≤ -ρ z ∧ -ρ z ≤ 2 * ε} ≤ C * ε := by
+  obtain ⟨T, hT0, hT⟩ := exists_neg_rho_le hρ
+  obtain ⟨K, -, hK⟩ := exists_integral_comp_rho_le hρ hT
+  refine ⟨K * 3, fun ε hε ↦ ?_⟩
+  obtain ⟨g, hgc, hg0, hg1, hgl, hgr, hgs, hint⟩ := exists_tent hε hT0
   have key := hK g (3 * ε) hgc hg0 ⟨ε / 2, by positivity, hgl⟩ (fun t _ _ ↦ ?_) hint
   · have hS : {z | ε ≤ -ρ z ∧ -ρ z ≤ 2 * ε} ⊆ dom ρ := fun z hz ↦ neg_pos.1 (hε.trans_le hz.1)
     have hSm : MeasurableSet {z | ε ≤ -ρ z ∧ -ρ z ≤ 2 * ε} :=
@@ -709,6 +730,38 @@ theorem eventually_two_lt_mul {z : Fin n → ℂ} (hz : z ∈ dom ρ) :
   have : (N : ℝ) ≤ k := by exact_mod_cast hk
   linarith
 
+/-- The cutoff `χ((k+1)(-ρ)) a` of a form `a` smooth up to the boundary is a test form. -/
+theorem isTest_cutoff_step (hρ : IsDefining ρ) (hf : SmoothUpTo ρ f) {χ : ℝ → ℝ}
+    (hχ : ContDiff ℝ ∞ χ) (χ0 : ∀ s ≤ 1, χ s = 0) (k : ℕ) (J : Finset (Fin n)) :
+    IsTest (dom ρ) fun z ↦ ((χ ((k + 1) * -ρ z) : ℝ) : ℂ) * f J z := by
+  have hk : (0 : ℝ) < k + 1 := by positivity
+  exact isTest_cutoff hρ hf (χ := fun t ↦ χ ((k + 1) * t))
+    (hχ.comp (contDiff_const.mul contDiff_id)) (δ := 1 / (k + 1)) (by positivity)
+    (fun t ht ↦ χ0 _ (by rwa [le_div_iff₀ hk, mul_comm] at ht)) J
+
+/-- The cutoffs `χ((k+1)(-ρ)) a` tend to `a` against every form of `L²_α`. -/
+theorem tendsto_ip_cutoff (hρ : IsDefining ρ) (hα : 0 < α) (hf : SmoothUpTo ρ f)
+    (hv : MemL2 ρ α v) {χ : ℝ → ℝ} (hχ : ContDiff ℝ ∞ χ) (χ0 : ∀ s ≤ 1, χ s = 0)
+    (χ1 : ∀ s, 2 ≤ s → χ s = 1) (χb : ∀ s, 0 ≤ χ s ∧ χ s ≤ 1) :
+    Filter.Tendsto (fun k : ℕ ↦ ip ρ α v fun J z ↦ ((χ ((k + 1) * -ρ z) : ℝ) : ℂ) * f J z)
+      Filter.atTop (𝓝 (ip ρ α v f)) := by
+  obtain ⟨Cf, -, hCf⟩ := hf.exists_bound hρ
+  refine tendsto_ip_right hρ hα hv (C := Cf)
+    (fun k J ↦ (isTest_cutoff_step hρ hf hχ χ0 k J).1.continuous.aestronglyMeasurable)
+    (fun k J z hz ↦ ?_) fun J z hz ↦ tendsto_const_nhds.congr' ?_
+  · rw [norm_mul, Complex.norm_real, Real.norm_of_nonneg (χb _).1]
+    exact (mul_le_of_le_one_left (norm_nonneg _) (χb _).2).trans (hCf J z (subset_closure hz))
+  · filter_upwards [eventually_two_lt_mul hz] with k hk
+    rw [χ1 _ hk.le, Complex.ofReal_one, one_mul]
+
+/-- The derivative of `t ↦ χ(c t)`. -/
+theorem hasDerivAt_comp_mul {χ : ℝ → ℝ} (hχ : ContDiff ℝ ∞ χ) (c t : ℝ) :
+    HasDerivAt (fun s ↦ χ (c * s)) (deriv χ (c * t) * c) t := by
+  have h1 := (hχ.differentiable (by simp) (c * t)).hasDerivAt
+  have h2 : HasDerivAt (fun s : ℝ ↦ c * s) c t := by
+    simpa using (hasDerivAt_id t).const_mul c
+  exact h1.comp t h2
+
 /-- **Propositions 3.3 and 3.6**: every form smooth up to the boundary is in `Dom ∂̄*_α`. -/
 theorem prop36 (hρ : IsDefining ρ) (hα : 0 < α) (hf : SmoothUpTo ρ f) :
     IsAdjointDbar ρ α f (dbarStar ρ α f) := by
@@ -716,27 +769,17 @@ theorem prop36 (hρ : IsDefining ρ) (hα : 0 < α) (hf : SmoothUpTo ρ f) :
     fun u v hu hv huv ↦ ?_⟩
   obtain ⟨χ, hχ, χ0, χ1, χb, dχ, -, C, hC0, hC⟩ := exists_step
   obtain ⟨g, hg, hfg⟩ := hf.exists_dbarStar (α := α) hρ
-  obtain ⟨Cf, -, hCf⟩ := hf.exists_bound hρ
   obtain ⟨Cg, -, hCg⟩ := hg.exists_bound hρ
   obtain ⟨Cc, -, hCc⟩ := (smoothUpTo_contract_gradVec hρ hf).exists_bound hρ
   set w : ℕ → Form n := fun k J z ↦ ((χ ((k + 1) * -ρ z) : ℝ) : ℂ) * f J z with hw
-  have hk0 (k : ℕ) : (0 : ℝ) < k + 1 := by positivity
-  have hwt (k J) : IsTest (dom ρ) (w k J) := isTest_cutoff hρ hf
-    (χ := fun t ↦ χ ((k + 1) * t)) (hχ.comp (contDiff_const.mul contDiff_id))
-    (δ := 1 / (k + 1)) (by positivity) (fun t ht ↦ χ0 _ (by
-      rwa [le_div_iff₀ (hk0 k), mul_comm] at ht)) J
+  have hwt (k J) : IsTest (dom ρ) (w k J) := isTest_cutoff_step hρ hf hχ χ0 k J
   have hχn (s) : ‖((χ s : ℝ) : ℂ)‖ ≤ 1 := by
     rw [Complex.norm_real, Real.norm_of_nonneg (χb s).1]; exact (χb s).2
   have hstar (k J z) (hz : z ∈ dom ρ) : dbarStar ρ α (w k) J z =
       ((χ ((k + 1) * -ρ z) : ℝ) : ℂ) * g J z +
         (((k + 1) * -ρ z * deriv χ ((k + 1) * -ρ z) : ℝ) : ℂ) *
           (((bigB ρ z : ℝ) : ℂ)⁻¹ * contract (gradVec ρ z) (f · z) J) := by
-    have hd : HasDerivAt (fun t : ℝ ↦ χ ((k + 1) * t)) (deriv χ ((k + 1) * -ρ z) * (k + 1))
-        (-ρ z) := by
-      have h1 := (hχ.differentiable (by simp) ((k + 1) * -ρ z)).hasDerivAt
-      have h2 : HasDerivAt (fun t : ℝ ↦ (k + 1 : ℝ) * t) (k + 1) (-ρ z) := by
-        simpa using (hasDerivAt_id (-ρ z)).const_mul (k + 1 : ℝ)
-      exact h1.comp (-ρ z) h2
+    have hd := hasDerivAt_comp_mul hχ (k + 1) (-ρ z)
     have h3 := dbarStar_cutoff (α := α) hρ hz hd (fun K ↦ ((hf K).contDiffAt
       (Filter.mem_of_superset ((isOpen_dom hρ).mem_nhds hz) subset_closure)).differentiableAt
         (by simp)) J
@@ -746,15 +789,8 @@ theorem prop36 (hρ : IsDefining ρ) (hα : 0 < α) (hf : SmoothUpTo ρ f) :
   have key (k) : ip ρ α v (w k) = ip ρ α u (dbarStar ρ α (w k)) :=
     ip_eq_ip_dbarStar_of_isTest hρ huv (hu.locallyIntegrableOn hρ) (hv.locallyIntegrableOn hρ)
       (hwt k)
-  have l1 : Filter.Tendsto (fun k ↦ ip ρ α v (w k)) Filter.atTop (𝓝 (ip ρ α v f)) := by
-    refine tendsto_ip_right hρ hα hv (C := Cf)
-      (fun k J ↦ (hwt k J).1.continuous.aestronglyMeasurable) (fun k J z hz ↦ ?_)
-      fun J z hz ↦ tendsto_const_nhds.congr' ?_
-    · rw [norm_mul]
-      exact (mul_le_of_le_one_left (norm_nonneg _) (hχn _)).trans (hCf J z (subset_closure hz))
-    · filter_upwards [eventually_two_lt_mul hz] with k hk
-      simp only [hw]
-      rw [χ1 _ hk.le, Complex.ofReal_one, one_mul]
+  have l1 : Filter.Tendsto (fun k ↦ ip ρ α v (w k)) Filter.atTop (𝓝 (ip ρ α v f)) :=
+    tendsto_ip_cutoff hρ hα hf hv hχ χ0 χ1 χb
   have l2 : Filter.Tendsto (fun k ↦ ip ρ α u (dbarStar ρ α (w k))) Filter.atTop
       (𝓝 (ip ρ α u (dbarStar ρ α f))) := by
     refine tendsto_ip_right hρ hα hu (C := Cg + C * Cc)
