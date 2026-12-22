@@ -30,7 +30,6 @@ theorem integral_comp_rho_mul (hρ : IsDefining ρ) {h k : ℝ → ℝ} (hh : �
     {ψ : Fin n → (Fin n → ℂ) → ℂ} (hψ : ∀ j, ContDiff ℝ ∞ (ψ j)) :
     ∫ z in dom ρ, (k (-ρ z) : ℂ) * ∑ j, ψ j z * dbarRho ρ z j =
       ∫ z in dom ρ, (h (-ρ z) : ℂ) * ∑ j, dzbar j (ψ j) z := by
-
   have hk0 : ∀ t ≤ δ, k t = 0 := by
     intro t ht
     have h1 : HasDerivWithinAt h 0 (Iic t) t :=
@@ -85,8 +84,8 @@ theorem level_integral_mul (hρ : IsDefining ρ) {k : ℕ → ℝ → ℝ} {K : 
     {ψ : Fin n → (Fin n → ℂ) → ℂ} (hψ : ∀ j, ContDiff ℝ ∞ (ψ j)) :
     ∫ z in dom ρ, (K (-ρ z) : ℂ) * ∑ j, ψ j z * dbarRho ρ z j =
       ∫ z in dom ρ, ((∫ s in 0..-ρ z, K s : ℝ) : ℂ) * ∑ j, dzbar j (ψ j) z := by
-  set S : (Fin n → ℂ) → ℂ := fun z ↦ ∑ j, ψ j z * dbarRho ρ z j with hS
-  set Q : (Fin n → ℂ) → ℂ := fun z ↦ ∑ j, dzbar j (ψ j) z with hQ
+  set S : (Fin n → ℂ) → ℂ := fun z ↦ ∑ j, ψ j z * dbarRho ρ z j
+  set Q : (Fin n → ℂ) → ℂ := fun z ↦ ∑ j, dzbar j (ψ j) z
   have hSc : Continuous S := continuous_finsetSum _ fun j _ ↦ (hψ j).continuous.mul
     (contDiff_iff_contDiffAt.2 fun z ↦
       contDiffAt_dbarRho (m := ∞) hρ.contDiff.contDiffAt le_rfl j).continuous
@@ -99,7 +98,7 @@ theorem level_integral_mul (hρ : IsDefining ρ) {k : ℕ → ℝ → ℝ} {K : 
   have hD := measurableSet_dom hρ
   have hfin : IsFiniteMeasure (volume.restrict (dom ρ)) :=
     ⟨by rw [Measure.restrict_apply_univ]; exact volume_dom_lt_top hρ⟩
-  set H : ℕ → ℝ → ℝ := fun m t ↦ ∫ s in 0..t, k m s with hH
+  set H : ℕ → ℝ → ℝ := fun m t ↦ ∫ s in 0..t, k m s
   have hHd (m t) : HasDerivAt (H m) (k m t) t :=
     (hk m).integral_hasStrictDerivAt 0 t |>.hasDerivAt
   have hHc (m) : Continuous (H m) :=
@@ -164,7 +163,6 @@ theorem integral_shell_mul (hρ : IsDefining ρ) {ψ : Fin n → (Fin n → ℂ)
     (hψ : ∀ j, ContDiff ℝ ∞ (ψ j)) {ε : ℝ} (hε : 0 < ε) :
     (ε : ℂ)⁻¹ * ∫ z in {z | -ε < ρ z ∧ ρ z < 0}, ∑ j, ψ j z * dbarRho ρ z j =
       ∫ z in dom ρ, ((min (-ρ z / ε) 1 : ℝ) : ℂ) * ∑ j, dzbar j (ψ j) z := by
-
   set K : ℝ → ℝ := (Ioo 0 ε).indicator fun _ ↦ ε⁻¹ with hK
   set k : ℕ → ℝ → ℝ := fun m s ↦
     ε⁻¹ * max 0 (min 1 (min ((m + 1) * s - 1) ((m + 1) * (ε - s)))) with hk
@@ -191,8 +189,9 @@ theorem integral_shell_mul (hρ : IsDefining ρ) {ψ : Fin n → (Fin n → ℂ)
   · by_cases h : t < ε
     · rw [hK, indicator_of_mem (show t ∈ Ioo 0 ε from ⟨ht, h⟩)]
       exact hk1 m t
-    · rw [hK, indicator_of_notMem (show t ∉ Ioo 0 ε from fun h' ↦ h h'.2), hkz m t (Or.inr (mul_nonpos_of_nonneg_of_nonpos
-        (by positivity) (by linarith [not_lt.1 h])))]
+    · rw [hK, indicator_of_notMem (show t ∉ Ioo 0 ε from fun h' ↦ h h'.2),
+        hkz m t (Or.inr (mul_nonpos_of_nonneg_of_nonpos (by positivity)
+          (by linarith [not_lt.1 h])))]
   · by_cases h : t < ε
     · rw [hK, indicator_of_mem (show t ∈ Ioo 0 ε from ⟨ht, h⟩)]
       refine tendsto_const_nhds.congr' ?_
@@ -244,7 +243,6 @@ theorem tendsto_shell_mul (hρ : IsDefining ρ) {ψ : Fin n → (Fin n → ℂ) 
     Tendsto (fun ε : ℝ ↦ (ε : ℂ)⁻¹ *
       ∫ z in {z | -ε < ρ z ∧ ρ z < 0}, ∑ j, ψ j z * dbarRho ρ z j) (𝓝[>] 0)
       (𝓝 (∫ z in dom ρ, ∑ j, dzbar j (ψ j) z)) := by
-
   have hQc : Continuous fun z ↦ ∑ j, dzbar j (ψ j) z := continuous_finsetSum _ fun j _ ↦
     (contDiff_iff_contDiffAt.2 fun z ↦
       contDiffAt_dzbar (m := ∞) (hψ j).contDiffAt le_rfl).continuous
@@ -277,7 +275,6 @@ theorem tendsto_shell_mul (hρ : IsDefining ρ) {ψ : Fin n → (Fin n → ℂ) 
 theorem exists_eq_sum_mul_dbarRho (hρ : IsDefining ρ) {φ : (Fin n → ℂ) → ℂ}
     (hφ : ContDiff ℝ ∞ φ) : ∃ ψ : Fin n → (Fin n → ℂ) → ℂ, (∀ j, ContDiff ℝ ∞ (ψ j)) ∧
       ∃ δ, 0 < δ ∧ ∀ z, -δ < ρ z → ρ z < 0 → φ z = ∑ j, ψ j z * dbarRho ρ z j := by
-
   obtain ⟨c, hc, hcle⟩ := exists_le_normSq_dbarRho hρ
   set g : ℝ → ℝ := fun s ↦ Real.smoothTransition (4 * s / c - 1) / s with hg
   have hgc : ContDiff ℝ ∞ g := by
@@ -319,7 +316,6 @@ theorem exists_eq_sum_mul_dbarRho (hρ : IsDefining ρ) {φ : (Fin n → ℂ) �
 /-- The volume of the shells is `O(ε)`. -/
 theorem exists_volume_shell_le (hρ : IsDefining ρ) :
     ∃ C, ∀ ε, 0 < ε → volume.real {z | -ε < ρ z ∧ ρ z < 0} ≤ C * ε := by
-
   obtain ⟨c, hc, hcle⟩ := exists_le_normSq_dbarRho hρ
   have ha (j : Fin n) : ContDiff ℝ ∞ fun z ↦ dbarRho ρ z j := contDiff_iff_contDiffAt.2 fun z ↦
     contDiffAt_dbarRho (m := ∞) hρ.contDiff.contDiffAt le_rfl j
@@ -329,7 +325,7 @@ theorem exists_volume_shell_le (hρ : IsDefining ρ) :
     (contDiff_iff_contDiffAt.2 fun z ↦
       contDiffAt_dzbar (m := ∞) (hψ j).contDiffAt le_rfl).continuous
   obtain ⟨N, hN⟩ := (isCompact_closure_dom hρ).exists_bound_of_continuousOn hQc.continuousOn
-  set V := volume.real (dom ρ) with hV
+  set V := volume.real (dom ρ)
   refine ⟨(max N 0 * V + V) / c, fun ε hε ↦ ?_⟩
   set S := {z | -ε < ρ z ∧ ρ z < 0} with hS
   have hρc := hρ.contDiff.continuous
@@ -402,12 +398,11 @@ private theorem level_exists_tendsto_smooth (hρ : IsDefining ρ) {g : (Fin n �
 
 theorem exists_tendsto_shell (hρ : IsDefining ρ) {φ : (Fin n → ℂ) → ℝ} (hφ : Continuous φ) :
     ∃ l, Tendsto (fun ε : ℝ ↦ ε⁻¹ * ∫ z in {z | -ε < ρ z ∧ ρ z < 0}, φ z) (𝓝[>] 0) (𝓝 l) := by
-
   obtain ⟨C, hC⟩ := exists_volume_shell_le hρ
   refine cauchy_map_iff_exists_tendsto.1 (Metric.cauchy_iff.2 ⟨inferInstance, fun η hη ↦ ?_⟩)
   set Λ : ((Fin n → ℂ) → ℝ) → ℝ → ℝ := fun f ε ↦ ε⁻¹ * ∫ z in {z | -ε < ρ z ∧ ρ z < 0}, f z
   set θ := η / (4 * (max C 0 + 1)) with hθ
-  have hC1 : 0 < max C 0 + 1 := by positivity
+  have : 0 < max C 0 + 1 := by positivity
   have hθ0 : 0 < θ := by positivity
   obtain ⟨g, hg, hgφ, -⟩ := hφ.exists_contDiff_approx ⊤ (ε := fun _ ↦ θ) continuous_const
     fun _ ↦ hθ0
@@ -439,7 +434,6 @@ theorem exists_tendsto_shell (hρ : IsDefining ρ) {φ : (Fin n → ℂ) → ℝ
 
 /-- The measure `σ₀` exists for every defining function. -/
 theorem exists_isLevelMeasure (hρ : IsDefining ρ) : ∃ σ, IsLevelMeasure ρ σ := by
-
   choose Λ hΛ using fun f : C_c(Fin n → ℂ, ℝ) ↦ exists_tendsto_shell hρ f.continuous
   have hi (f : C_c(Fin n → ℂ, ℝ)) (ε : ℝ) := level_integrableOn_shell hρ f.continuous ε
   let L : C_c(Fin n → ℂ, ℝ) →ₗ[ℝ] ℝ :=
@@ -456,8 +450,8 @@ theorem exists_isLevelMeasure (hρ : IsDefining ρ) : ∃ σ, IsLevelMeasure ρ 
     refine ge_of_tendsto (hΛ f) ?_
     filter_upwards [self_mem_nhdsWithin] with ε (hε : 0 < ε)
     exact mul_nonneg (inv_pos.2 hε).le (integral_nonneg fun z ↦ hf z)
-  set P := PositiveLinearMap.mk₀ L hpos with hP
-  set σ := RealRMK.rieszMeasure P with hσ
+  set P := PositiveLinearMap.mk₀ L hpos
+  set σ := RealRMK.rieszMeasure P
   have hint (f : C_c(Fin n → ℂ, ℝ)) : ∫ x, f x ∂σ = Λ f := RealRMK.integral_rieszMeasure P f
   have hreg : σ.Regular := RealRMK.regular_rieszMeasure P
   have hfr : IsCompact (frontier (dom ρ)) :=
@@ -468,7 +462,7 @@ theorem exists_isLevelMeasure (hρ : IsDefining ρ) : ∃ σ, IsLevelMeasure ρ 
     obtain ⟨K', hK', hKK', hK'U⟩ := exists_compact_between hK hU hKU
     obtain ⟨f, f1, f0, fc, f01⟩ := exists_continuous_one_zero_of_isCompact hK
       isOpen_interior.isClosed_compl (disjoint_compl_right_iff_subset.2 hKK')
-    set φ : C_c(Fin n → ℂ, ℝ) := ⟨f, fc⟩ with hφ
+    set φ : C_c(Fin n → ℂ, ℝ) := ⟨f, fc⟩
     have hC : IsCompact (closure (dom ρ) ∩ K') := hK'.inter_left isClosed_closure
     have hCD : closure (dom ρ) ∩ K' ⊆ dom ρ := fun x hx ↦ by
       by_contra h
@@ -502,7 +496,7 @@ theorem exists_isLevelMeasure (hρ : IsDefining ρ) : ∃ σ, IsLevelMeasure ρ 
   refine ⟨σ, hfin, hae, fun φ hφ ↦ ?_⟩
   obtain ⟨χ, χ1, -, χc, -⟩ := exists_continuous_one_zero_of_isCompact
     (isCompact_closure_dom hρ) isClosed_empty (disjoint_empty _)
-  set f : C_c(Fin n → ℂ, ℝ) := ⟨⟨fun x ↦ χ x * φ x, χ.continuous.mul hφ⟩, χc.mul_right⟩ with hf
+  set f : C_c(Fin n → ℂ, ℝ) := ⟨⟨fun x ↦ χ x * φ x, χ.continuous.mul hφ⟩, χc.mul_right⟩
   have hfφ : ∀ x ∈ closure (dom ρ), f x = φ x := fun x hx ↦ by
     change χ x * φ x = φ x
     rw [χ1 hx, Pi.one_apply, one_mul]
@@ -557,7 +551,6 @@ theorem level_tendsto_shell (hρ : IsDefining ρ) {F : (Fin n → ℂ) → ℂ} 
 theorem integral_bdryMeasure_mul_dbarRho (hρ : IsDefining ρ) {ψ : Fin n → (Fin n → ℂ) → ℂ}
     (hψ : ∀ j, ContDiff ℝ ∞ (ψ j)) :
     ∫ x, ∑ j, ψ j x * dbarRho ρ x j ∂bdryMeasure ρ = ∫ z in dom ρ, ∑ j, dzbar j (ψ j) z := by
-
   have hS : Continuous fun x ↦ ∑ j, ψ j x * dbarRho ρ x j :=
     continuous_finsetSum _ fun j _ ↦ (hψ j).continuous.mul
       (contDiff_iff_contDiffAt.2 fun z ↦
