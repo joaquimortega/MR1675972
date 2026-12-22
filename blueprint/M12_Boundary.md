@@ -1046,3 +1046,18 @@ theorem prop42_smooth (hρ : IsDefining ρ) (f : Form n) :
     (∃ F, SmoothUpTo ρ F ∧ ∀ J, F J =ᵐ[volume.restrict (dom ρ)] f J) ↔
       ∃ G, IsSmoothB (rhoUp ρ) G ∧ TangEq (rhoUp ρ) G (lift f)
 ```
+
+## Implementation notes (`Space.lean`, `Hilbert.lean`)
+
+Sections 5 and 6 are proved as written, up to the following.
+* `MemL2B.degPart` uses `space_memL2B_iff` (`MemL2B ρ f` iff every `(∂̄ρ ∧ f)_K` is in `L²(σ₀)`),
+  not the block decomposition of the Gram matrix.
+* `homotopyB`: instead of showing first that `p` and `s` are pure, the proof runs with
+  `degPart 0 p` and `degPart (n-1) s`, which are again a `P_b` and an `S_b`, and returns by
+  uniqueness.
+* `exists_projB`: Cauchy–Schwarz and the triangle inequality come from a local
+  `PreInnerProductSpace.Core`; the minimization is done by hand, as Mathlib's projection theorem
+  needs a normed space.
+* Public helpers, for other files: `space_aestronglyMeasurable`, `space_memLp_top`, `space_coeff`,
+  `space_densityB_eq_sum`, `space_continuousOn_coeff`, `space_exists_norm_densityB_le`,
+  `space_integrable_densityB`, `space_memL2B_iff`, `space_isAdjointDbarB_zero_iff`.
