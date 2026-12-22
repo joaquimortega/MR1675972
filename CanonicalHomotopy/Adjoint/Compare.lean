@@ -105,8 +105,8 @@ theorem continuousAt_betaForm (hρ : IsDefining ρ) {z : Fin n → ℂ} (hz : z 
   simp only [betaForm, formInner_eq_sum]
   refine (tendsto_const_nhds.mul ((contDiffAt_det hβ).continuousAt.tendsto.comp hfst)).mul
     (tendsto_finsetSum _ fun I _ ↦ tendsto_finsetSum _ fun J _ ↦ ?_)
-  exact (((contDiffAt_gramMatrix (fun j k ↦ contDiffAt_inv_apply hβ
-    (hρ.posDef z hz).det_pos.ne' j k) I J).continuousAt.tendsto.comp hfst).mul (hsnd I)).mul
+  exact (((contDiffAt_gramMatrix (contDiffAt_betaMatrix_inv hρ hz)
+    I J).continuousAt.tendsto.comp hfst).mul (hsnd I)).mul
       ((Complex.continuous_conj.tendsto _).comp (hsnd J))
 
 theorem exists_betaForm_bounds_of_eq_one (hρ : IsDefining ρ) : ∃ c K, 0 < c ∧ 0 < K ∧
@@ -202,8 +202,7 @@ theorem exists_density_bounds (hρ : IsDefining ρ) : ∃ c K, 0 < c ∧ 0 < K �
 theorem exists_norm_dbarRho_sub_le (hρ : IsDefining ρ) : ∃ Λ, 0 ≤ Λ ∧
     ∀ z ∈ closure (dom ρ), ∀ w ∈ closure (dom ρ), ∀ j,
       ‖dbarRho ρ z j - dbarRho ρ w j‖ ≤ Λ * ‖z - w‖ := by
-  have hc : ContDiff ℝ ∞ (dbarRho ρ) := contDiff_pi.2 fun j ↦ contDiff_iff_contDiffAt.2 fun z ↦
-    contDiffAt_dbarRho (m := ∞) hρ.contDiff.contDiffAt le_rfl j
+  have hc : ContDiff ℝ ∞ (dbarRho ρ) := contDiff_pi.2 (contDiff_dbarRho hρ.contDiff)
   obtain ⟨Λ, hΛ⟩ := LocallyLipschitzOn.exists_lipschitzOnWith_of_compact
     (isCompact_closure_dom hρ) (hc.of_le (m := 1) (by simp)).locallyLipschitz.locallyLipschitzOn
   refine ⟨Λ, Λ.coe_nonneg, fun z hz w hw j ↦ ?_⟩

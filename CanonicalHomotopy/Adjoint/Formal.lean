@@ -46,17 +46,24 @@ theorem IsTest.sum {ι : Type*} (s : Finset ι) {φ : ι → (Fin n → ℂ) →
     simp only [sum_insert hi]
     exact (hφ i (mem_insert_self i s)).add (ih fun k hk ↦ hφ k (mem_insert_of_mem hk))
 
-/-- The product of a test function and a function that is smooth on `D`. -/
-theorem IsTest.mul_contDiffOn (hD : IsOpen D) {φ a : (Fin n → ℂ) → ℂ} (hφ : IsTest D φ)
-    (ha : ContDiffOn ℝ ∞ a D) : IsTest D (fun z ↦ a z * φ z) := by
-  have hs : tsupport (fun z ↦ a z * φ z) ⊆ tsupport φ := tsupport_mul_subset_right
-  refine ⟨contDiff_iff_contDiffAt.2 fun z ↦ ?_, hφ.2.1.mul_left, hs.trans hφ.2.2⟩
+/-- The product of a function that is `C^m` on the open set `D` and a `C^m` function with support
+in `D` is `C^m` everywhere. -/
+theorem contDiff_mul_of_tsupport_subset {m : WithTop ℕ∞} (hD : IsOpen D)
+    {a φ : (Fin n → ℂ) → ℂ} (ha : ContDiffOn ℝ m a D) (hφ : ContDiff ℝ m φ)
+    (hs : tsupport φ ⊆ D) : ContDiff ℝ m (fun z ↦ a z * φ z) := by
+  refine contDiff_iff_contDiffAt.2 fun z ↦ ?_
   by_cases hz : z ∈ tsupport φ
-  · exact (ha.contDiffAt (hD.mem_nhds (hφ.2.2 hz))).mul hφ.1.contDiffAt
+  · exact (ha.contDiffAt (hD.mem_nhds (hs hz))).mul hφ.contDiffAt
   · have : (fun z ↦ a z * φ z) =ᶠ[𝓝 z] fun _ ↦ 0 := by
       filter_upwards [notMem_tsupport_iff_eventuallyEq.1 hz] with w hw
       simp [hw]
     exact contDiffAt_const.congr_of_eventuallyEq this
+
+/-- The product of a test function and a function that is smooth on `D`. -/
+theorem IsTest.mul_contDiffOn (hD : IsOpen D) {φ a : (Fin n → ℂ) → ℂ} (hφ : IsTest D φ)
+    (ha : ContDiffOn ℝ ∞ a D) : IsTest D (fun z ↦ a z * φ z) :=
+  ⟨contDiff_mul_of_tsupport_subset hD ha hφ.1 hφ.2.2, hφ.2.1.mul_left,
+    tsupport_mul_subset_right.trans hφ.2.2⟩
 
 theorem IsTest.conj {φ : (Fin n → ℂ) → ℂ} (hφ : IsTest D φ) : IsTest D fun z ↦ conj (φ z) := by
   have hs : tsupport (fun z ↦ (starRingEnd ℂ) (φ z)) ⊆ tsupport φ :=
@@ -85,26 +92,13 @@ theorem IsTest.dzbar {φ : (Fin n → ℂ) → ℂ} (hφ : IsTest D φ) (j : Fin
   ⟨contDiff_dzbar hφ.1 le_rfl, hφ.2.1.of_isClosed_subset (isClosed_tsupport _)
     (tsupport_dzbar_subset φ j), (tsupport_dzbar_subset φ j).trans hφ.2.2⟩
 
-theorem IsTest.const_mul {φ : (Fin n → ℂ) → ℂ} (hD : IsOpen D) (hφ : IsTest D φ) (c : ℂ) :
+theorem IsTest.const_mul {φ : (Fin n → ℂ) → ℂ} (hφ : IsTest D φ) (c : ℂ) :
     IsTest D fun z ↦ c * φ z :=
-  hφ.mul_contDiffOn hD contDiffOn_const
+  ⟨contDiff_const.mul hφ.1, hφ.2.1.mul_left, tsupport_mul_subset_right.trans hφ.2.2⟩
 
-theorem isTest_dbar (hD : IsOpen D) (hg : ∀ J, IsTest D (g J)) (J : Finset (Fin n)) :
+theorem isTest_dbar (hg : ∀ J, IsTest D (g J)) (J : Finset (Fin n)) :
     IsTest D (dbar g J) :=
-  IsTest.sum J fun j _ ↦ ((hg _).dzbar j).const_mul hD _
-
-/-- The coefficients of `∂̄*_α` are smooth up to the boundary. -/
-theorem contDiffAt_gradVec (hρ : IsDefining ρ) {z : Fin n → ℂ} (hz : z ∈ closure (dom ρ))
-    (j : Fin n) : ContDiffAt ℝ ∞ (fun w ↦ gradVec ρ w j) z :=
-  ContDiffAt.sum fun k _ ↦ (contDiffAt_inv_apply (fun j k ↦ contDiffAt_betaMatrix (m := ∞)
-    (hρ.contDiff.contDiffAt (x := z)) le_rfl j k) (hρ.posDef z hz).det_pos.ne' j k).mul
-      (Complex.conjCLE.contDiff.contDiffAt.comp z
-        (contDiffAt_dbarRho (m := ∞) hρ.contDiff.contDiffAt le_rfl k))
-
-theorem contDiffAt_bigB_inv (hρ : IsDefining ρ) {z : Fin n → ℂ} (hz : z ∈ closure (dom ρ)) :
-    ContDiffAt ℝ ∞ (fun w ↦ ((bigB ρ w : ℝ) : ℂ)⁻¹) z :=
-  (contDiffAt_ofReal (contDiffAt_bigB hρ hz)).inv
-    (by exact_mod_cast ((lemma21_bigB hρ).2 z hz).ne')
+  IsTest.sum J fun j _ ↦ ((hg _).dzbar j).const_mul _
 
 /-- The coefficient of `∂_k (g_{J∪j})` in `∂̄*_α g`. -/
 noncomputable def starCoef (ρ : (Fin n → ℂ) → ℝ) (j k : Fin n) (z : Fin n → ℂ) : ℂ :=
@@ -112,8 +106,7 @@ noncomputable def starCoef (ρ : (Fin n → ℂ) → ℝ) (j k : Fin n) (z : Fin
 
 theorem contDiffAt_starCoef (hρ : IsDefining ρ) {z : Fin n → ℂ} (hz : z ∈ closure (dom ρ))
     (j k : Fin n) : ContDiffAt ℝ ∞ (starCoef ρ j k) z :=
-  (contDiffAt_inv_apply (fun j k ↦ contDiffAt_betaMatrix (m := ∞)
-    (hρ.contDiff.contDiffAt (x := z)) le_rfl j k) (hρ.posDef z hz).det_pos.ne' j k).sub
+  (contDiffAt_betaMatrix_inv hρ hz j k).sub
       (((contDiffAt_gradVec hρ hz j).mul (Complex.conjCLE.contDiff.contDiffAt.comp z
         (contDiffAt_gradVec hρ hz k))).mul (contDiffAt_bigB_inv hρ hz))
 
@@ -232,14 +225,7 @@ theorem integral_dzbar_mul_isTest (hD : IsOpen D) {w : (Fin n → ℂ) → ℂ}
     ∫ z in D, dzbar j w z * φ z = -∫ z in D, w z * dzbar j φ z := by
   have hφ1 : ContDiff ℝ 1 φ := hφ.1.of_le (by simp)
   have hs : tsupport (fun z ↦ w z * φ z) ⊆ tsupport φ := tsupport_mul_subset_right
-  have hψ : ContDiff ℝ 1 fun z ↦ w z * φ z := by
-    refine contDiff_iff_contDiffAt.2 fun z ↦ ?_
-    by_cases hz : z ∈ tsupport φ
-    · exact (hw.contDiffAt (hD.mem_nhds (hφ.2.2 hz))).mul hφ1.contDiffAt
-    · have : (fun z ↦ w z * φ z) =ᶠ[𝓝 z] fun _ ↦ 0 := by
-        filter_upwards [notMem_tsupport_iff_eventuallyEq.1 hz] with y hy
-        simp [hy]
-      exact contDiffAt_const.congr_of_eventuallyEq this
+  have hψ := contDiff_mul_of_tsupport_subset hD hw hφ1 hφ.2.2
   have h0 := integral_dzbar_eq_zero hψ (hφ.2.1.of_isClosed_subset (isClosed_tsupport _) hs) j
   have h1 : ∫ z in D, dzbar j (fun z ↦ w z * φ z) z = 0 := by
     rw [setIntegral_eq_integral_of_forall_compl_eq_zero, h0]

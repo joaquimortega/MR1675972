@@ -182,6 +182,14 @@ theorem ip_smul_right (c : ℂ) (f g : Form n) : ip ρ α f (c • g) = conj c *
     rw [density, density, this, formInner_smul_right]; ring
   simp only [ip_eq, h, integral_const_mul]; ring
 
+@[simp]
+theorem zero_ip (g : Form n) : ip ρ α (0 : Form n) g = 0 := by
+  simpa using ip_smul_left (ρ := ρ) (α := α) 0 (0 : Form n) g
+
+@[simp]
+theorem ip_zero (f : Form n) : ip ρ α f (0 : Form n) = 0 := by
+  simpa using ip_smul_right (ρ := ρ) (α := α) 0 f (0 : Form n)
+
 theorem density_conj_symm (hρ : IsDefining ρ) (f g : Form n) {z : Fin n → ℂ} (hz : z ∈ dom ρ) :
     conj (density ρ α f g z) = density ρ α g f z := by
   rw [← inner_matMul_trivMatrix hρ α f g hz, inner_conj_symm, inner_matMul_trivMatrix hρ α g f hz]
@@ -310,6 +318,14 @@ theorem toL2_sub (hρ : IsDefining ρ) (hf : MemL2 ρ α f) (hg : MemL2 ρ α g)
     rw [this, matMul_add, matMul_smul]; simp [sub_eq_add_neg]
   simp only [MemL2.toL2, ← smul_sub, ← MemLp.toLp_sub, h]
 
+/-- The class of the zero form. -/
+theorem toL2_zero (hρ : IsDefining ρ) : (MemL2.zero (ρ := ρ) (α := α)).toL2 hρ = 0 := by
+  have key (f : Form n) (hf : MemL2 ρ α f) (h : f = 0) :
+      hf.toL2 hρ = (MemL2.zero (ρ := ρ) (α := α)).toL2 hρ := by
+    subst h; rfl
+  rw [← key _ (MemL2.zero.const_smul 0) (zero_smul ℂ (0 : Form n)),
+    toL2_const_smul hρ MemL2.zero, zero_smul]
+
 /-- The form with a given trivialization. -/
 theorem matMul_trivMatrix_inv (hρ : IsDefining ρ) (α : ℝ)
     (F : (Fin n → ℂ) → EuclideanSpace ℂ (Finset (Fin n))) {z : Fin n → ℂ} (hz : z ∈ dom ρ) :
@@ -384,11 +400,7 @@ theorem ae_eq_zero_of_ip_self (hρ : IsDefining ρ) (hα : 0 < α) (hf : MemL2 �
     (h : ip ρ α f f = 0) (J : Finset (Fin n)) : f J =ᵐ[volume.restrict (dom ρ)] 0 := by
   have h0 : hf.toL2 hρ = 0 := by
     rw [← norm_eq_zero, ← sqrt_ip_self hρ hα hf, h]; simp
-  have h1 : (MemL2.zero (ρ := ρ) (α := α)).toL2 hρ = 0 := by
-    rw [← norm_eq_zero, ← sqrt_ip_self hρ hα MemL2.zero]
-    have : ip ρ α (0 : Form n) 0 = 0 := by simpa using ip_smul_left (ρ := ρ) (α := α) 0 0 0
-    rw [this]; simp
-  exact (toL2_eq_iff hρ hα hf MemL2.zero).1 (h0.trans h1.symm) J
+  exact (toL2_eq_iff hρ hα hf MemL2.zero).1 (h0.trans (toL2_zero hρ).symm) J
 
 /-! ### Homogeneous components -/
 
@@ -459,7 +471,6 @@ theorem ip_eq_zero_of_isDegree {p q : ℕ} (hpq : p ≠ q) (hf : IsDegree p f) (
     by_cases h : #J = p
     · simp [CH.degPart, hg J (h ▸ hpq)]
     · simp [CH.degPart, h]
-  rw [← degPart_eq_self hf, ip_degPart_left, h]
-  simpa using ip_smul_right (ρ := ρ) (α := α) 0 f 0
+  rw [← degPart_eq_self hf, ip_degPart_left, h, ip_zero]
 
 end CH

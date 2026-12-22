@@ -32,16 +32,6 @@ noncomputable def dzMat (i : Fin n) (A : (Fin n → ℂ) → Matrix (Fin n) (Fin
     Matrix (Fin n) (Fin n) ℂ :=
   Matrix.of fun j k ↦ dz i (fun w ↦ A w j k) z
 
-theorem differentiableAt_prod {ι : Type*} (s : Finset ι)
-    {G : ι → (Fin n → ℂ) → ℂ} (hG : ∀ i, DifferentiableAt ℝ (G i) z) :
-    DifferentiableAt ℝ (fun w ↦ ∏ i ∈ s, G i w) z := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simp
-  | insert a s ha ih =>
-    simp only [prod_insert ha]
-    exact (hG a).fun_mul ih
-
 theorem dz_prod {ι : Type*} [DecidableEq ι] (s : Finset ι) {G : ι → (Fin n → ℂ) → ℂ}
     (hG : ∀ i, DifferentiableAt ℝ (G i) z) (j : Fin n) :
     dz j (fun w ↦ ∏ i ∈ s, G i w) z = ∑ i ∈ s, (∏ k ∈ s.erase i, G k z) * dz j (G i) z := by
@@ -49,7 +39,8 @@ theorem dz_prod {ι : Type*} [DecidableEq ι] (s : Finset ι) {G : ι → (Fin n
   | empty => simp
   | insert a s ha ih =>
     simp only [prod_insert ha]
-    rw [dz_mul (hG a) (differentiableAt_prod s hG), ih, sum_insert ha,
+    rw [dz_mul (hG a) (HasFDerivAt.finsetProd fun i _ ↦ (hG i).hasFDerivAt).differentiableAt, ih,
+      sum_insert ha,
       erase_insert ha, mul_comm (dz j (G a) z), mul_sum]
     congr 1
     refine sum_congr rfl fun i hi ↦ ?_
@@ -64,7 +55,7 @@ theorem dz_det {A : (Fin n → ℂ) → Matrix (Fin n) (Fin n) ℂ}
       ((A z).updateCol r fun j ↦ dzMat i A z j r).det := by
     rw [← cramer_apply, cramer_eq_adjugate_mulVec]; rfl
   have hd (σ : Equiv.Perm (Fin n)) : DifferentiableAt ℝ (fun w ↦ ∏ k, A w (σ k) k) z :=
-    differentiableAt_prod _ fun k ↦ hA (σ k) k
+    (HasFDerivAt.finsetProd fun k _ ↦ (hA (σ k) k).hasFDerivAt).differentiableAt
   simp only [trace, diag_apply, h1, det_apply']
   rw [dz_sum _ fun σ _ ↦ (hd σ).const_mul _, sum_comm]
   refine sum_congr rfl fun σ _ ↦ ?_
@@ -203,9 +194,7 @@ theorem sum_dzbar_formInner_single_empty (hW : DifferentiableAt ℝ W z)
     rw [formInner_wedge_left h3, formInner_single_empty_left]
     simp only [map_sum, map_mul, h2, contract, mul_sum, Finset.compl_empty, conj_sgn]
     refine sum_congr rfl fun q _ ↦ ?_
-    have : star (Pi.single j 1 : Fin n → ℂ) = Pi.single j 1 := by
-      ext i; simp [Pi.single_apply, apply_ite]
-    rw [this, mulVec_single_one]
+    rw [show star (Pi.single j 1 : Fin n → ℂ) = Pi.single j 1 by simp, mulVec_single_one]
     simp [sgn, mul_assoc]
   have hd (j q : Fin n) : DifferentiableAt ℝ (fun w ↦ W w * H w q j) z :=
     hW.fun_mul (hH q j)
@@ -235,8 +224,7 @@ theorem sum_dzbar_formInner (hW : DifferentiableAt ℝ W z)
     ∑ j, dzbar j (fun w ↦ W w * formInner (H w) (wedge (Pi.single j 1) v) (g · w)) z =
       -W z * formInner (H z) v (adjOp (H z) c g z) := by
   have hHd (j k) := (hH j k).differentiableAt one_ne_zero
-  have hst (k : Fin n) : star (Pi.single k 1 : Fin n → ℂ) = Pi.single k 1 := by
-    ext i; simp [Pi.single_apply, apply_ite]
+  have hst (k : Fin n) : star (Pi.single k 1 : Fin n → ℂ) = Pi.single k 1 := by simp
   induction v using form_induction generalizing g with
   | h0 => exact sum_dzbar_formInner_single_empty hW hWr hHr hHd hg hdiv
   | hadd v v' hv hv' =>

@@ -482,7 +482,7 @@ theorem prop34_iff (hρ : IsDefining ρ) (hα : 1 ≤ α) (hf : MemL2 ρ α f) (
       ∀ φ : Form n, (∀ J, IsTest (dom ρ) (φ J)) → ip ρ α φ g = ip ρ α (dbar φ) f := by
   have hD := isOpen_dom hρ
   exact ⟨fun h φ hφ ↦ h.2.2 φ (dbar φ) (MemL2.of_isTest hρ hφ)
-    (MemL2.of_isTest hρ (isTest_dbar hD hφ))
+    (MemL2.of_isTest hρ (isTest_dbar hφ))
     (.of_contDiffOn hD fun J ↦ ((hφ J).1.of_le (by simp)).contDiffOn), prop34 hρ hα hf hg⟩
 
 end CH

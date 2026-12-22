@@ -123,7 +123,7 @@ theorem homotopy_of_sub (hρ : IsDefining ρ) (hα : 0 < α) {f₀ p v w : Form 
   -- `∂̄v = g`, because `g` is closed
   have h1 : IsProj ρ α g g := ⟨hg, ⟨hg, hfg.isWeakDbar_zero⟩, by
     rw [sub_self]
-    exact ⟨MemL2.zero, fun k _ ↦ by simpa using ip_smul_left (0 : ℂ) (0 : Form n) k⟩⟩
+    exact ⟨MemL2.zero, fun k _ ↦ zero_ip k⟩⟩
   have h2 := hvg.congr_ae (fun _ ↦ .rfl) (hg'.ae_eq hρ hα h1)
   have hX : MemL2 ρ α (f - p - v) := (hf.sub hρ hpm).sub hρ hv1.1
   have hXp : MemL2 ρ α (f - p - v - p') := hX.sub hρ hp'm

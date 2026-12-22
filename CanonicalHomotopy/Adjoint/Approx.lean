@@ -25,9 +25,6 @@ variable {n : ℕ} {ρ : (Fin n → ℂ) → ℝ} {α : ℝ} {f g u v : Form n} 
 
 /-! ### Density of the test forms -/
 
-theorem zero_ip (g : Form n) : ip ρ α (0 : Form n) g = 0 := by
-  simpa using ip_smul_left (ρ := ρ) (α := α) 0 (0 : Form n) g
-
 /-- A form in `L²_α` that is orthogonal to all test forms vanishes. -/
 theorem ae_eq_zero_of_ip_isTest (hρ : IsDefining ρ) (hα : 0 < α) (hu : MemL2 ρ α u)
     (h : ∀ φ : Form n, (∀ J, IsTest (dom ρ) (φ J)) → ip ρ α u φ = 0) (J : Finset (Fin n)) :
@@ -44,22 +41,17 @@ theorem ae_eq_zero_of_ip_isTest (hρ : IsDefining ρ) (hα : 0 < α) (hu : MemL2
   exact hw.ae_eq (isOpen_dom hρ) IsWeakDbar.zero hu'
     (fun _ ↦ locallyIntegrable_zero.locallyIntegrableOn _) J
 
-theorem toL2_zero_form (hρ : IsDefining ρ) (h0 : MemL2 ρ α (0 : Form n)) : h0.toL2 hρ = 0 := by
-  have key (f' : Form n) (hf' : MemL2 ρ α f') (h : f' = 0) : hf'.toL2 hρ = h0.toL2 hρ := by
-    subst h; rfl
-  rw [← key _ (h0.const_smul 0) (zero_smul ℂ _), toL2_const_smul hρ h0, zero_smul]
-
 /-- The test forms in `L²_α`. -/
 noncomputable def testSubmodule (hρ : IsDefining ρ) (α : ℝ) : Submodule ℂ (L2 ρ α) where
   carrier := {F | ∃ (φ : Form n) (hφ : ∀ J, IsTest (dom ρ) (φ J)),
     (MemL2.of_isTest hρ hφ).toL2 hρ = F}
-  zero_mem' := ⟨0, fun _ ↦ IsTest.zero, toL2_zero_form hρ _⟩
+  zero_mem' := ⟨0, fun _ ↦ IsTest.zero, toL2_zero hρ⟩
   add_mem' := by
     rintro _ _ ⟨φ, hφ, rfl⟩ ⟨ψ, hψ, rfl⟩
     exact ⟨φ + ψ, fun J ↦ (hφ J).add (hψ J), toL2_add hρ _ _⟩
   smul_mem' := by
     rintro c _ ⟨φ, hφ, rfl⟩
-    exact ⟨c • φ, fun J ↦ (hφ J).const_mul (isOpen_dom hρ) c, toL2_const_smul hρ _ c⟩
+    exact ⟨c • φ, fun J ↦ (hφ J).const_mul c, toL2_const_smul hρ _ c⟩
 
 /-- Test forms are dense in `L²_α`. -/
 theorem exists_isTest_approx (hρ : IsDefining ρ) (hα : 0 < α) (hu : MemL2 ρ α u) {ε : ℝ}
@@ -169,8 +161,7 @@ theorem exists_norm_betaGram_le (hρ : IsDefining ρ) : ∃ K, 0 ≤ K ∧ ∀ z
     have hβ (j k) := (contDiffAt_betaMatrix (m := ∞)
       (hρ.contDiff.contDiffAt (x := z)) le_rfl j k)
     exact ((continuousAt_const.mul (contDiffAt_det hβ).continuousAt).mul
-      (contDiffAt_gramMatrix (fun j k ↦ contDiffAt_inv_apply hβ (hρ.posDef z hz).det_pos.ne' j k)
-        I J).continuousAt).continuousWithinAt
+      (contDiffAt_gramMatrix (contDiffAt_betaMatrix_inv hρ hz) I J).continuousAt).continuousWithinAt
   choose K hK using fun I J ↦ (isCompact_closure_dom hρ).exists_bound_of_continuousOn (hc I J)
   refine ⟨∑ I, ∑ J, max (K I J) 0, sum_nonneg fun _ _ ↦ sum_nonneg fun _ _ ↦ le_max_right _ _,
     fun z hz I J ↦ ((hK I J z hz).trans (le_max_left _ 0)).trans ?_⟩
@@ -181,8 +172,7 @@ theorem exists_norm_betaGram_le (hρ : IsDefining ρ) : ∃ K, 0 ≤ K ∧ ∀ z
 theorem exists_norm_dbarRho_le (hρ : IsDefining ρ) :
     ∃ K, 0 ≤ K ∧ ∀ z ∈ closure (dom ρ), ∀ j, ‖dbarRho ρ z j‖ ≤ K := by
   have hc : Continuous fun z ↦ ∑ j, ‖dbarRho ρ z j‖ := continuous_finsetSum _ fun j _ ↦
-    (contDiff_iff_contDiffAt.2 fun z ↦ contDiffAt_dbarRho (m := ∞)
-      hρ.contDiff.contDiffAt le_rfl j).continuous.norm
+    (contDiff_dbarRho hρ.contDiff j).continuous.norm
   obtain ⟨K, hK⟩ := (isCompact_closure_dom hρ).exists_bound_of_continuousOn hc.continuousOn
   refine ⟨max K 0, le_max_right _ _, fun z hz j ↦ le_max_of_le_left (le_trans ?_ (hK z hz))⟩
   rw [Real.norm_of_nonneg (sum_nonneg fun _ _ ↦ norm_nonneg _)]
@@ -358,7 +348,7 @@ theorem ip_eq_ip_dbar_of_smoothUpTo (hρ : IsDefining ρ) (hα : 1 ≤ α) (hf :
       rw [χ1 _ hk.le, Complex.ofReal_one, one_mul]
   set E : ℕ → Form n := fun k ↦ dbar (w k) - w' k with hE
   have hEt (k J) : IsTest (dom ρ) (E k J) := by
-    have h1 := (isTest_dbar hD (hwt k) J).add ((hwt' k J).const_mul hD (-1))
+    have h1 := (isTest_dbar (hwt k) J).add ((hwt' k J).const_mul (-1))
     have h2 : E k J = dbar (w k) J + fun z ↦ -1 * w' k J z := by
       ext z; simp [hE, sub_eq_add_neg]
     rw [h2]; exact h1
@@ -385,9 +375,7 @@ theorem ip_eq_ip_dbar_of_smoothUpTo (hρ : IsDefining ρ) (hα : 1 ≤ α) (hf :
     refine tendsto_ip_of_bounded hρ hα0 (fun k ↦ MemL2.of_isTest hρ (hEt k)) MemL2.zero
       (fun k ↦ hM k (E k) (hEz k)) (fun φ hφ ↦ ?_) hf
     obtain ⟨δ, hδ, hφδ⟩ := exists_pos_forall_eq_zero hρ hφ
-    have h0φ : ip ρ α (0 : Form n) φ = 0 := by
-      exact zero_ip φ
-    rw [h0φ]
+    rw [zero_ip]
     refine tendsto_const_nhds.congr' ?_
     obtain ⟨N, hN⟩ := exists_nat_gt (2 / δ)
     filter_upwards [Filter.eventually_ge_atTop N] with k hk
@@ -402,8 +390,6 @@ theorem ip_eq_ip_dbar_of_smoothUpTo (hρ : IsDefining ρ) (hα : 1 ≤ α) (hf :
         hkδ.trans_le (mul_le_mul_of_nonneg_left hz' (hk0 k).le)
       simp only [density_eq_sum, hEz k _ z hz, dχ _ h3]
       simp
-  have h0 : ip ρ α (0 : Form n) f = 0 := by
-    exact zero_ip f
   have hsum (k) : ip ρ α (w k) g = ip ρ α (w' k) f + ip ρ α (E k) f := by
     rw [h _ (hwt k), ← ip_add_left hρ (MemL2.of_isTest hρ (hwt' k)) (MemL2.of_isTest hρ (hEt k))
       hf]
@@ -411,7 +397,7 @@ theorem ip_eq_ip_dbar_of_smoothUpTo (hρ : IsDefining ρ) (hα : 1 ≤ α) (hf :
     rw [add_sub_cancel]
   have l1 := hlim u Cu hCu hu g hg
   have l2 := (hlim b Cb hCb hb f hf).add hE0
-  rw [h0, add_zero] at l2
+  rw [zero_ip, add_zero] at l2
   have e : ip ρ α (dbar u) f = ip ρ α b f :=
     ip_congr_ae (fun J ↦ by
       filter_upwards [ae_restrict_mem (measurableSet_dom hρ)] with z hz using hub J hz)

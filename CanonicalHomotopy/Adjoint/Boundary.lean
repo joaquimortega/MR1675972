@@ -67,12 +67,10 @@ theorem integral_deriv_mul_norm_dbarRho (hρ : IsDefining ρ) {h g : ℝ → ℝ
       funext fun t ↦ (hh t).deriv]⟩
   obtain ⟨a1, a2, a3⟩ := isTest_comp_rho hρ hhc hδ h0 (by simp)
   obtain ⟨b1, b2, b3⟩ := isTest_comp_rho hρ (contDiff_zero.2 hg) hδ h1 (by simp)
-  have ha : ContDiff ℝ ∞ fun z ↦ dbarRho ρ z j := contDiff_iff_contDiffAt.2 fun z ↦
-    contDiffAt_dbarRho (m := ∞) hρ.contDiff.contDiffAt le_rfl j
+  have ha := contDiff_dbarRho hρ.contDiff j
   have hac : ContDiff ℝ ∞ fun z ↦ conj (dbarRho ρ z j) := Complex.conjCLE.contDiff.comp ha
   have hb : Continuous fun z ↦ conj (betaMatrix ρ z j j) :=
-    Complex.continuous_conj.comp (contDiff_iff_contDiffAt.2 fun z ↦
-      contDiffAt_betaMatrix (m := ∞) hρ.contDiff.contDiffAt le_rfl j j).continuous
+    Complex.continuous_conj.comp (contDiff_betaMatrix hρ.contDiff j j).continuous
   have hβ (z : Fin n → ℂ) : dzbar j (fun w ↦ conj (dbarRho ρ w j)) z =
       conj (betaMatrix ρ z j j) := dzbar_conj
   have key := integral_dzbar_eq_zero (a1.mul (hac.of_le (by simp))) a2.mul_right j
@@ -105,8 +103,7 @@ theorem exists_le_normSq_dbarRho (hρ : IsDefining ρ) :
   have hc : ContinuousOn (fun z ↦ ∑ j, ‖dbarRho ρ z j‖ ^ 2 + -ρ z) (closure (dom ρ)) := by
     refine Continuous.continuousOn (Continuous.add (continuous_finsetSum _ fun j _ ↦ ?_)
       hρ.contDiff.continuous.neg)
-    exact (contDiff_iff_contDiffAt.2 fun z ↦ contDiffAt_dbarRho (m := ∞)
-      hρ.contDiff.contDiffAt le_rfl j).continuous.norm.pow 2
+    exact (contDiff_dbarRho hρ.contDiff j).continuous.norm.pow 2
   obtain ⟨z₀, hz₀, hmin⟩ := (isCompact_closure_dom hρ).exists_isMinOn
     (show (dom ρ).Nonempty from hρ.nonempty).closure hc
   refine ⟨_, ?_, fun z hz ↦ hmin hz⟩
@@ -131,8 +128,7 @@ theorem exists_integral_comp_rho_le (hρ : IsDefining ρ) {T : ℝ}
   obtain ⟨c, hc, hcle⟩ := exists_le_normSq_dbarRho hρ
   have hβc : ContinuousOn (fun z ↦ ∑ j, ‖betaMatrix ρ z j j‖) (closure (dom ρ)) :=
     Continuous.continuousOn (continuous_finsetSum _ fun j _ ↦
-      (contDiff_iff_contDiffAt.2 fun z ↦ contDiffAt_betaMatrix (m := ∞)
-        hρ.contDiff.contDiffAt le_rfl j j).continuous.norm)
+      (contDiff_betaMatrix hρ.contDiff j j).continuous.norm)
   obtain ⟨b, hb⟩ := (isCompact_closure_dom hρ).exists_bound_of_continuousOn hβc
   have hb' (z) (hz : z ∈ dom ρ) (j : Fin n) : ‖betaMatrix ρ z j j‖ ≤ max b 0 := by
     refine le_max_of_le_left (le_trans ?_ (hb z (subset_closure hz)))
@@ -170,8 +166,7 @@ theorem exists_integral_comp_rho_le (hρ : IsDefining ρ) {T : ℝ}
     simpa using h1.re
   have hgρ : Integrable fun z ↦ g (-ρ z) * -ρ z := hgi (fun z ↦ -ρ z) hρ.contDiff.continuous.neg
   have hac (j : Fin n) : Continuous fun z ↦ ‖dbarRho ρ z j‖ ^ 2 :=
-    (contDiff_iff_contDiffAt.2 fun z ↦ contDiffAt_dbarRho (m := ∞)
-      hρ.contDiff.contDiffAt le_rfl j).continuous.norm.pow 2
+    (contDiff_dbarRho hρ.contDiff j).continuous.norm.pow 2
   have h1 (j : Fin n) : ∫ z in dom ρ, g (-ρ z) * ‖dbarRho ρ z j‖ ^ 2 ≤ M * max b 0 * V := by
     have e : ((∫ z in dom ρ, g (-ρ z) * ‖dbarRho ρ z j‖ ^ 2 : ℝ) : ℂ) =
         ∫ z in dom ρ, ((h (-ρ z) : ℝ) : ℂ) * conj (betaMatrix ρ z j j) := by
@@ -370,8 +365,8 @@ theorem exists_norm_weightedGram_le (hρ : IsDefining ρ) :
   have hm (I J) : ContinuousOn (m I J) (closure (dom ρ)) := by
     intro z hz
     refine ContinuousAt.continuousWithinAt ?_
-    have hG (A B : Finset (Fin n)) := (contDiffAt_gramMatrix (fun j k ↦ contDiffAt_inv_apply
-      (hβ z hz) (hρ.posDef z hz).det_pos.ne' j k) A B).continuousAt
+    have hG (A B : Finset (Fin n)) :=
+      (contDiffAt_gramMatrix (contDiffAt_betaMatrix_inv hρ hz) A B).continuousAt
     refine (continuousAt_const.mul (contDiffAt_det (hβ z hz)).continuousAt).mul
       (((contDiffAt_ofReal (m := ∞) hρ.contDiff.contDiffAt).continuousAt.neg.mul ?_).add ?_)
     · simp only [formInner_eq_sum]
