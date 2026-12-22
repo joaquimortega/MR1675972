@@ -182,11 +182,9 @@ theorem ip_smul_right (c : ℂ) (f g : Form n) : ip ρ α f (c • g) = conj c *
     rw [density, density, this, formInner_smul_right]; ring
   simp only [ip_eq, h, integral_const_mul]; ring
 
-@[simp]
 theorem zero_ip (g : Form n) : ip ρ α (0 : Form n) g = 0 := by
   simpa using ip_smul_left (ρ := ρ) (α := α) 0 (0 : Form n) g
 
-@[simp]
 theorem ip_zero (f : Form n) : ip ρ α f (0 : Form n) = 0 := by
   simpa using ip_smul_right (ρ := ρ) (α := α) 0 f (0 : Form n)
 
