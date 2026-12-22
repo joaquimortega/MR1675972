@@ -65,6 +65,12 @@ theorem norm_densityB_le (hρ : IsDefining ρ) (f g : Form n) {x : Fin n → ℂ
     ‖densityB ρ f g x‖ ≤ ‖densityB ρ f f x‖ + ‖densityB ρ g g x‖ := by
   sorry
 
+/-- The form `⟨v, v⟩_β 2ⁿ det β` dominates the Euclidean norm of `v` on the closure of `D`. -/
+theorem exists_sq_norm_le_formInner (hρ : IsDefining ρ) : ∃ C : ℝ, ∀ x ∈ closure (dom ρ),
+    ∀ (v : Finset (Fin n) → ℂ) (K : Finset (Fin n)), ‖v K‖ ^ 2 ≤
+      C * ‖formInner (betaMatrix ρ x)⁻¹ v v * (2 ^ n * (betaMatrix ρ x).det)‖ := by
+  sorry
+
 /-- On `∂D` the integrand of the norm is comparable with `|∂̄ρ ∧ f|²`. -/
 theorem exists_sq_norm_tang_le (hρ : IsDefining ρ) :
     ∃ C, ∀ x ∈ closure (dom ρ), ∀ f : Form n, ∀ K,

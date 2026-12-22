@@ -31,7 +31,7 @@ the Riesz argument of section 3.
 **Numerical checks** (n = 1, ρ = |z|²-1+0.3 Re z+0.2|z|⁴, so D̃ ⊂ ℂ², double precision). Two sides equal to about 14 digits: Prop. 4.1 (i); the weak equation ∂̄_b(U|_b) = (∂̄U)|_b on
 ∂D̃ for K = {0,1}; (ii) for a lifted form; `ipB_lift_eq_ip_opMB`; the divergence formula of section 3 with σ₀ = dS/|∇ρ|. The derivative formula of section 11 for m = 0, ±2 agrees
 with central differences to 9 digits. The limit α → 0, extrapolated from α ∈ [0.22, 1]: 0.789+0.910i, against `ipB` = 0.791+0.913i and 0.851+0.982i for the printed formula.
-Signs for n ≥ 2 are checked only by the proofs below.
+Signs for n = 2 were checked numerically by the referee (`reviews/rv5_M12.md`) below.
 
 ## 1. `Defs.lean`
 
@@ -89,6 +89,7 @@ Cauchy filter (`Metric.cauchy_iff`), and ℝ is complete.
 
 **`exists_isLevelMeasure`.** Let Λφ be the limit (`choose`). It is linear and positive on `C_c(Fin n → ℂ, ℝ)`: `tendsto_nhds_unique`, integrability of continuous functions on the shell
 (bounded set). Bundle it as `C_c(X,ℝ) →ₚ[ℝ] ℝ` (`PositiveLinearMap.mk₀`) and set σ = `RealRMK.rieszMeasure Λ`; `RealRMK.integral_rieszMeasure`: ∫φ dσ = Λφ for φ ∈ C_c.
+ (0) *If ∂D = ∅* (n = 0): D is compact, so t ≥ δ′ > 0 on D, the shells are empty for ε < δ′, Λφ = 0 for every φ, and σ = 0 has all the properties. (In Lean `infDist x ∅ = 0`, so step (a) would fail.) From now on ∂D ≠ ∅.
  (a) *σ(L) = 0 for compact L ⊂ U := (∂D)ᶜ.* `exists_continuous_one_zero_of_isCompact` gives φ ∈ C_c, 0 ≤ φ ≤ 1, φ = 1 on L, φ = 0 on a closed neighbourhood of ∂D: apply it to L and the
  closed set {x : infDist x ∂D ≤ d/2}, d = dist(L,∂D) > 0 (`IsCompact.exists_infDist_eq_dist`; ∂D ≠ ∅ or else trivial). The set closure D ∩ {infDist ≥ d/2} is a compact subset of D, so t ≥ δ' > 0
  there, hence φ = 0 on the shells with ε < δ' and Λφ = 0. By `RealRMK.rieszMeasure_le_of_eq_one`, σ(L) ≤ ofReal(Λφ) = 0.
@@ -179,7 +180,14 @@ and s only degree n-1, tangentially; s is closed (`isWeakDbarB_zero_of_isDegree`
 (4) ∂̄_bw = f-s' with s' ∈ Ker ∂̄_b*; f-s' ⊥ Ker ∂̄_b*. So k := s'-(p+s+v) = X-(f-s') is in Ker ∂̄_b* and orthogonal to it: k ≡ 0. Hence ∂̄_bw = f-s' ≡ X. ∎
 To keep the declaration short prove (0), (2), (3) as private lemmas.
 
+**`exists_sq_norm_le_formInner`** (for general v; used by `exists_sq_norm_tang_le` and by `Weak`). The function (x,v) ↦ Re⟨v,v⟩_β 2ⁿ det β is continuous and positive on the compact set
+closure D × {Σ_K|v K|² = 1} (β is positive definite there, `IsDefining.posDef`), so it has a minimum m > 0; by homogeneity C = 1/m works for all v (v = 0 is trivial).
+
 ## 6. `Hilbert.lean`
+
+Two private lemmas first. (1) Upper bound: |densityB(h,h)(x)| ≤ C Σ_K |tang h K x|² for x ∈ closure D, by `formInner_eq_sum`, whose coefficients are continuous on the compact set closure D (as in `norm_densityB_le`).
+(2) `IsClosedB` and `IsAdjointDbarB · 0` are closed under + and c•: prove `IsWeakDbarB ρ u f → IsWeakDbarB ρ (c • u) (c • f)` (`tang_smul`, `integral_const_mul`) and write f+g = f-(-1)•g with
+`IsWeakDbarB.sub`; linearity of `ipB` in the second argument comes from `ipB_conj_symm` with `ipB_add_left` and `ipB_smul_left`.
 
 **`exists_tendsto_ipB`.** Let F_k be Cauchy. By `exists_sq_norm_tang_le`, for each K the functions tang F_k K are Cauchy in L²(σ₀) (`MemLp.toLp`, completeness of `Lp`); let v_K be limits. A subsequence converges
 a.e. for all K (`TendstoInMeasure.exists_seq_tendsto_ae`, successively over the finite set of K, or for the function with values in `Finset (Fin n) → ℂ`, which is simpler). The relation a∧tang F_k = 0
@@ -312,6 +320,9 @@ c_I(z,√tτ) = ε_I√t τf_I(z) for a.e. (z,τ). Multiply by τ̄ and integrat
 one would need Seeley's or Whitney's extension theorem, which is not in Mathlib or Tau Ceti (estimate: 1500 lines or more). It would add nothing to the use made of Prop. 4.2 in the paper.
 
 ## 13. Tasks
+
+Reviewed by an independent referee (`reviews/rv5_M12.md` in the main repository), who also checked the signs numerically for n = 2.
+Not covered: ∂̄*_b as Prop. 3.1 at α = 0 (p. 251), the boundary analogues of Props. 3.3, 3.4, 3.7 and (3.6) (p. 254), the remark on invariant (0,n)-forms (p. 258), the convergence K_α → K_b (p. 248).
 
 | Task | File(s) | Needs | Size (Lean lines) | Difficulty |
 |---|---|---|---|---|
