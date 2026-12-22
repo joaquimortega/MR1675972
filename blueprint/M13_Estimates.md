@@ -1,6 +1,6 @@
 # M13. Proposition 6.4 and the estimates (6.6)–(6.9) (printed pp. 269–270)
 
-Sections (a)–(c): mathematics, revised after `reviews/rv4_M13.md`. Section (d): the Lean statements and one proof per declaration, for the implementers. The paper gives no proof ("a straight forward estimation, see [4], [5]"; "for the details we refer to [6]",
+Sections (a)–(c): mathematics, revised after `reviews/rv4_M13.md`. Section (d): the Lean statements and one proof per declaration. The paper gives no proof ("a straight forward estimation, see [4], [5]"; "for the details we refer to [6]",
 all unpublished). Everything below is proved from (5.3) and results already in the library. Nothing is missing for the statements (a);
 what is *not* claimed is listed in (a.6).
 
@@ -155,20 +155,19 @@ The scalar factor has modulus c_I d^{−2n}|A|^{−(n+α)}. All covectors are ar
  z∧ = ρ^{−1}(ρz)∧, so |θ(ρz)|_z ≤ ρ^{−2}|θ(ρz)|_{ρz}). Hence ∫_{∂𝔹}|M_αθ_ρ|dσ ≤ C∫|θ|dm uniformly in ρ → 1, with i∂∂̄M_αθ_ρ = θ_ρ. To pass to a single solution on 𝔹 one still needs the limit ρ → 1
  (composing version K of (6.6′) twice gives convergence in weighted L¹ for α large) and a definition of the boundary norm of the limit. This is an optional corollary, not part of Prop. 6.4, which is an a-priori estimate for the operator.
 
-## (d) Lean: scaffold and tasks
+## (d) Lean: statements and proofs
 
-The scaffold is in `CanonicalHomotopy/Estimates/`; it builds, with `sorry` where the table says so. `Defs.lean` (imports `CanonicalHomotopy.Defs` only) has the definitions of the main statements, `Basic.lean` the auxiliary ones. Neither may be changed by T1–T6, nor may any statement: if one is wrong or inconvenient, report it. Private helpers are free.
-| Task | File | Uses the statements of | `sorry` | Lines (guess) | Model |
-|---|---|---|---|---|---|
-| T1 | `Norm.lean` | — | 21 | 450 | cheap; H2 and Minkowski need care |
-| T2 | `Kernel.lean` | T1 | 9 | 500 | strong for `exists_nrm_brk_le`, `exists_nrm_kVec_le`; rest cheap |
-| T3 | `Integral.lean` | — | 9 | 400 | medium |
-| T4 | `Sphere.lean` | — | 11 | 350 | medium |
-| T5 | `Main.lean` | T1–T4 | 9 | 300 | medium |
-| T6a | `Bidegree.lean` | — | 4 | 100 | cheap |
-| T6b | `DDbar.lean` | T1, T4, T5, T6a | 3 | 90 | cheap |
-All lemmas exist as stubs, so **all tasks can start at once**; each edits its own files only. T5 and T6 are finished (no `sorryAx`) only when T1–T4 are.
-All library names below were checked with `#check` or by grep, except where the text says "-type". Build: `scripts/lbuild CanonicalHomotopy.Estimates.<File>`.
+Complete; every statement is proved in `CanonicalHomotopy/Estimates/`. The definitions used in the main statements are at the end of `CanonicalHomotopy/Defs.lean`; `Basic.lean` has the auxiliary ones.
+| File | Content | Uses |
+|---|---|---|
+| `Norm.lean` | the norm of (p,q)-forms, Minkowski's inequality | – |
+| `Kernel.lean` | the kernel bound | `Norm` |
+| `Integral.lean` | the integral lemma, uniformly for ℓ → 0 | – |
+| `Sphere.lean` | the surface measure and the limit ℓ → 0 | – |
+| `Main.lean` | (6.6), (6.7) | the four files above |
+| `Bidegree.lean` | bidegrees of K_αf and K̄_αf | – |
+| `DDbar.lean` | (6.8), (6.9): Proposition 6.4 | `Norm`, `Main`, `Bidegree` |
+The proofs below were written before the implementation; the Lean proofs follow them up to small shortcuts.
 
 ### Definitions
 ```lean
@@ -209,7 +208,7 @@ def opG (z : Fin n → ℂ) (g : Finset (Fin n) → ℂ) : Finset (Fin n) → �
 ```
 `pqNrmSq` is (a.1); `mixNrmSq z ζ` is the tensor norm with the dz_I-part at z and the dz̄_J-part at ζ; `kMaj` is the majorant in (2). The sign of ∂|z|²∧F is fixed as `wedge zb` in I without (−1)^{#J}; norms do not see it.
 On ζ = z, `kMaj` is 0 (real `rpow`), harmless because {ζ = z} is a null set for n ≥ 1; hence 0 < n in (2).
-### T1. `Norm.lean`
+### `Norm.lean`
 Namespace `CH.Kernel`; `nsq` is `CH.Kernel.nsq` there (`CH.nsq` has the same body; do not mix them). The algebra is in `CH`: `wedge_add`, `wedge_smul`, `smul_wedge`, `add_wedge`,
 `contract_add`, `contract_smul`, `contract_wedge`, `contract_self`, `wedge_self`, `wedge_wedge`. In `CH.Kernel`, names like `contract_wedge` also exist: write `CH.contract_wedge` explicitly.
 Write s = 1−nsq z, zb = fun j ↦ conj (z j), Fs = Finset (Fin n).
@@ -349,7 +348,7 @@ theorem ofReal_sqrt_pqNrmSq_integral_le {X : Type*} [MeasurableSpace X] {μ : Me
       ∫⁻ x, ENNReal.ofReal √(pqNrmSq z (W x)) ∂μ
 ```
 If the right side is ∞, `le_top`. Otherwise: s > 0, and ‖W x I J‖ ≤ s^{-1}√(pqNrmSq z (W x)) (first term), so each W · I J is integrable (`hW`, finite `lintegral`: `HasFiniteIntegral`; or `Integrable.mono'` after showing that x ↦ √(pqNrmSq z (W x)) = ‖pqVec z (W x)‖ is a.e. strongly measurable and has finite integral). `Integrable.of_eval` twice; `eval_integral` twice identifies ∫W with the family of integrals. Then `ContinuousLinearMap.integral_comp_comm (pqVec z)`, `eNorm_integral_le_lintegral_eNorm`, `ofReal_norm`.
-### T2. `Kernel.lean`
+### `Kernel.lean`
 Uses the statements of T1. Throughout nsq ζ, nsq z < 1; A = 1−bdot ζ z ≠ 0 (`re_pos`), r = 1−nsq ζ, s = 1−nsq z, h = ζ−z, d² = 1−absASq ζ z ∈ [0,1].
 Private helper: d²|A|² = |A|²−rs = s·nsq h+‖bdot h z‖² (`one_sub_absASq`, `norm_sq_sub`), hence s·nsq h ≤ d²|A|², ‖bdot h z‖ ≤ d|A|; exchanging ζ and z (`norm_one_sub_comm`) r·nsq h ≤ d²|A|².
 #### `nsq_sub_le_mul`
@@ -442,7 +441,7 @@ theorem exists_pqNrm_opKInt_le (hn : 0 < n) (hα : 0 < α) (hκ : κ = 0 ∨ κ 
         ∫⁻ ζ in dom (rhoBall n), ENNReal.ofReal (C * kMaj n α κ ζ z * pqNrm f ζ)
 ```
 Done in the scaffold.
-### T3. `Integral.lean`
+### `Integral.lean`
 Depends on nothing in M13 except `Basic`. r = 1−nsq ζ. The library integrates over the conjugated variable; here z is the variable of integration, so rewrite ‖1−bdot ζ z‖ = ‖1−bdot z ζ‖ (`norm_one_sub_comm`) first.
 #### `Gamma_sq_le`
 ```lean
@@ -512,7 +511,7 @@ theorem exists_mul_lintegral_ball_le (hn : 0 < n) (L : ℝ) {δ : ℝ} (hδ : 0 
       ENNReal.ofReal (C * (1 - nsq ζ) ^ (-c))
 ```
 If L ≤ 0 there are no such ℓ, c: C = 0. Let L > 0, t_k the terms of `summable_gamma_series`. For k ≥ 1, Γ(k+ℓ)Γ(k+c) ≤ Γ(k)Γ(k+L) (`Gamma_add_mul_Gamma_add_le`), so the k-th term of `lintegral_ball_le_tsum` is ≤ πⁿt_k r^{−c}, and ℓ ≤ L. For k = 0: ℓΓ(ℓ)Γ(c) = Γ(1+ℓ)Γ(c) ≤ M, where M bounds (x,y) ↦ Γ(1+x)Γ(y) on [0,L]×[δ,L] (compact, continuous: `Real.differentiableAt_Gamma` away from 0,−1,…). C = πⁿ(M/Γ((n+L)/2)² + LΣ'_k t_k); all terms ≥ 0. Split the `tsum` by `tsum_eq_zero_add'` (`ENNReal`) or bound termwise by M'·δ_{k0}+Lt_k.
-### T4. `Sphere.lean`
+### `Sphere.lean`
 Depends on nothing in M13 except `Basic`. The norm of `Fin n → ℂ` is the sup norm; |z| = √(nsq z) is the Euclidean length, ‖z‖ ≤ |z| (`norm_sq_le_nsq`). finrank ℝ (Fin n → ℂ) = 2n: `simp [Module.finrank_pi_fintype, Complex.finrank_real_complex, mul_comm]`.
 Helper (H): for ℓ > 0, ∫_{dom}(1−nsq z)^{ℓ−1} = πⁿΓ(ℓ)/Γ(n+ℓ): `integral_ball_monomial hℓ 0 0` gives ∫ballW n ℓ = 1.
 #### `proj`
@@ -594,7 +593,7 @@ theorem sphereMeasure_univ {n : ℕ} (hn : 0 < n) :
     sphereMeasure n Set.univ = ENNReal.ofReal (2 * Real.pi ^ n / (n - 1).factorial)
 ```
 `sphereMeasure_eq`, `Measure.map_apply measurable_proj MeasurableSet.univ`, `volume_real_ball`: 2n·πⁿ/n! = 2πⁿ/(n−1)! (n ≥ 1, `Nat.mul_factorial_pred`); finiteness of the volume from `integrableOn_ballW`. In `namespace CH`.
-### T5. `Main.lean`
+### `Main.lean`
 Uses the statements of T1–T4. `estimate67`, `exists_mul_lintegral_kMaj_le` are proved: they checked that the interfaces fit. In `namespace CH` write `Kernel.nsq`, `Kernel.measurableSet_dom` in full.
 #### `exists_mul_lintegral_kMaj_le`
 ```lean
@@ -694,7 +693,7 @@ theorem estimate67 (hn : 0 < n) (hα : 1 / 2 < α) (hp : p = 0 ∨ 1 < α) :
         C * ∫ z in dom (rhoBall n), (-rhoBall n z) ^ (-(1 / 2) : ℝ) * pqNrm f z
 ```
 Done in the scaffold.
-### T6a. `Bidegree.lean`
+### `Bidegree.lean`
 Depends on the library only.
 #### `kernelInt_eq_zero_of_card`
 ```lean
@@ -719,7 +718,7 @@ theorem IsBidegree.opKbar (hα : 0 < α) (hf : PQSmooth f) (h : IsBidegree (p + 
     IsBidegree p q (opKbar α f)
 ```
 opKbar α f = pqConj (opK α (pqConj f)); pqConj f is (q,p+1) and `hf.conjugate`; then (q,p), then (p,q).
-### T6b. `DDbar.lean`
+### `DDbar.lean`
 Uses the statements of T1, T5, T6a. `pqNrm_opMdd_le` and `estimate68_volume` are proved; `proposition64_boundary` has the same structure.
 #### `pqNrm_opMdd_le`
 ```lean

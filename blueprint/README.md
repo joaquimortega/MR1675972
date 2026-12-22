@@ -10,8 +10,10 @@ pages 2–28). TeX preprint `literature/mats2.tex` differs from the print (secti
 | Thm 2.2 | cited in the paper. General D: its weak form is the *hypothesis* `Solvable ρ α` (never an axiom). Ball: `solvable_ball`, **proved** for all α>0. The estimate (2.3) is not proved, not even in the ball |
 | Lemma 3.5 | false as printed (N-26), not formalized; Prop 3.4 is proved without it |
 | Thm 5.1, 5.2, 6.1, Prop 6.2, Thm 6.3 | ball, all α>0, **unconditional**: the paper's "well-known" input (5.5) is not used |
-| boundary complex (K_b, α = 1 in Prop 4.1/Thm 4.3), Prop 4.2 | second wave (M12), nothing depends on it |
-| Prop 6.4, (6.6)–(6.9) | only sketched/cited in the paper; second wave (M13) |
+| boundary complex: (f,g)_b as the limit of (f,g)_α, ∂̄_b, P_b, S_b, K_b, homotopy relation (p. 250–251); Prop 4.1 and Thm 4.3 for α = 1; Prop 4.2 | general D (M12). Existence of K_b and the homotopy relation under the *hypothesis* `SolvableB ρ`, which the paper quotes from [13]. Prop 4.2 is proved for every D and n; the paper treats the disc |
+| Prop 6.4, (6.6)–(6.9) | only sketched in the paper. Proved (M13) for forms smooth up to the boundary, with explicit ranges of α and corrected exponents and measures (N-108, N-109) |
+| ∂̄*_b as Prop 3.1 at α = 0 (p. 251); boundary analogues of Props 3.3, 3.4, 3.7, (3.6) (p. 254); K_α → K_b (p. 248); the remark on invariant (0,n)-forms (p. 258) | not formalized |
+| Henkin–Skoda estimate for closed forms or currents that are not smooth up to the boundary (p. 270) | not formalized; `proposition64_boundary` gives it for smooth forms |
 | Remarks 2, 4 | explicit claims, M11, in corrected form (NOTEBOOK N-37: the guess (3.7) is false for 0<α<1; N-66: the kernel for n = 1) |
 | (1.4), Remark 1 with (2.4), last sentence of Thm 4.3, density and surjectivity of ∂̄ for α ≥ 1 (Remark 2) | not formalized; the first two are quoted in the paper |
 | Lemma 5.3, (5.5)–(5.7), (5.9), Remarks 5 and 6, kernels p_b, s_b | not stated; not needed for the proofs here (N-91) |
@@ -21,7 +23,7 @@ pages 2–28). TeX preprint `literature/mats2.tex` differs from the print (secti
 Definitions: `Defs.lean` (frozen). Main statements: `comparator/statements.lean` (generated from the modules). Namespace `CH`.
 
 ## 2. Route
-This section is the plan made before the implementation. The proofs in Lean differ from it in these points; the module documents M01–M11 describe the proofs as they are.
+This section is the plan made before the implementation. The proofs in Lean differ from it in these points; the module documents M01–M13 describe the proofs as they are.
 * Prop 3.4 (M02): the pair (u, ∂̄u) is shifted inward and mollified, then weak convergence and a plain cutoff are enough; no logarithmic cutoff.
 * M04: adjointness on polynomials comes from Prop 3.6, not from moments; the spectral gap is α.
 * M06: only the diagonal fields z_j∂_j − z̄_j∂̄_j are used in (R2); (R3) is not needed; Hardy only for s ≥ 2; the limit in (R5) is taken in the identities f = □_αv + h.
@@ -110,6 +112,8 @@ Numerics (`scratch/numerics`, local): (5.2), (5.3) as in `Defs.lean` agree with 
 | M09 | UpDown | `IsDefining.rhoUp`, `prop41_*`, `theorem43_*`, Prop 5.4 | M01–M03 | B |
 | M10 | DDbar | `theorem61_*`, (p,q)-forms, `prop62_*`, `homotopy_pq`, `theorem63_*` | M02, M05, M06 | F |
 | M11 | Remarks | Remark 2 (disc counterexample, non-surjectivity), Remark 4 | M05, M08 | F |
+| M12 | Boundary | the boundary complex, α = 1, Prop 4.2 | M01–M03, M09 | B |
+| M13 | Estimates | (6.6)–(6.9), Prop 6.4 | M08, M10, M11 | E |
 
 ### Interface contract (names other modules may use)
 M02: `ip_add_left`, `ip_smul_left`, `ip_conj_symm`, `norm_ip_le`, `MemL2.add/.sub/.const_smul`, `MemL2.of_smoothUpTo` (α>0),
