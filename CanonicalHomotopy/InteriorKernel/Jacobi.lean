@@ -7,6 +7,7 @@ module
 
 public import CanonicalHomotopy.Defs
 public import CanonicalHomotopy.BoundaryKernel.Series
+public import TauCeti.RingTheory.Polynomial.Pochhammer
 public import TauCeti.Analysis.SpecialFunctions.Hypergeometric.EulerIntegral.EulerTransformation
 
 /-!
@@ -22,11 +23,6 @@ open Finset
 open scoped Nat
 
 namespace CH.Kernel
-
-theorem ascPochhammer_succ_left' (k : ℕ) (x : ℝ) : (ascPochhammer ℝ (k + 1)).eval x =
-    x * (ascPochhammer ℝ k).eval (x + 1) := by
-  rw [ascPochhammer_succ_left]
-  simp
 
 /-- `P_{m+1}^{(a,b)} - P_{m+1}^{(a-1,b)} = (1 - t) P_m^{(a,b+1)}` at `1 - 2t`. -/
 theorem jacobiAt_sub (m : ℕ) (a b t : ℝ) :
@@ -44,13 +40,13 @@ theorem jacobiAt_sub (m : ℕ) (a b t : ℝ) :
   have h0 : c 0 = d 0 := by
     simp only [hc, hd, pow_zero, Nat.choose_zero_right, ascPochhammer_zero, Polynomial.eval_one,
       Nat.sub_zero, Nat.cast_zero, add_zero, hf]
-    rw [ascPochhammer_succ_eval, ascPochhammer_succ_left']
+    rw [ascPochhammer_succ_eval, TauCeti.ascPochhammer_succ_eval_left]
     push_cast
     field_simp
     ring
   have hsucc : ∀ k ≤ m, c (k + 1) = d (k + 1) - d k := fun k hk ↦ by
     have hs1 : (ascPochhammer ℝ (k + 1)).eval (s - 1) = (s - 1) * (ascPochhammer ℝ k).eval s := by
-      rw [ascPochhammer_succ_left', sub_add_cancel]
+      rw [TauCeti.ascPochhammer_succ_eval_left, sub_add_cancel]
     rcases hk.eq_or_lt with rfl | hk
     · simp only [hc, hd, Nat.choose_self, Nat.choose_succ_self, Nat.sub_self, ascPochhammer_zero,
         Polynomial.eval_one, hf, hs1, ascPochhammer_succ_eval, pow_succ]
@@ -73,7 +69,7 @@ theorem jacobiAt_sub (m : ℕ) (a b t : ℝ) :
         rw [ascPochhammer_succ_eval]; push_cast; ring
       have p2 : (ascPochhammer ℝ (l + 1)).eval (a + ((k + 1 : ℕ) : ℝ)) =
           (a + (k + 1)) * (ascPochhammer ℝ l).eval (a + ((k + 1 : ℕ) : ℝ) + 1) := by
-        rw [ascPochhammer_succ_left']; push_cast; ring
+        rw [TauCeti.ascPochhammer_succ_eval_left]; push_cast; ring
       have p3 : a + (k : ℝ) + 1 = a + ((k + 1 : ℕ) : ℝ) := by push_cast; ring
       simp only [hc, hd, e1, e2, e3, p1, p3, p2, hs1, ascPochhammer_succ_eval, hf, c1, pow_succ]
       set X := (ascPochhammer ℝ l).eval (a + ((k + 1 : ℕ) : ℝ) + 1)

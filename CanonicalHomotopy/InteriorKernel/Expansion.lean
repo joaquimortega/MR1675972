@@ -215,7 +215,7 @@ theorem exists_norm_gYX_le (hz : nsq z < 1) {M : ℝ}
 /-! ### Measurability -/
 
 theorem measurable_bdot_left (z : Fin n → ℂ) : Measurable fun ζ ↦ bdot ζ z :=
-  Continuous.measurable (by unfold bdot; fun_prop)
+  (continuous_bdot_left z).measurable
 
 theorem measurable_bdot_right (z : Fin n → ℂ) : Measurable (bdot z) :=
   (continuous_bdot z).measurable

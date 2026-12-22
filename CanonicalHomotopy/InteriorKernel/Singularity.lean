@@ -45,23 +45,15 @@ theorem ballInner_smul_left (ζ : Fin n → ℂ) (v w : Finset (Fin n) → ℂ) 
 theorem norm_ballInner_le {v w : Finset (Fin n) → ℂ} {M N : ℝ} (hζ : nsq ζ ≤ 1)
     (hv : ∀ J, ‖v J‖ ≤ M) (hw : ∀ J, ‖w J‖ ≤ N) :
     ‖ballInner ζ v w‖ ≤ 2 ^ n * (M * N) + 2 ^ n * (n * M * (n * N)) := by
-  have hM : 0 ≤ M := (norm_nonneg _).trans (hv ∅)
-  have hcard : (#(Finset.univ : Finset (Finset (Fin n))) : ℝ) = 2 ^ n := by simp
   have h1 : ∀ j, ‖ζ j‖ ≤ 1 := fun j ↦ (norm_apply_le_sqrt ζ j).trans (Real.sqrt_le_one.2 hζ)
   have h2 : ∀ J, ‖wedge ζ v J‖ ≤ n * M := fun J ↦ by
     simpa using norm_wedge_le zero_le_one h1 hv J
   have h3 : ∀ J, ‖wedge ζ w J‖ ≤ n * N := fun J ↦ by
     simpa using norm_wedge_le zero_le_one h1 hw J
-  have h4 : ∀ (a b : Finset (Fin n) → ℂ) (A B : ℝ), 0 ≤ A → (∀ J, ‖a J‖ ≤ A) →
-      (∀ J, ‖b J‖ ≤ B) → ‖∑ J, a J * conj (b J)‖ ≤ 2 ^ n * (A * B) := fun a b A B hA ha hb ↦ by
-    refine (norm_sum_le _ _).trans ((sum_le_card_nsmul _ _ (A * B) fun J _ ↦ ?_).trans ?_)
-    · rw [norm_mul, Complex.norm_conj]
-      exact mul_le_mul (ha J) (hb J) (norm_nonneg _) hA
-    · rw [nsmul_eq_mul, hcard]
-  refine (norm_add_le _ _).trans (add_le_add ?_ (h4 _ _ _ _ (by positivity) h2 h3))
+  refine (norm_add_le _ _).trans (add_le_add ?_ (norm_sum_mul_conj_le h2 h3))
   rw [norm_mul, Complex.norm_real, Real.norm_of_nonneg (by linarith)]
   exact (mul_le_of_le_one_left (norm_nonneg _) (by linarith [nsq_nonneg ζ])).trans
-    (h4 _ _ _ _ hM hv hw)
+    (norm_sum_mul_conj_le hv hw)
 
 /-! ### The size of `1 - |a|²` -/
 
@@ -92,9 +84,6 @@ theorem dlt_le (hζ : nsq ζ ≤ 1) : dlt z ≤ ‖1 - bdot ζ z‖ := by
   rw [norm_one] at h2
   unfold dlt
   linarith
-
-theorem norm_one_sub_comm (ζ z : Fin n → ℂ) : ‖1 - bdot z ζ‖ = ‖1 - bdot ζ z‖ := by
-  rw [← conj_bdot, ← Complex.norm_conj]; simp
 
 /-- `1 - |a|² ≥ (1 - |z|²)/4 |ζ - z|²`. -/
 theorem one_sub_absASq_ge (hz : nsq z < 1) (hζ : nsq ζ ≤ 1) :
@@ -255,7 +244,7 @@ theorem integrable_sing (hz : nsq z < 1) (hn : 0 < n) {h : (Fin n → ℂ) → �
   · refine AEStronglyMeasurable.mul (Measurable.aestronglyMeasurable ?_) hm.norm
     exact (measurable_const.sub continuous_nsq.measurable).pow_const _
   · filter_upwards [ae_restrict_mem measurableSet_domBall,
-      ae_restrict_of_ae (compl_mem_ae_iff.2 (measure_singleton z))] with ζ hζ hζz
+      ae_restrict_of_ae (Measure.ae_ne volume z)] with ζ hζ hζz
     have hr : 0 < 1 - nsq ζ := by linarith [mem_dom_iff.1 hζ]
     have hr1 : 1 - nsq ζ ≤ 1 := by linarith [nsq_nonneg ζ]
     have h2 : 0 < ‖ζ - z‖ := norm_pos_iff.2 (sub_ne_zero.2 hζz)

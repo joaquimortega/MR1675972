@@ -35,6 +35,10 @@ theorem continuous_bdot (z : Fin n → ℂ) : Continuous (bdot z) := by
   unfold bdot
   fun_prop
 
+theorem continuous_bdot_left (z : Fin n → ℂ) : Continuous fun ζ ↦ bdot ζ z := by
+  unfold bdot
+  fun_prop
+
 /-- **Forelli–Rudin integrals**: `∫ (1 - ζ̄·z)^{-a} (1 - ζ·z̄)^{-b} = ₂F₁(a, b; n + α; |z|²)`. -/
 theorem integral_ball_cpow (hα : 0 < α) (hz : nsq z < 1) (a b : ℂ) :
     ∫ ζ in dom (rhoBall n), (ballW n α ζ : ℂ) *
@@ -57,7 +61,7 @@ theorem integral_ball_reproducing (hα : 0 < α) (hz : nsq z < 1) (a : Fin n →
   have h1 : √(nsq z) < 1 := by rw [Real.sqrt_lt' one_pos]; simpa using hz
   have hw : IntegrableOn (fun ζ ↦ (ballW n α ζ : ℂ) * ∏ j, ζ j ^ a j) (dom (rhoBall n)) :=
     integrableOn_ballW_mul hα (Continuous.continuousOn (by fun_prop))
-  have hX : Continuous fun ζ ↦ bdot ζ z := by unfold bdot; fun_prop
+  have hX := continuous_bdot_left z
   have hXR : ∀ᵐ ζ ∂(volume.restrict (dom (rhoBall n))), ‖bdot ζ z‖ ≤ √(nsq z) := by
     filter_upwards [ae_norm_bdot_le z] with ζ hζ
     rwa [← conj_bdot, Complex.norm_conj]
@@ -102,7 +106,7 @@ theorem integral_ball_reproducing (hα : 0 < α) (hz : nsq z < 1) (a : Fin n →
   · have e1 : (ascPochhammer ℂ (∑ j, a j)).eval c ≠ 0 := by
       rw [hc, ← ofReal_ascPochhammer]
       have : (0 : ℝ) < n + α := by positivity
-      exact_mod_cast (ascPochhammer_pos' this _).ne'
+      exact_mod_cast (ascPochhammer_pos _ _ this).ne'
     have e2 : ((∑ j, a j)! : ℂ) ≠ 0 := by exact_mod_cast Nat.factorial_ne_zero _
     simp only [binCoeff]
     field_simp
@@ -113,9 +117,8 @@ theorem tendsto_ofReal_nhdsWithin_ball :
     Tendsto (fun x : ℝ ↦ (x : ℂ)) (𝓝[<] 1) (𝓝[Metric.ball 0 1] 1) := by
   refine tendsto_nhdsWithin_iff.2 ⟨?_, ?_⟩
   · simpa using (Complex.continuous_ofReal.tendsto 1).mono_left nhdsWithin_le_nhds
-  · filter_upwards [self_mem_nhdsWithin, mem_nhdsWithin_of_mem_nhds (Ioi_mem_nhds one_pos)]
-      with x h1 h0
-    simpa [abs_of_pos (show 0 < x from h0)] using h1
+  · filter_upwards [Ioo_mem_nhdsLT zero_lt_one] with x hx
+    simpa [abs_of_pos hx.1] using hx.2
 
 theorem ne_neg_natCast {c : ℝ} (hc : 0 < c) (k : ℕ) : (c : ℂ) ≠ -k := fun h ↦ by
   have h1 : c = -k := by exact_mod_cast h
@@ -142,10 +145,7 @@ theorem tendsto_one_sub_mul_hyp {a b c : ℝ} (hc : 0 < c) (h : a + b = c + 1) :
   have e2 : ∀ d : ℝ, (c : ℂ) - (c - d : ℝ) = d := fun d ↦ by push_cast; ring
   rw [e1, e2, e2, Complex.Gamma_one, mul_one] at h1
   refine h1.congr' ?_
-  filter_upwards [self_mem_nhdsWithin, mem_nhdsWithin_of_mem_nhds (Ioi_mem_nhds one_pos)]
-    with x hx h0
-  have hx1 : (x : ℝ) < 1 := hx
-  have hx0 : (0 : ℝ) < x := h0
+  filter_upwards [Ioo_mem_nhdsLT zero_lt_one] with x ⟨hx0, hx1⟩
   have h2 : ‖(x : ℂ)‖ < 1 := by rwa [Complex.norm_real, Real.norm_of_nonneg hx0.le]
   have h3 : (1 - x : ℂ) ≠ 0 := by
     rw [← Complex.ofReal_one, ← Complex.ofReal_sub, Complex.ofReal_ne_zero]

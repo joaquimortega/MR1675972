@@ -117,7 +117,7 @@ z fixed, β ↦ (W_β)_J(z) − K_β(F_β)_J(z), K_β the integral operator (5.3
   `lowPart_wedge_upT`: (Z∧T) without dξ̄ = (−1)^q w z∧e_J. `topPart_wedge_upT`: ((−1)^{#I}(Z∧T)_{I∪{n+1}})_I = (−1)^qV. Direct computation, w² = 1−|z|².
 * `norm_sq_sub`: |A|² − (1−|ζ|²)(1−|z|²) = (1−|z|²)|ζ−z|² + |(ζ−z)‾·z|². Put ζ = z+d and expand. Hence `one_sub_absASq`: 1−t = ((1−|z|²)|ζ−z|²+|(ζ−z)‾·z|²)/|A|², and
   `absASq_lt_one` for |z| < 1, |ζ| ≤ 1, ζ ≠ z. a = `aPar z ζ` = √(1−|ζ|²)w/A, |a|² = t.
-* `scalarG_upPt`: at the point (ζ,√(1−|ζ|²)τ), 1−(ζ,ξ)‾·Z = A(1−aτ̄); so S_{m,p}(Z;·) = S_{m,p}(z,ζ)·conj((1−aτ̄)^{−m}(1−āτ)^{−p}). Powers of products by `mul_cpow_of_re_pos` (both factors have
+* `scalarG_upPt`: at the point (ζ,√(1−|ζ|²)τ), 1−(ζ,ξ)‾·Z = A(1−aτ̄); so S_{m,p}(Z;·) = S_{m,p}(z,ζ)·conj((1−aτ̄)^{−m}(1−āτ)^{−p}). Powers of products by `TauCeti.mul_cpow_of_re_pos` (both factors have
   positive real part, so the arguments add up to less than π).
 * H = `fibH a m p`: continuous on the closed disc as |a| < 1; `integrable_diskMeasure`. `integral_fibH`: ∫H dμ_α = ₂F₁(m,p;α;t). `integral_mul_fibH`: ∫τH dμ_α = (am/α)₂F₁(m+1,p;α+1;t).
 * `kUp α z J` = κ_Z[T] in ℂⁿ⁺¹ with weight α−1. `expM_up`, `cst_up`: m and c for (n+1,α−1) are those for (n,α).
@@ -271,9 +271,6 @@ theorem integral_fibre_mul (hγ : -1 < γ) (ha : ‖a‖ < 1) (j k : ℂ) :
 ### `InteriorKernel/Jacobi.lean`
 
 ```lean
-theorem ascPochhammer_succ_left' (k : ℕ) (x : ℝ) : (ascPochhammer ℝ (k + 1)).eval x =
-    x * (ascPochhammer ℝ k).eval (x + 1)
-
 theorem jacobiAt_sub (m : ℕ) (a b t : ℝ) :
     jacobiAt (m + 1) a b t - jacobiAt (m + 1) (a - 1) b t = (1 - t) * jacobiAt m a (b + 1) t
 
@@ -365,9 +362,6 @@ theorem nsq_pos (h : z ≠ 0) : 0 < nsq z
 theorem absASq_lt_one (hz : nsq z < 1) (hζ : nsq ζ ≤ 1) (h : ζ ≠ z) : absASq ζ z < 1
 
 theorem norm_aPar_lt_one (hz : nsq z < 1) (hζ : nsq ζ ≤ 1) (h : ζ ≠ z) : ‖aPar z ζ‖ < 1
-
-theorem mul_cpow_of_re_pos {x y : ℂ} (hx : 0 < x.re) (hy : 0 < y.re) (s : ℂ) :
-    (x * y) ^ s = x ^ s * y ^ s
 
 theorem scalarG_upPt (hz : nsq z < 1) (hζ : nsq ζ < 1) (h : ζ ≠ z) (m : ℝ) (p : ℕ) {τ : ℂ}
     (hτ : ‖τ‖ ≤ 1) :
@@ -507,8 +501,6 @@ noncomputable def dlt (z : Fin n → ℂ) : ℝ := 1 - √(nsq z)
 theorem dlt_pos (hz : nsq z < 1) : 0 < dlt z
 
 theorem dlt_le (hζ : nsq ζ ≤ 1) : dlt z ≤ ‖1 - bdot ζ z‖
-
-theorem norm_one_sub_comm (ζ z : Fin n → ℂ) : ‖1 - bdot z ζ‖ = ‖1 - bdot ζ z‖
 
 theorem one_sub_absASq_ge (hz : nsq z < 1) (hζ : nsq ζ ≤ 1) :
     (1 - nsq z) / 4 * ‖ζ - z‖ ^ 2 ≤ 1 - absASq ζ z

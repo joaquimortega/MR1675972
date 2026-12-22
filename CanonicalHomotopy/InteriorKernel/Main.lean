@@ -77,9 +77,7 @@ theorem affine_eq_opKInt {F₀ F₁ W₀ W₁ : Form n} (hF₀ : SmoothUpTo (rho
   by_cases hJu : J = Finset.univ
   · rw [opKInt, ite_eq_left hJu, hJu]
     exact coclosed_top hα (hc α hα).2.1 (continuousOn_ball (smoothUpTo_affine α hW₀ hW₁)) hz
-  have hJ : #J < n := by
-    have h1 := Finset.card_lt_card (Finset.ssubset_univ_iff.2 hJu)
-    rwa [Finset.card_univ, Fintype.card_fin] at h1
+  have hJ : #J < n := by simpa using (card_lt_iff_ne_univ J).2 hJu
   obtain ⟨M, hM⟩ := exists_bound hF₀
   obtain ⟨M', hM'⟩ := exists_bound hF₁
   have hcast : ∀ β : ℝ, AnalyticAt ℝ (fun β : ℝ ↦ (β : ℂ)) β := fun β ↦

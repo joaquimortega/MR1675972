@@ -145,7 +145,7 @@ S_{m,p}(ζ) = `scalarG m p z ζ` = Ā^{−m}A^{−p} (m real, p ∈ ℕ). For T 
 * **`integral_ball_monomial`**: ∫_Dw_αζ^aζ̄^b = δ_{ab}Πa_j!/(n+α)_{|a|}. Induction on n for all α. n = 0: D is a point, w = 1. Step: write ζ = (z, √(1−|z|²)τ).
   `integral_domUp` with weight α+1 gives (π/α)C_{n+1,α}∫_{D_n}(1−|z|²)^{α+(k+l)/2}z^{a'}z̄^{b'} · ∫τ^kτ̄^l dμ_{α+1}, k = a_{n+1}, l = b_{n+1}. It is 0 for k ≠ l; for k = l
   the first integral is C_{n,α+1+k}^{−1} times the inductive one for α+1+k. The constants are `moment_const`, from
-  Γ(x+k) = (x)_kΓ(x) (`Gamma_add_nat`) and (x)_{k+l} = (x)_k(x+k)_l (`ascPochhammer_add`).
+  Γ(x+k) = (x)_kΓ(x) (`Gamma_add_nat`) and (x)_{k+l} = (x)_k(x+k)_l (`TauCeti.ascPochhammer_add_eval`).
 * `bdot_pow`: multinomial theorem (`sum_pow_eq_sum_piAntidiag`). `integral_ball_moment`: ∫w_α(z̄·ζ)^k conj((z̄·ζ)^l) = δ_{kl}k!/(n+α)_k|z|^{2k}.
 
 ## 6. `BallIntegrals.lean`
@@ -406,8 +406,6 @@ theorem norm_bdot_le_one (hζ : nsq ζ ≤ 1) (hz : nsq z ≤ 1) : ‖bdot ζ z�
 
 theorem norm_bdot_lt_one (hζ : nsq ζ ≤ 1) (hz : nsq z < 1) : ‖bdot ζ z‖ < 1
 
-theorem re_pos_of_norm_lt {w : ℂ} (hw : ‖w‖ < 1) : 0 < (1 - w).re
-
 theorem re_pos (hζ : nsq ζ ≤ 1) (hz : nsq z < 1) : 0 < (1 - bdot ζ z).re
 
 theorem re_pos' (hζ : nsq ζ < 1) (hz : nsq z ≤ 1) : 0 < (1 - bdot ζ z).re
@@ -460,11 +458,6 @@ theorem rhoUp_rhoBall (n : ℕ) : rhoUp (rhoBall n) = rhoBall (n + 1)
 
 theorem Gamma_add_nat {x : ℝ} (hx : 0 < x) (k : ℕ) :
     Real.Gamma (x + k) = (ascPochhammer ℝ k).eval x * Real.Gamma x
-
-theorem ascPochhammer_pos' {x : ℝ} (hx : 0 < x) (k : ℕ) : 0 < (ascPochhammer ℝ k).eval x
-
-theorem ascPochhammer_add (x : ℝ) (k l : ℕ) : (ascPochhammer ℝ (k + l)).eval x =
-    (ascPochhammer ℝ k).eval x * (ascPochhammer ℝ l).eval (x + k)
 
 theorem moment_const (hα : 0 < α) (n k m : ℕ) (P : ℝ) :
     π / α * ballC (n + 1) α * (P / (ascPochhammer ℝ m).eval (n + (α + 1 + k)) /
@@ -544,8 +537,6 @@ theorem continuousOn_norm_rpow (hz : nsq z < 1) (p : ℝ) :
 theorem tendsto_sq_nhdsWithin : Tendsto (fun s : ℝ ↦ s ^ 2) (𝓝[<] 1) (𝓝[<] 1)
 
 theorem nsq_smul_unit (s : ℝ) (hω : nsq ω = 1) : nsq ((s : ℂ) • ω) = s ^ 2
-
-theorem eventually_unit : ∀ᶠ s : ℝ in 𝓝[<] 1, 0 < s ∧ s < 1
 
 theorem integrableOn_boundary (hα : 0 < α) (hω : nsq ω = 1) :
     IntegrableOn (fun ζ ↦ ballW n α ζ * ‖1 - bdot ζ ω‖ ^ (-(n + α - 1 / 2)))

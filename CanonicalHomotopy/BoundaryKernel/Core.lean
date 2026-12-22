@@ -182,13 +182,20 @@ theorem norm_apply_le_sqrt (z : Fin n → ℂ) (j : Fin n) : ‖z j‖ ≤ √(n
   Real.le_sqrt_of_sq_le
     (single_le_sum (f := fun j ↦ ‖z j‖ ^ 2) (fun _ _ ↦ by positivity) (Finset.mem_univ j))
 
+theorem norm_sum_mul_conj_le {a b : Finset (Fin n) → ℂ} {A B : ℝ} (ha : ∀ J, ‖a J‖ ≤ A)
+    (hb : ∀ J, ‖b J‖ ≤ B) : ‖∑ J, a J * conj (b J)‖ ≤ 2 ^ n * (A * B) := by
+  have hA : 0 ≤ A := (norm_nonneg _).trans (ha ∅)
+  refine (norm_sum_le _ _).trans ((sum_le_card_nsmul _ _ (A * B) fun J _ ↦ ?_).trans_eq
+    (by simp))
+  rw [norm_mul, Complex.norm_conj]
+  exact mul_le_mul (ha J) (hb J) (norm_nonneg _) hA
+
 /-- `|(1 - |ζ|²)⟨v, z ∧ T⟩ + ⟨ζ ∧ v, ζ ∧ z ∧ T⟩| ≤ K |1 - ζ̄·z|^{1/2}`. -/
 theorem norm_ballInner_wedge_le {v : Finset (Fin n) → ℂ} {M N : ℝ} (hζ : nsq ζ ≤ 1)
     (hz : nsq z ≤ 1) (hv : ∀ J, ‖v J‖ ≤ M) (hT : ∀ J, ‖T J‖ ≤ N) :
     ‖ballInner ζ v (wedge z T)‖ ≤
       (2 ^ n * (4 * n * M * N + 2 * n ^ 3 * M * N)) * √‖1 - bdot ζ z‖ := by
   set a := ‖1 - bdot ζ z‖
-  have hM : 0 ≤ M := (norm_nonneg _).trans (hv ∅)
   have _ : 0 ≤ N := (norm_nonneg _).trans (hT ∅)
   have ha0 : 0 ≤ a := norm_nonneg _
   have ha2 : a ≤ 2 := by
@@ -214,19 +221,8 @@ theorem norm_ballInner_wedge_le {v : Finset (Fin n) → ℂ} {M N : ℝ} (hζ : 
       conv_lhs => rw [← sub_add_cancel ζ z, add_wedge, wedge_self, add_zero]
     rw [this]
     exact norm_wedge_le (by positivity) h2 h3 J
-  have hcard : (#(Finset.univ : Finset (Finset (Fin n))) : ℝ) = 2 ^ n := by simp
-  have h6 : ‖∑ J, v J * conj (wedge z T J)‖ ≤ 2 ^ n * (M * (n * N)) := by
-    refine (norm_sum_le _ _).trans ((sum_le_card_nsmul _ _ (M * (n * N)) fun J _ ↦ ?_).trans ?_)
-    · rw [norm_mul, Complex.norm_conj]
-      exact mul_le_mul (hv J) (h3 J) (norm_nonneg _) hM
-    · rw [nsmul_eq_mul, hcard]
-  have h7 : ‖∑ J, wedge ζ v J * conj (wedge ζ (wedge z T) J)‖ ≤
-      2 ^ n * (n * M * (n * (2 * √a * (n * N)))) := by
-    refine (norm_sum_le _ _).trans
-      ((sum_le_card_nsmul _ _ (n * M * (n * (2 * √a * (n * N)))) fun J _ ↦ ?_).trans ?_)
-    · rw [norm_mul, Complex.norm_conj]
-      exact mul_le_mul (h4 J) (h5 J) (norm_nonneg _) (by positivity)
-    · rw [nsmul_eq_mul, hcard]
+  have h6 := norm_sum_mul_conj_le hv h3
+  have h7 := norm_sum_mul_conj_le h4 h5
   have h8 : ‖((1 - nsq ζ : ℝ) : ℂ)‖ ≤ 4 * √a := by
     rw [Complex.norm_real, Real.norm_of_nonneg (by linarith)]
     nlinarith [one_sub_nsq_le (ζ := ζ) hz]
@@ -329,13 +325,14 @@ theorem tendsto_ip_kappa (hα : 0 < α) (hn : 0 < n) {M : ℝ}
   obtain ⟨K, hK0, hK⟩ := exists_norm_kInt_le (q := q) hα hf T
   set e : ℝ := n + α - 1 / 2 with he
   have hn1 : (1 : ℝ) ≤ n := by exact_mod_cast hn
-  have hsm : ∀ s : ℝ, 0 < s ∧ s < 1 → nsq ((s : ℂ) • ω) ≤ 1 := fun s hs ↦ by
-    rw [nsq_smul_unit _ hω]; nlinarith [hs.1, hs.2]
+  have hsm : ∀ s : ℝ, 0 < s ∧ s < 1 → nsq ((s : ℂ) • ω) ≤ 1 := fun s hs ↦
+    (mem_dom_iff.1 (smul_mem_dom hs.1.le hs.2 hω.le)).le
   refine tendsto_integral_filter_of_dominated_convergence
     (fun ζ ↦ K * 2 ^ e * (ballW n α ζ * ‖1 - bdot ζ ω‖ ^ (-e))) ?_ ?_
     ((integrableOn_boundary hα hω).const_mul _) ?_
-  · exact eventually_unit.mono fun s hs ↦ aestronglyMeasurable_kInt hm (hsm s hs) T
-  · filter_upwards [eventually_unit] with s hs
+  · exact Filter.eventually_of_mem (Ioo_mem_nhdsLT zero_lt_one) fun s hs ↦
+      aestronglyMeasurable_kInt hm (hsm s hs) T
+  · filter_upwards [Ioo_mem_nhdsLT zero_lt_one] with s hs
     filter_upwards [ae_restrict_mem measurableSet_domBall] with ζ hζ
     refine (hK _ (hsm s hs) ζ hζ).trans ?_
     have h1 := norm_one_sub_le_two_mul (norm_bdot_le_one (dom_subset hζ) hω.le) hs.1.le hs.2.le
@@ -392,8 +389,8 @@ theorem wedge_boundary_eq (hα : 0 < α) (h : IsCanonical (rhoBall n) α f u) {M
   rw [h1]
   refine tendsto_nhds_unique (tendsto_ip_eForm hα hq hω hc hu)
     ((tendsto_ip_kappa (q := q) hα (by omega) hm hf hω T).congr' ?_)
-  filter_upwards [eventually_unit] with s hs
-  refine ip_kappa hα h (by rw [nsq_smul_unit _ hω]; nlinarith [hs.1, hs.2])
+  filter_upwards [Ioo_mem_nhdsLT zero_lt_one] with s hs
+  refine ip_kappa hα h (mem_dom_iff.1 (smul_mem_dom hs.1.le hs.2 hω.le))
     (fun J hJ ↦ contract_basisForm_eq_zero (by omega)) ?_
   have : (fun j ↦ conj (((s : ℂ) • ω) j)) = (s : ℂ) • fun j ↦ conj (ω j) := by
     ext j; simp

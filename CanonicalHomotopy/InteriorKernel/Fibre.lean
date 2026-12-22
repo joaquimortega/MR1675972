@@ -7,6 +7,7 @@ module
 
 public import CanonicalHomotopy.BoundaryKernel.Core
 public import CanonicalHomotopy.InteriorKernel.Jacobi
+public import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 
 /-!
 # The integration over the fibres of the boundary kernel of `ℂⁿ⁺¹`
@@ -228,13 +229,6 @@ theorem norm_aPar_lt_one (hz : nsq z < 1) (hζ : nsq ζ ≤ 1) (h : ζ ≠ z) : 
   rw [← norm_aPar_sq hz.le hζ] at h1
   exact (sq_lt_one_iff₀ (norm_nonneg _)).1 h1
 
-/-- Powers of products of numbers in the right half plane. -/
-theorem mul_cpow_of_re_pos {x y : ℂ} (hx : 0 < x.re) (hy : 0 < y.re) (s : ℂ) :
-    (x * y) ^ s = x ^ s * y ^ s := by
-  have h1 := abs_lt.1 (Complex.abs_arg_lt_pi_div_two_iff.2 (Or.inl hx))
-  have h2 := abs_lt.1 (Complex.abs_arg_lt_pi_div_two_iff.2 (Or.inl hy))
-  exact Complex.mul_cpow ⟨by linarith [h1.1, h2.1], by linarith [h1.2, h2.2]⟩ s
-
 /-- The scalar kernel on the fibre. -/
 theorem scalarG_upPt (hz : nsq z < 1) (hζ : nsq ζ < 1) (h : ζ ≠ z) (m : ℝ) (p : ℕ) {τ : ℂ}
     (hτ : ‖τ‖ ≤ 1) :
@@ -247,7 +241,8 @@ theorem scalarG_upPt (hz : nsq z < 1) (hζ : nsq ζ < 1) (h : ζ ≠ z) (m : ℝ
   have hn : ‖conj (aPar z ζ) * τ‖ < 1 := by
     rw [norm_mul, Complex.norm_conj]
     exact (mul_le_of_le_one_right (norm_nonneg _) hτ).trans_lt ha
-  have hB := re_pos_of_norm_lt hn
+  have hB : 0 < (1 - conj (aPar z ζ) * τ).re :=
+    TauCeti.re_pos_of_norm_sub_one_lt_one (by simpa using hn)
   have e1 : 1 - bdot (upPt z) (Fin.snoc ζ ((√(1 - nsq ζ) : ℂ) * τ)) =
       (1 - bdot z ζ) * (1 - conj (aPar z ζ) * τ) := by
     rw [upPt, bdot_snoc, aPar]
@@ -266,7 +261,7 @@ theorem scalarG_upPt (hz : nsq z < 1) (hζ : nsq ζ < 1) (h : ζ ≠ z) (m : ℝ
     have h2 := Complex.cpow_conj (1 - conj (aPar z ζ) * τ) (-m : ℂ) h1
     simpa only [map_sub, map_one, map_mul, map_neg, Complex.conj_ofReal, Complex.conj_conj]
       using h2.symm
-  rw [scalarG, e1, e2, mul_cpow_of_re_pos hA' hB, map_mul, e3, Complex.cpow_neg _ (p : ℂ),
+  rw [scalarG, e1, e2, TauCeti.mul_cpow_of_re_pos hA' hB, map_mul, e3, Complex.cpow_neg _ (p : ℂ),
     Complex.cpow_natCast, map_inv₀, map_pow, scalarG]
   simp only [map_sub, map_mul, map_one, Complex.conj_conj, mul_pow, mul_inv]
   ring
@@ -286,8 +281,9 @@ theorem continuousOn_fibH {a : ℂ} (ha : ‖a‖ < 1) (m : ℝ) (p : ℕ) :
     rw [norm_mul, Complex.norm_conj]
     exact (mul_le_of_le_one_right (norm_nonneg _) (by simpa using hτ)).trans_lt ha
   refine ContinuousOn.mul (ContinuousOn.cpow_const (by fun_prop) fun τ hτ ↦ Or.inl ?_)
-    (ContinuousOn.cpow_const (by fun_prop) fun τ hτ ↦ Or.inl (re_pos_of_norm_lt (h τ hτ)))
-  refine re_pos_of_norm_lt ((le_of_eq ?_).trans_lt (h τ hτ))
+    (ContinuousOn.cpow_const (by fun_prop) fun τ hτ ↦ Or.inl
+    (TauCeti.re_pos_of_norm_sub_one_lt_one (by simpa using h τ hτ)))
+  refine TauCeti.re_pos_of_norm_sub_one_lt_one (lt_of_eq_of_lt ?_ (h τ hτ))
   simp
 
 /-- Functions that are continuous on the closed disc are integrable. -/
@@ -422,7 +418,7 @@ theorem conj_kernelInt (α : ℝ) (hz : nsq z < 1) (hζ : nsq ζ ≤ 1) (J I : F
 theorem const_eq₁ {M q : ℕ} (hn : n = M + q + 1) (hα : 0 < α) :
     cst n α q * (M ! / (ascPochhammer ℝ M).eval α) = cInt n α q := by
   have h1 := Gamma_add_nat hα M
-  have h2 := (ascPochhammer_pos' hα M).ne'
+  have h2 := (ascPochhammer_pos M _ hα).ne'
   have h3 : Real.Gamma ((n : ℝ) - q) = M ! := by
     rw [← Real.Gamma_nat_eq_factorial, hn]; congr 1; push_cast; ring
   have h4 : α + n - q - 1 = α + M := by rw [hn]; push_cast; ring
@@ -433,7 +429,7 @@ theorem const_eq₁ {M q : ℕ} (hn : n = M + q + 1) (hα : 0 < α) :
 theorem const_eq₂ {M q : ℕ} (hn : n = M + q + 1) (hα : 0 < α) :
     cst n α q * (expM n α q / α) * (M ! / (ascPochhammer ℝ M).eval (α + 1)) = cInt n α q := by
   have h1 := Gamma_add_nat (show 0 < α + 1 by linarith) M
-  have h2 := (ascPochhammer_pos' (show 0 < α + 1 by linarith) M).ne'
+  have h2 := (ascPochhammer_pos M _ (show 0 < α + 1 by linarith)).ne'
   have h3 : Real.Gamma ((n : ℝ) - q) = M ! := by
     rw [← Real.Gamma_nat_eq_factorial, hn]; congr 1; push_cast; ring
   have h4 : α + n - q - 1 = α + M := by rw [hn]; push_cast; ring

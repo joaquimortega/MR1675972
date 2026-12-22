@@ -10,6 +10,7 @@ public import CanonicalHomotopy.InteriorKernel.Disc
 public import CanonicalHomotopy.BallL2
 public import CanonicalHomotopy.UpDown
 public import CanonicalHomotopy.Regularity.Hardy
+public import TauCeti.RingTheory.Polynomial.Pochhammer
 
 /-!
 # The moments of the ball
@@ -86,14 +87,6 @@ theorem Gamma_add_nat {x : ℝ} (hx : 0 < x) (k : ℕ) :
     rw [ascPochhammer_succ_eval, Nat.cast_add_one, ← add_assoc, Real.Gamma_add_one h, ih]
     ring
 
-theorem ascPochhammer_pos' {x : ℝ} (hx : 0 < x) (k : ℕ) : 0 < (ascPochhammer ℝ k).eval x :=
-  ascPochhammer_pos k x hx
-
-theorem ascPochhammer_add (x : ℝ) (k l : ℕ) : (ascPochhammer ℝ (k + l)).eval x =
-    (ascPochhammer ℝ k).eval x * (ascPochhammer ℝ l).eval (x + k) := by
-  rw [← ascPochhammer_mul]
-  simp
-
 /-- The constants of the induction. -/
 theorem moment_const (hα : 0 < α) (n k m : ℕ) (P : ℝ) :
     π / α * ballC (n + 1) α * (P / (ascPochhammer ℝ m).eval (n + (α + 1 + k)) /
@@ -103,12 +96,12 @@ theorem moment_const (hα : 0 < α) (n k m : ℕ) (P : ℝ) :
   have h2 := Gamma_add_nat (show 0 < ((n + 1 : ℕ) : ℝ) + α by positivity) k
   have h3 : Real.Gamma (α + 1) = α * Real.Gamma α := Real.Gamma_add_one hα.ne'
   have h4 : (n : ℝ) + (α + 1 + k) = ((n + 1 : ℕ) : ℝ) + α + k := by push_cast; ring
-  have e1 := (ascPochhammer_pos' (show 0 < α + 1 by linarith) k).ne'
-  have e2 := (ascPochhammer_pos' (show 0 < ((n + 1 : ℕ) : ℝ) + α by positivity) k).ne'
-  have e3 := (ascPochhammer_pos' (show 0 < ((n + 1 : ℕ) : ℝ) + α + k by positivity) m).ne'
+  have e1 := (ascPochhammer_pos k _ (show 0 < α + 1 by linarith)).ne'
+  have e2 := (ascPochhammer_pos k _ (show 0 < ((n + 1 : ℕ) : ℝ) + α by positivity)).ne'
+  have e3 := (ascPochhammer_pos m _ (show 0 < ((n + 1 : ℕ) : ℝ) + α + k by positivity)).ne'
   have e4 := (Real.Gamma_pos_of_pos hα).ne'
   have e5 := (Real.Gamma_pos_of_pos (show 0 < ((n + 1 : ℕ) : ℝ) + α by positivity)).ne'
-  rw [ascPochhammer_add, ballC, ballC, h4, h1, h2, h3]
+  rw [TauCeti.ascPochhammer_add_eval, ballC, ballC, h4, h1, h2, h3]
   field_simp
   ring
 
