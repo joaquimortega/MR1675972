@@ -41,11 +41,11 @@ For p = 0 and n = 1, or q = n, or f normal, the numerics show the better range �
 ### (a.4) Differences from the print
 | Print | Here | Reason |
 |---|---|---|
-| (6.6) right side (1−|z|²)^{ℓ−1/2} | ℓ+1/2, same measure on both sides | with ℓ−1/2 it is true but weaker by a factor 1−|z|², and two steps give ℓ−1, not the ℓ+1 of (6.8). It is not a matter of reading dV: the exponent *difference* is the same for dV = Ωⁿ/n! and dm |
+| (6.6) right side (1−\|z\|²)^{ℓ−1/2} | ℓ+1/2, same measure on both sides | with ℓ−1/2 it is true but weaker by a factor 1−\|z\|², and two steps give ℓ−1, not the ℓ+1 of (6.8). It is not a matter of reading dV: the exponent *difference* is the same for dV = Ωⁿ/n! and dm |
 | (6.7) dV on ∂𝔹, dσ on 𝔹 | interchanged; the measure in 𝔹 is dm | (1.4); scaling (b) |
 | (6.8) | as printed. True with dV = Ωⁿ/n! for ℓ > 0, and with dV read as dm for ℓ > −1, α > ℓ+3/2 (q = 1), ℓ+2 (q ≥ 2) | replace ℓ by ℓ+1 |
-| (6.9) dV | dm. With dV = Ωⁿ/n! it is a corollary (1 ≤ 1/r), weaker by a factor 1−|z|² | scaling |
-| commutator ∂|z|²∧K_αf − K_α(∂|ζ|²∧f) | the *sum* is O(|ζ−z|)·kernel | K_α lowers the degree by one: the terms are (−1)^{|J|−1}z̄_k and (−1)^{|J|}ζ̄_k times the same. The proof below does not need it: the lemma (c.4) plays its role |
+| (6.9) dV | dm. With dV = Ωⁿ/n! it is a corollary (1 ≤ 1/r), weaker by a factor 1−\|z\|² | scaling |
+| commutator ∂\|z\|²∧K_αf − K_α(∂\|ζ\|²∧f) | the *sum* is O(\|ζ−z\|)·kernel | K_α lowers the degree by one: the terms are (−1)^{\|J\|−1}z̄_k and (−1)^{\|J\|}ζ̄_k times the same. The proof below does not need it: the lemma (c.4) plays its role |
 | "Proposition 6.5 follows from (6.6) and (6.7)" | Prop. 6.4, from (6.6′) and (6.7′) for (p,q)-forms | needs the (p,q) version with its larger α |
 | q unrestricted | q ≥ 1 | M_α is not defined on functions |
 
@@ -154,12 +154,12 @@ Line counts are guesses (±50%). No existing file changes; new directory `Canoni
 | (a.1) norms | `nrm z v = √(B_z(v,v))`, `pqNrm`, `pqConj` invariance, continuity in z, Cauchy–Schwarz for `ballInner`, relation to `formInner` | `ballInner`, `const_mul_density`, `norm_ballInner_le` | 200 | 1 |
 | (c.1) | `ballInner_eq_inner_G`, `wedge_G`, `V_G` | `contract_wedge`, `wedge_wedge_self`, `contract_contract_self`, `sum_wedge_mul_conj` | 120 | 1 |
 | (c.2) | `nsq_sub_le_four`, `norm_xi_wedge_le`, ℓ²-bounds of wedge by the Euclidean length | `norm_sq_sub`, `one_sub_absASq`, `norm_one_sub_comm`, `nsq_sub_le`, `one_sub_nsq_le`, `sum_wedge_mul_conj` | 150 | 2 |
-| (c.3) | uniform kernel bound; |P₁−P₂| ≤ C(1−t); duality (1) | `conj_kernelInt`, `remark4_jacobi_neg_one`, `norm_scalarG` | 250 | 3 |
+| (c.3) | uniform kernel bound; \|P₁−P₂\| ≤ C(1−t); duality (1) | `conj_kernelInt`, `remark4_jacobi_neg_one`, `norm_scalarG` | 250 | 3 |
 | (c.4) | transport, inequality (2) for `PQForm` | — | 150 | 2 |
 | (c.5) | integral lemma with `lintegral`, constant, bound (3) | `integral_ball_norm_rpow`, `hasSum_binCoeff`, `lintegral_tsum`, `Real.convexOn_log_Gamma`, `Real.GammaSeq_tendsto_Gamma` | 350 | 3 |
 | (c.6) K | Tonelli in ℝ≥0∞ | `lintegral_lintegral_swap`; joint measurability of (ζ,z) ↦ majorant | 200 | 2 |
 | (c.6) S | a.e. equality `opK` = `opKInt` | `theorem51_interior`, `isCanonical_opK`, `IsCanonical.ae_eq`, `mask` | 80 | 1 |
-| (c.7) | 2ℓ∫(1−|z|²)^{ℓ−1}F → ∫_{∂𝔹}F dσ; limit of the inequality | `measurePreserving_homeomorphUnitSphereProd` | 250 | 3 |
+| (c.7) | 2ℓ∫(1−\|z\|²)^{ℓ−1}F → ∫_{∂𝔹}F dσ; limit of the inequality | `measurePreserving_homeomorphUnitSphereProd` | 250 | 3 |
 | (c.8) | (6.8′), (6.9′) | `opMdd`, `pqSmooth_opK`, `pqSmooth_opKbar`, `pqConj_pqConj` | 120 | 1 |
 
 `exists_norm_kInt_le`, `norm_ballInner_wedge_le`, `norm_numV_le`, `remark4_singularity` are *not* sufficient: the first two use the sup of |f|_e and lose r^{−1/2} against |f|_ζ, the last two are not uniform up to ∂𝔹.
