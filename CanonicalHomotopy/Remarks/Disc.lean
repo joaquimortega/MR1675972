@@ -104,18 +104,8 @@ theorem mem_dom_disc {z : Fin 1 → ℂ} : z ∈ dom (rhoBall 1) ↔ z 0 ∈ Met
     Finset.sum_singleton, mem_ball_zero_iff, sub_neg]
   exact sq_lt_one_iff₀ (norm_nonneg _)
 
-/-- The projection `ℂ¹ → ℂ` preserves the volume. -/
-theorem measurePreserving_disc : MeasurePreserving (fun z : Fin 1 → ℂ ↦ z 0) volume volume :=
-  volume_preserving_funUnique (Fin 1) ℂ
-
-theorem measurableEmbedding_disc : MeasurableEmbedding (fun z : Fin 1 → ℂ ↦ z 0) :=
-  (MeasurableEquiv.funUnique (Fin 1) ℂ).measurableEmbedding
-
 theorem preimage_disc : (fun z : Fin 1 → ℂ ↦ z 0) ⁻¹' Metric.ball 0 1 = dom (rhoBall 1) :=
   Set.ext fun _ ↦ mem_dom_disc.symm
-
-theorem const_apply_zero (z : Fin 1 → ℂ) : (fun _ ↦ z 0) = z :=
-  funext fun j ↦ by rw [Subsingleton.elim j 0]
 
 theorem isTest_disc {ψ : ℂ → ℝ} (h : ContDiff ℝ ∞ ψ) (hc : HasCompactSupport ψ)
     (hs : tsupport ψ ⊆ Metric.ball 0 1) :
@@ -163,6 +153,86 @@ theorem integrable_lineDeriv_mul {W : ℂ → ℂ} (hW : IntegrableOn W (Metric.
   · rw [lineDeriv_eq_zero_of_notMem h hζ, norm_zero, zero_mul]
     positivity
 
+/-- A weak solution of `∂̄* = 0` in the disc is holomorphic: Weyl's lemma. -/
+private theorem exists_holomorphic_discWeight (hα : 0 < α) (hf : MemL2 (rhoBall 1) α f)
+    (H : ∀ ψ, IsTest (dom (rhoBall 1)) ψ →
+      ∫ z in dom (rhoBall 1), discWeight α f z * dzbar 0 ψ z = 0) :
+    ∃ h : ℂ → ℂ, DifferentiableOn ℂ h (Metric.ball 0 1) ∧
+      ∀ᵐ z ∂volume.restrict (dom (rhoBall 1)), discWeight α f z = h (z 0) := by
+  have he : MeasurePreserving (fun z : Fin 1 → ℂ ↦ z 0) volume volume :=
+    volume_preserving_funUnique (Fin 1) ℂ
+  have hm : MeasurableEmbedding (fun z : Fin 1 → ℂ ↦ z 0) :=
+    (MeasurableEquiv.funUnique (Fin 1) ℂ).measurableEmbedding
+  let Ω : TopologicalSpace.Opens ℂ := ⟨Metric.ball 0 1, Metric.isOpen_ball⟩
+  let W : ℂ → ℂ := fun ζ ↦ discWeight α f fun _ ↦ ζ
+  have hW : ∀ z : Fin 1 → ℂ, W (z 0) = discWeight α f z := fun z ↦ by
+    change discWeight α f (fun _ ↦ z 0) = _
+    rw [show (fun _ ↦ z 0) = z from funext fun j ↦ by rw [Subsingleton.elim j 0]]
+  have hWi : IntegrableOn W (Metric.ball 0 1) := by
+    rw [← he.integrableOn_comp_preimage hm,
+      preimage_disc]
+    exact (integrableOn_discWeight hα hf).congr (.of_forall fun z ↦ (hW z).symm)
+  have hweak : TauCeti.HasWeakConjWirtingerDerivOn volume Ω W 0 := by
+    refine TauCeti.hasWeakConjWirtingerDerivOn_iff.2 ⟨inferInstance, hWi.locallyIntegrableOn,
+      locallyIntegrableOn_zero, fun ψ ↦ ?_⟩
+    have hT := isTest_disc ψ.contDiff ψ.hasCompactSupport ψ.tsupport_subset
+    have h1 := fun v ↦ integrable_lineDeriv_mul hWi ψ.contDiff ψ.hasCompactSupport v
+    have h2 := H _ hT
+    simp only [dzbar_disc ψ.contDiff, ← hW] at h2
+    rw [← preimage_disc, he.setIntegral_preimage_emb hm
+      (fun ζ ↦ W ζ * ((lineDeriv ℝ ψ ζ 1 + Complex.I * lineDeriv ℝ ψ ζ Complex.I) / 2))] at h2
+    have h3 : ∀ v, ∫ ζ, lineDeriv ℝ ψ ζ v • W ζ =
+        ∫ ζ in Metric.ball 0 1, lineDeriv ℝ ψ ζ v • W ζ := fun v ↦
+      (setIntegral_eq_integral_of_forall_compl_eq_zero fun ζ hζ ↦ by
+        rw [lineDeriv_eq_zero_of_notMem ψ.contDiff fun h' ↦ hζ (ψ.tsupport_subset h'),
+          zero_smul]).symm
+    have h5 : IntegrableOn (fun ζ ↦ Complex.I • lineDeriv ℝ ψ ζ Complex.I • W ζ)
+      (Metric.ball 0 1) := (h1 Complex.I).smul Complex.I
+    rw [h3, h3, ← integral_smul, ← integral_add (h1 1) h5]
+    have h4 : ∀ ζ, lineDeriv ℝ ψ ζ 1 • W ζ + Complex.I • lineDeriv ℝ ψ ζ Complex.I • W ζ =
+        2 * (W ζ * ((lineDeriv ℝ ψ ζ 1 + Complex.I * lineDeriv ℝ ψ ζ Complex.I) / 2)) :=
+      fun ζ ↦ by simp only [Complex.real_smul, smul_eq_mul]; ring
+    simp only [h4, integral_const_mul, h2]
+    simp
+  obtain ⟨v, hv, hvW⟩ := hweak.exists_differentiableOn_ae_eq
+  refine ⟨v, hv, ?_⟩
+  have := (he.restrict_preimage_emb hm
+    (Metric.ball 0 1)).quasiMeasurePreserving.ae hvW
+  rw [preimage_disc] at this
+  filter_upwards [this] with z hz
+  rw [← hW]; exact hz
+
+private theorem integral_discWeight_mul_dzbar_eq_zero {h : ℂ → ℂ}
+    (hh : DifferentiableOn ℂ h (Metric.ball 0 1))
+    (hae : ∀ᵐ z ∂volume.restrict (dom (rhoBall 1)), discWeight α f z = h (z 0))
+    {ψ : (Fin 1 → ℂ) → ℂ} (hψ : IsTest (dom (rhoBall 1)) ψ) :
+    ∫ z in dom (rhoBall 1), discWeight α f z * dzbar 0 ψ z = 0 := by
+  have hD := (isOpen_domBall (n := 1)).measurableSet
+  let u : Form 1 := fun _ z ↦ h (z 0)
+  have hs : ∀ J, ContDiffOn ℝ 1 (u J) (dom (rhoBall 1)) := fun _ ↦
+    ((hh.contDiffOn Metric.isOpen_ball).restrict_scalars ℝ).comp
+      (contDiff_apply ℝ (fun _ ↦ ℂ) 0).contDiffOn fun z hz ↦ mem_dom_disc.1 hz
+  have h1 := IsWeakDbar.of_contDiffOn isOpen_domBall hs ψ hψ {0}
+  have h2 : ∀ z ∈ dom (rhoBall 1), dbar u {0} z * ψ z = 0 := fun z hz ↦ by
+    have hd := (hh.differentiableAt (Metric.isOpen_ball.mem_nhds (mem_dom_disc.1 hz)))
+    have hp : HasFDerivAt (fun z : Fin 1 → ℂ ↦ z 0) (ContinuousLinearMap.proj (R := ℝ) 0) z :=
+      (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin 1 ↦ ℂ) 0).hasFDerivAt
+    have h3 : HasFDerivAt (fun z : Fin 1 → ℂ ↦ h (z 0)) _ z :=
+      HasFDerivAt.comp (g := h) z (hd.hasFDerivAt.restrictScalars ℝ) hp
+    have : dzbar 0 (fun z : Fin 1 → ℂ ↦ h (z 0)) z = 0 := by
+      rw [dzbar, h3.fderiv]
+      have e : fderiv ℂ h (z 0) Complex.I = Complex.I * fderiv ℂ h (z 0) 1 := by
+        rw [← smul_eq_mul, ← map_smul, smul_eq_mul, mul_one]
+      simp [e, ← mul_assoc]
+    simp [dbar, u, this]
+  rw [setIntegral_congr_fun (g := 0) hD h2] at h1
+  simp only [Pi.zero_apply, integral_zero, Finset.sum_singleton, zero_eq_neg] at h1
+  have h4 : sgn (0 : Fin 1) {0} ≠ 0 := by simp [sgn]
+  rw [← (mul_eq_zero.1 h1).resolve_left h4]
+  refine integral_congr_ae ?_
+  filter_upwards [hae] with z hz
+  rw [hz]
+
 /-- **Remark 2**: in the unit disc, the `(0,1)`-forms `f ∈ L²_α` with `∂̄*_α f = 0` in the sense of
 distributions are the forms `(1-|z|²)^{-α} h̄ dz̄` with `h` holomorphic. -/
 theorem remark2_kernel_disc (hα : 0 < α) (hf : MemL2 (rhoBall 1) α f) :
@@ -184,69 +254,7 @@ theorem remark2_kernel_disc (hα : 0 < α) (hf : MemL2 (rhoBall 1) α f) :
     · intro e; rw [← Complex.conj_conj (h (z 0)), ← e]; simp
     · intro e; rw [← e]; simp
   simp only [key]
-  constructor
-  · intro H
-    let Ω : TopologicalSpace.Opens ℂ := ⟨Metric.ball 0 1, Metric.isOpen_ball⟩
-    let W : ℂ → ℂ := fun ζ ↦ discWeight α f fun _ ↦ ζ
-    have hW : ∀ z : Fin 1 → ℂ, W (z 0) = discWeight α f z := fun z ↦ by
-      simp only [W, const_apply_zero]
-    have hWi : IntegrableOn W (Metric.ball 0 1) := by
-      rw [← measurePreserving_disc.integrableOn_comp_preimage measurableEmbedding_disc,
-        preimage_disc]
-      exact (integrableOn_discWeight hα hf).congr (.of_forall fun z ↦ (hW z).symm)
-    have hweak : TauCeti.HasWeakConjWirtingerDerivOn volume Ω W 0 := by
-      refine TauCeti.hasWeakConjWirtingerDerivOn_iff.2 ⟨inferInstance, hWi.locallyIntegrableOn,
-        locallyIntegrableOn_zero, fun ψ ↦ ?_⟩
-      have hT := isTest_disc ψ.contDiff ψ.hasCompactSupport ψ.tsupport_subset
-      have h1 := fun v ↦ integrable_lineDeriv_mul hWi ψ.contDiff ψ.hasCompactSupport v
-      have h2 := H _ hT
-      simp only [dzbar_disc ψ.contDiff, ← hW] at h2
-      rw [← preimage_disc, measurePreserving_disc.setIntegral_preimage_emb measurableEmbedding_disc
-        (fun ζ ↦ W ζ * ((lineDeriv ℝ ψ ζ 1 + Complex.I * lineDeriv ℝ ψ ζ Complex.I) / 2))] at h2
-      have h3 : ∀ v, ∫ ζ, lineDeriv ℝ ψ ζ v • W ζ =
-          ∫ ζ in Metric.ball 0 1, lineDeriv ℝ ψ ζ v • W ζ := fun v ↦
-        (setIntegral_eq_integral_of_forall_compl_eq_zero fun ζ hζ ↦ by
-          rw [lineDeriv_eq_zero_of_notMem ψ.contDiff fun h' ↦ hζ (ψ.tsupport_subset h'),
-            zero_smul]).symm
-      have h5 : IntegrableOn (fun ζ ↦ Complex.I • lineDeriv ℝ ψ ζ Complex.I • W ζ)
-        (Metric.ball 0 1) := (h1 Complex.I).smul Complex.I
-      rw [h3, h3, ← integral_smul, ← integral_add (h1 1) h5]
-      have h4 : ∀ ζ, lineDeriv ℝ ψ ζ 1 • W ζ + Complex.I • lineDeriv ℝ ψ ζ Complex.I • W ζ =
-          2 * (W ζ * ((lineDeriv ℝ ψ ζ 1 + Complex.I * lineDeriv ℝ ψ ζ Complex.I) / 2)) :=
-        fun ζ ↦ by simp only [Complex.real_smul, smul_eq_mul]; ring
-      simp only [h4, integral_const_mul, h2]
-      simp
-    obtain ⟨v, hv, hvW⟩ := hweak.exists_differentiableOn_ae_eq
-    refine ⟨v, hv, ?_⟩
-    have := (measurePreserving_disc.restrict_preimage_emb measurableEmbedding_disc
-      (Metric.ball 0 1)).quasiMeasurePreserving.ae hvW
-    rw [preimage_disc] at this
-    filter_upwards [this] with z hz
-    rw [← hW]; exact hz
-  · rintro ⟨h, hh, hae⟩ ψ hψ
-    let u : Form 1 := fun _ z ↦ h (z 0)
-    have hs : ∀ J, ContDiffOn ℝ 1 (u J) (dom (rhoBall 1)) := fun _ ↦
-      ((hh.contDiffOn Metric.isOpen_ball).restrict_scalars ℝ).comp
-        (contDiff_apply ℝ (fun _ ↦ ℂ) 0).contDiffOn fun z hz ↦ mem_dom_disc.1 hz
-    have h1 := IsWeakDbar.of_contDiffOn isOpen_domBall hs ψ hψ {0}
-    have h2 : ∀ z ∈ dom (rhoBall 1), dbar u {0} z * ψ z = 0 := fun z hz ↦ by
-      have hd := (hh.differentiableAt (Metric.isOpen_ball.mem_nhds (mem_dom_disc.1 hz)))
-      have hp : HasFDerivAt (fun z : Fin 1 → ℂ ↦ z 0) (ContinuousLinearMap.proj (R := ℝ) 0) z :=
-        (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin 1 ↦ ℂ) 0).hasFDerivAt
-      have h3 : HasFDerivAt (fun z : Fin 1 → ℂ ↦ h (z 0)) _ z :=
-        HasFDerivAt.comp (g := h) z (hd.hasFDerivAt.restrictScalars ℝ) hp
-      have : dzbar 0 (fun z : Fin 1 → ℂ ↦ h (z 0)) z = 0 := by
-        rw [dzbar, h3.fderiv]
-        have e : fderiv ℂ h (z 0) Complex.I = Complex.I * fderiv ℂ h (z 0) 1 := by
-          rw [← smul_eq_mul, ← map_smul, smul_eq_mul, mul_one]
-        simp [e, ← mul_assoc]
-      simp [dbar, u, this]
-    rw [setIntegral_congr_fun (g := 0) hD h2] at h1
-    simp only [Pi.zero_apply, integral_zero, Finset.sum_singleton, zero_eq_neg] at h1
-    have h4 : sgn (0 : Fin 1) {0} ≠ 0 := by simp [sgn]
-    rw [← (mul_eq_zero.1 h1).resolve_left h4]
-    refine integral_congr_ae ?_
-    filter_upwards [hae] with z hz
-    rw [hz]
+  exact ⟨exists_holomorphic_discWeight hα hf,
+    fun ⟨_, hh, hae⟩ _ hψ ↦ integral_discWeight_mul_dzbar_eq_zero hh hae hψ⟩
 
 end CH

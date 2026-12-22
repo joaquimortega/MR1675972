@@ -466,13 +466,7 @@ theorem integrableOn_discWeight (hα : 0 < α) (hf : MemL2 (rhoBall 1) α f) :
 
 theorem mem_dom_disc {z : Fin 1 → ℂ} : z ∈ dom (rhoBall 1) ↔ z 0 ∈ Metric.ball (0 : ℂ) 1
 
-theorem measurePreserving_disc : MeasurePreserving (fun z : Fin 1 → ℂ ↦ z 0) volume volume
-
-theorem measurableEmbedding_disc : MeasurableEmbedding (fun z : Fin 1 → ℂ ↦ z 0)
-
 theorem preimage_disc : (fun z : Fin 1 → ℂ ↦ z 0) ⁻¹' Metric.ball 0 1 = dom (rhoBall 1)
-
-theorem const_apply_zero (z : Fin 1 → ℂ) : (fun _ ↦ z 0) = z
 
 theorem isTest_disc {ψ : ℂ → ℝ} (h : ContDiff ℝ ∞ ψ) (hc : HasCompactSupport ψ)
     (hs : tsupport ψ ⊆ Metric.ball 0 1) :
