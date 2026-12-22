@@ -157,7 +157,7 @@ theorem ballInner_boundary (hω : nsq ω = 1) (hc : contract (fun j ↦ conj (ω
     rwa [hω, Complex.ofReal_one] at this
   rw [ballInner, hω, sub_self, Complex.ofReal_zero, zero_mul, zero_add, sum_wedge_mul_conj,
     contract_wedge, hc, h7]
-  simp [wedge]
+  simp
 
 theorem continuousOn_ballInner (hu : ∀ J, ContinuousOn (u J) {ζ | nsq ζ ≤ 1})
     (T : Finset (Fin n) → ℂ) :

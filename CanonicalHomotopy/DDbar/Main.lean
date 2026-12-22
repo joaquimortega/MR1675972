@@ -289,20 +289,20 @@ theorem opD_eq_sub_opRd (hα : 0 < α) (hf : PQBall f) : EqBall (opD α f) (f - 
   rw [h1, h2, h3, h4, h5, h6]
   ring
 
-/-- **Theorem 6.3 (a)**: `D_α` is a projection onto the `d`-closed forms. -/
-theorem theorem63_a (hα : 0 < α) (hf : PQSmooth f) (hd : IsBidegree q q f) :
+/-- **Theorem 6.3 (a)**: `D_α` is a projection onto the `d`-closed forms, in every bidegree. -/
+theorem theorem63_a (hα : 0 < α) (hf : PQSmooth f) :
     PQSmooth (opD α f) ∧ EqBall (pqD (opD α f)) 0 ∧ EqBall (pqDbar (opD α f)) 0 ∧
       (EqBall (pqD f) 0 → EqBall (pqDbar f) 0 → EqBall (opD α f) f) :=
   theorem63_a_general hα hf.pqBall
 
-/-- **Theorem 6.3 (b)**: `Π_α` is a projection onto the `∂∂̄`-closed forms. -/
-theorem theorem63_b (hα : 0 < α) (hf : PQSmooth f) (hd : IsBidegree q q f) :
+/-- **Theorem 6.3 (b)**: `Π_α` is a projection onto the `∂∂̄`-closed forms, in every bidegree. -/
+theorem theorem63_b (hα : 0 < α) (hf : PQSmooth f) :
     PQSmooth (opPi α f) ∧ EqBall (pqD (pqDbar (opPi α f))) 0 ∧
       (EqBall (pqD (pqDbar f)) 0 → EqBall (opPi α f) f) :=
   theorem63_b_general hα hf.pqBall
 
-/-- **Theorem 6.3 (c), (6.4)**: `M_α(i∂∂̄u) = u - Π_α u`. -/
-theorem theorem63_c1 (hα : 0 < α) (hf : PQSmooth f) (hd : IsBidegree q q f) :
+/-- **Theorem 6.3 (c), (6.4)**: `M_α(i∂∂̄u) = u - Π_α u`, in every bidegree. -/
+theorem theorem63_c1 (hα : 0 < α) (hf : PQSmooth f) :
     EqBall (opMdd α (Complex.I • pqD (pqDbar f))) (f - opPi α f) :=
   opMdd_ddbar hα hf.pqBall
 

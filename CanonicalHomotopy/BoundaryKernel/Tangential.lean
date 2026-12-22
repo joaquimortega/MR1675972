@@ -61,7 +61,7 @@ theorem contract_basisForm (a : Fin n → ℂ) (J : Finset (Fin n)) :
   · obtain ⟨j, hj, rfl⟩ := h
     rw [sum_eq_single_of_mem j (by simp) fun k _ hkj ↦ ?_,
       sum_eq_single_of_mem j hj fun k _ hkj ↦ ?_]
-    · simp [basisForm, insert_erase hj, sgn_erase_self]
+    · simp [basisForm, insert_erase hj]
     · have : J.erase j ≠ J.erase k := fun h ↦ by
         have h1 : j ∈ J.erase k := mem_erase.2 ⟨hkj.symm, hj⟩
         rw [← h] at h1
