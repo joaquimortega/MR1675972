@@ -12,4 +12,3 @@ public import CanonicalHomotopy.BoundaryKernel
 public import CanonicalHomotopy.InteriorKernel
 public import CanonicalHomotopy.DDbar
 public import CanonicalHomotopy.Remarks
-public import CanonicalHomotopy.Estimates
