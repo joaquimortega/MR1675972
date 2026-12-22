@@ -39,7 +39,7 @@ q P(1) z̄·dζ∧(dz̄·dζ)^{q−1}∧∂̄|z|²∧ζ̄·dζ, is not zero, it 
 **N-10** p. 250, erratum [S]. *Definition of (f,g)_b.* Printed: (f,g)_b = (n−1)!/(2ⁿπⁿ) ∫⟨f,g⟩dσ = (n−1)!/(2ⁿπⁿ) ∫⟨∂̄ρ∧f,∂̄ρ∧g⟩_β dσ/B, "when α tends to 0".
 Correct limit: (n−1)!/(2ⁿπⁿ) ∫_{∂D}⟨f,g⟩ **B** dσ = (n−1)!/(2ⁿπⁿ) ∫_{∂D}⟨∂̄ρ∧f,∂̄ρ∧g⟩_β dσ. Reason: t^α⟨f,g⟩dV = t^{α−1}⟨f,g⟩Bβⁿ/n! by (2.1), βⁿ/n! = dt dσ at ∂D
 (coarea formula, dσ = dS/|dρ|_β), and Γ(n+α)/Γ(α)·∫₀ t^{α−1}dt → (n−1)!. Test: n = 1, ρ = c(|z|²−1), f = g = 1: ‖1‖²_α = c^{α+1} → c, here B = c and
-∫dσ = 2π, so both printed expressions give 1. No effect in the ball (B = 1). For non-constant B the printed definition makes Prop. 4.1 (i), (iii), (iv), (v) and Thm 4.3 fail or lose their
+∫dσ = 2π, so both printed expressions give 1. No effect in the ball (B = 1). If B is not 1 on ∂D (even constant) the printed definition makes Prop. 4.1 (i), and for non-constant B also (iii), (iv), (v) and Thm 4.3 fail or lose their
 meaning at α = 1, and the statement "Letting α = 0 the proposition gives ∂̄*_b" (p. 251) wrong. Checked: H.
 
 **N-11** p. 249, clarification. The first formula of (2.1) also needs the off-diagonal products: ē_I are orthogonal for ⟨,⟩, ⟨,⟩_β, and the ∂̄ρ∧ē_I are orthogonal for ⟨,⟩_β.
@@ -86,7 +86,8 @@ Checked: H.
 **N-26** p. 253, erratum [S]. *Lemma 3.5 is false as stated* (general 𝒫), for every α ≥ 1. Let D be the unit disc, α/2 < c < (α+1)/2, 𝒫 = ∂̄*_c, that is 𝒫(f dz̄) = −(1−|z|²)∂_zf + c z̄f,
 and f = (1−|z|²)^{−c}dz̄. Then ‖f‖²_α = const∫r^{α−2c}dm < ∞ and 𝒫f = 0. If f_j ∈ 𝓔 and f_j → f, 𝒫f_j → 0 in L²_α, then by Prop. 3.3 with the exponent c and g = z̄:
 ∫r^{c−1}(𝒫f_j)z dm = ∫r^c f_j dm. The left side is ≤ ‖𝒫f_j‖_{L²(r^{α−1})}(∫r^{2c−1−α})^{1/2} → 0 (2c > α); the right side tends to ∫r^c r^{−c}dm = π (2c−α > −1). Contradiction.
-The reason: L²_α is anisotropic, t^{α−1}(t|f|²+|∂̄ρ∧f|²)dm, and the commutator of 𝒫 with a mollifier, bounded by |f|, may land in a component with the larger weight. Checked: H.
+The reason: L²_α is anisotropic, t^{α−1}(t|f|²+|∂̄ρ∧f|²)dm, and the commutator of 𝒫 with a mollifier, bounded by |f|, may land in a component with the larger weight.
+*Correction to use:* state the lemma for ∂̄ only: if α ≥ 1 and f, ∂̄f ∈ L²_α, there are smooth f_j with compact support in D such that f_j → f and ∂̄f_j → ∂̄f in L²_α. Prop. 3.4 follows at once. Checked: H (twice).
 
 **N-27** p. 253, gap. Prop. 3.4 is therefore not "an immediate consequence" of Prop. 3.3 and Lemma 3.5, and the proof of the lemma is omitted in the paper. Prop. 3.4 is true: use only 𝒫 = ∂̄, which has constant
 coefficients. (a) Forms in 𝓔 are dense in the graph norm of ∂̄ for α ≥ 1 (partition of unity, inward shift by ε, mollification; |∂̄ρ(z)−∂̄ρ(z−εν)|²|g|² ≤ Cε²|g|² ≤ C′ε·t(z−εν)|g|²,
@@ -172,6 +173,9 @@ the pole at q = n−1 is what produces S_b in the limit of (5.5). Checked: H.
 **N-55** pp. 248, 259, 261, clarification [S]. *Signs.* (1.5), (5.2), (5.3) are right if the dz̄_j are treated as commuting with the dζ_k (coefficient of dz̄_J in (dz̄·dζ)^q equal to q!dζ_J). In the
 exterior algebra where all 1-forms anticommute (used in the display of k̃ on p. 263), extracting dz̄_J gives the global factor (−1)^{q(q+1)/2}, the same for the three terms of (5.3), so the printed kernels have the
 wrong sign for q ≡ 1, 2 mod 4. Checked: C(c_signs), q ≤ 3, n = 4; the coordinator's kernel_check finds the ratio −1 for n = 2, q = 1 with anticommuting forms, and bdry/int/n3 checks agree with the commuting convention.
+*Correction to use:* do not declare that dz̄_j and dζ_k commute. The 2nd and 3rd displays for k^q_α on p. 263 and the symmetry of h^q on p. 265 need anticommuting forms and would become wrong by (−1)^q.
+Keep the displays and state the sign in Remark 3: if k^q = Σ dz̄_J∧k_J, the operator is (−1)^{q(q+1)/2} Σ dz̄_J (f, k̄_J)_α, and for h^q it is (−1)^{q(q−1)/2} Σ dz̄_J (f, h̄_J)_α. Change this together with N-53 (one text, in
+`reviews/rv3_errata.md`); (1.5) needs a pointer to Remark 3. Checked: H (twice), C, q ≤ 5.
 
 **N-56** p. 260, clarification. In c_{n,α,q} the factor Γ(n+α−q−1) cancels: c_{n,α,q} = Γ(α)Γ(n−q)/Γ(n+α). Not to be confused with the unspecified c_{n,q,α} of p. 264. Checked: H.
 
@@ -185,8 +189,9 @@ plug it into (5.3)" means the formula F = (Γ(α+1)Γ(m+1)/Γ(α+1+m))P and the 
 
 **N-60** p. 260, typo. "When α → 0 this tends to ∂̄_bK_b+K_b∂̄": K_b∂̄_b. "that K^b maps": K^b_α. "solution operator for ∂̄_b found by Skoda and Henkin": it solves ∂̄u = f in 𝔹 and gives u|_b.
 
-**N-61** p. 260, erratum. "K^b_α has an analytic extension to Re α > −n": false on (0,n)-forms if n ≥ 2. For n = 2, f = z₁dz̄₁∧dz̄₂: K_αf = ½z₁(z̄₁dz̄₂−z̄₂dz̄₁) − dz̄₂/(2(1+α)), with tangential part
-∂̄ρ∧K_αf = z₁α/(2(1+α)) dz̄₁∧dz̄₂ on ∂𝔹: a pole at α = −1. (For z₁^k dz̄₁∧…∧dz̄_n the eigenvalue of □_α is n(k+α).) Only an alternative route in the paper; nothing depends on it. Checked: H, C(e_ddbar).
+**N-61** p. 260, erratum. "K^b_α has an analytic extension to Re α > −n": false if n ≥ 2, already on (0,1)-forms for n = 2: f = z₁z̄₂dz̄₁ gives K_αf = ½|z₁|²z̄₂ − z̄₂/(2(1+α)). Another example with n = 2, f = z₁dz̄₁∧dz̄₂: K_αf = ½z₁(z̄₁dz̄₂−z̄₂dz̄₁) − dz̄₂/(2(1+α)), with tangential part
+∂̄ρ∧K_αf = z₁α/(2(1+α)) dz̄₁∧dz̄₂ on ∂𝔹: a pole at α = −1. (For z₁^k dz̄₁∧…∧dz̄_n the eigenvalue of □_α is n(k+α).) Only an alternative route in the paper; nothing depends on it.
+*Correction to use:* delete the sentence. Computed examples suggest Re α > −1, which is not proved. Checked: H (twice), C(e_ddbar).
 
 **N-62** p. 260, erratum [S]. Theorem 5.2, "for any α ≥ 0" → α > 0 (as N-54).
 
@@ -277,7 +282,7 @@ M_α = (i/2)(K̄_αK_{α+1}−K_αK̄_{α+1}). Checked: H, C(e_ddbar).
 **N-107** p. 269, gap [S]. "(a) and (b) are immediate consequences of (6.4), (6.5)": (6.5) concerns D_{α+1}, so it gives dD_α = 0 only for α > 1 and q ≥ 1. For all α > 0: ∂̄(∂K̄_α∂̄K_α) = −∂∂̄K̄_α∂̄K_α = ∂K̄_{α+1}∂̄∂̄K_α = 0 by
 Prop. 6.2 and conjugates, and θ−D_αθ = R_αdθ by (1.3). For q = 0, D_α is the projection on the constants. (b) follows from (6.4) and (6.5). Checked: H, C(e_ddbar) with α = 1/3.
 
-**N-108** p. 269, erratum [S]. (6.6): with |·| and dV the norm and volume of Ω, the right side should be ∫(1−|z|²)^{**ℓ+1/2**}|f|dV. The printed exponent ℓ−1/2 gives a weaker estimate, which does not imply (6.8): two steps must gain ℓ → ℓ+1/2 → ℓ+1. Scaling test
+**N-108** p. 269, erratum [S]. (6.6): with |·| and dV the norm and volume of Ω, the right side should be ∫(1−|z|²)^{**ℓ+1/2**}|f|dV. The printed estimate, with ℓ−1/2, is not false but weaker, and it does not imply (6.8): two steps must gain ℓ → ℓ+1/2 → ℓ+1. Scaling test
 (n = 1, u = (1−z̄w)^{−N}, |w| → 1, δ = 1−|w|, N large): left ~ δ^{ℓ+1−N}, right with exponent e ~ δ^{e+1/2−N}, equal for e = ℓ+1/2. (ℓ−1/2 is right if on the right side dV is replaced by dm.) Checked: H (scaling and use; the estimate itself is not
 proved in the paper, N-111).
 
@@ -323,7 +328,7 @@ Checked: H (outline; details in module M06).
 * **R-09** P^{α−1,−n}_{n−q−1}(1) and the equality of the values at −1. H, C(b_series), n ≤ 4.
 * **R-10** m_{γ,j,k} = F(j,k,γ+2,|a|²), Euler's transformation with exponent −n, and the relation F–Jacobi. H, C(b_series).
 * **R-11** Prop. 5.4 and (5.9): constants, sign, ξ versus ξ̄. H.
-* **R-12** h^q_α(z,ζ) = (−1)^q\overline{h^q_α(ζ,z)}, consistent with anticommuting forms. H.
+* **R-12** h^q_α(z,ζ) = (−1)^q\overline{h^q_α(ζ,z)}, right only with anticommuting forms (see N-55). H.
 * **R-13** Prop. 6.2: both signs; the formulas for M_α, D_α (q ≥ 1), R_{α+1}d. H, C(e_ddbar).
 * **R-14** (6.3): P_αP̄_α = P̄_αP_α is the projection on the constants. H.
 * **R-15** M_α (q = 1) gives the L²_α-minimal solution of i∂∂̄u = θ: by (6.4), as Π_α on functions is orthogonal. H.
@@ -340,7 +345,7 @@ New entries. "Checked: Lean" refers to a declaration of the library.
 **N-117** p. 263, gap. Proposition 5.4 is stated for g ∈ L²_{α−1}(D̃) but applied to k^b_{α−1}(·,Z), |Z| = 1, which is not in L²_{α−1}. The formula for M holds as soon as the
 density of (f̃,g)_{α−1} is integrable, which is the case for bounded f. Harmless. Checked: Lean (`ip_lift_eq_ip_opM_of_integrable`).
 
-**N-118** p. 263, gap. Proposition 5.4 is stated without proof. The printed formula is correct, and the integral converges for almost every ζ. Checked: Lean (`prop54`).
+**N-118** p. 263. *Withdrawn.* This entry said that Proposition 5.4 is stated without proof. The proof is printed on pp. 265–266, after Remark 6, and it is correct. Checked: scan; Lean (`prop54`).
 
 **N-119** p. 259, clarification. The integral (5.2) converges absolutely at |z| = 1 only because ζ∧z = (ζ−z)∧z: the coefficients are O(|1−ζ̄·z|^{−(n+α)}), and the pairing gains |1−ζ̄·z|^{1/2}.
 
@@ -353,9 +358,23 @@ and it is a lemma. Checked: Lean (`isWeakDbar_iff_ip`).
 the library. Checked: Lean (`solvable_ball`, `IsCanonical.norm_le`).
 
 **N-123** p. 260, simplification. All of Theorem 5.2 follows from one statement: every f ∈ 𝓔_* is □_αv + h with v ∈ 𝓔_* and h a holomorphic function in 𝓔. Then K_αf = ∂̄*_αv, K*_αf = ∂̄v,
-P_αf = ∂̄∂̄*_αv + h. Of the rotation fields only z_j∂_j − z̄_j∂̄_j are needed. This closes N-63 for all α > 0. Checked: Lean (`exists_smooth_decomp`, `theorem52_*`).
+and ∂̄∂̄*_αv + h is the projection of f onto 𝒦_α
+(so P_αf = h for a function f). Of the rotation fields only z_j∂_j − z̄_j∂̄_j are needed. This closes N-63 for all α > 0. Checked: Lean (`exists_smooth_decomp`, `theorem52_*`).
 
 **N-124** p. 262, simplification. The continuation of (5.3) to 0 < α ≤ 1 can be done on the affine family W_β = ∂̄*_βv, F_β = □_βv, where F_α = f; (5.8) and self-adjointness need not be continued.
 This avoids N-76. Checked: Lean (`exists_affine_family`, `theorem51_interior`).
 
 **N-125** p. 268, clarification. Theorem 6.3 (a), (b) and (6.4) hold in every bidegree (p,q) if ∂̄K_α and ∂K̄_α are read as the projections. Checked: Lean (`theorem63_a_general`, `theorem63_b_general`, `opMdd_ddbar`).
+In (a), "closed" then means ∂f = 0 and ∂̄f = 0. For a sum of different bidegrees this is stronger than df = 0: for n = 1 and f = d|z|², df = 0 but D_αf ≠ f.
+
+**N-126** p. 264, erratum. "F(m,b,c,z) is polynomial in z of degree −m" → "of degree at most −m" (as N-57). Checked: H.
+
+**N-127** p. 260, typo. "operator in B̃" → 𝔹̃.
+
+**N-128** pp. 245–246, typos in the French abstract. "formes tangentielle" → "formes tangentielles"; "dans les cas des fonctions" → "dans le cas des fonctions"; "pour les ∂̄ canoniques" → "pour le ∂̄, canoniques".
+
+**N-129** p. 271, typo. [10] "matématicas" → "matemáticas". The pages of [19] look doubtful, but this was not checked against a source, so they are not changed.
+
+**N-130** typos. Résumé, p. 245–246: "les valeurs … sont donnés" → "sont données". P. 257: "a and b only depends" → "depend". P. 269: "straight forward" → "straightforward".
+
+**Independent check.** Three referees who did not write the list examined it and the Lean statements (`reviews/rv1_…`, `rv2_…`, `rv3_…`). Not checked independently: N-03, 09, 16, 24, 25, 30, 33, 42, 43, 46, 59, 67, 70, 73, 74, 76, 84, 90–92, 113, 114, 119.

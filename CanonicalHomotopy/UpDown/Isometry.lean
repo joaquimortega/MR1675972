@@ -147,7 +147,7 @@ theorem ip_lift_lift (hρ : IsDefining ρ) (hα : 1 < α) (f g : Form n) :
   rw [probReal_univ, one_smul] at h
   exact h
 
-/-- **Proposition 4.1 (i)**. -/
+/-- **Proposition 4.1 (i)**, for `α > 1`. The case `α = 1` of the paper concerns `∂̄_b`. -/
 theorem prop41_i (hρ : IsDefining ρ) (hα : 1 < α) (f g : Form n) :
     ip (rhoUp ρ) (α - 1) (lift f) (lift g) = ip ρ α f g :=
   ip_lift_lift hρ hα f g

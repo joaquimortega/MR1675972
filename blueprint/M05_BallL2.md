@@ -1,19 +1,52 @@
-# M05 BallL2: density of polynomials, solvability of ∂̄, the canonical operator of the ball
+# M05. Density of polynomials, solvability of `∂̄`, the canonical operator of the ball
 
-**Depends on**: M02 (`MemL2`, `ip`, the Hilbert space `L2`, `integrableOn_rpow`, `prop36`, weak ∂̄), M03 (`graphL2`, `kerL2`,
-`isCoclosedL2_iff`, `isProj_iff`, `exists_isProj`, `ae_eq_zero_of_isClosedL2_of_isCoclosedL2`, `IsCanonical.ae_eq`), M04.
-**Provides**: `exists_poly_approx`, `isProj_polyProj`, `isCanonical_polyK`, `ip_canonical_left`, `exists_isProj_ball`,
-`exists_isCanonical_ball`, `IsProj.norm_le_ball`, `IsCanonical.norm_le`, `IsCanonical.norm_sub_polyK_le`, `IsProj.norm_sub_polyProj_le`,
-and the pinned `solvable_ball`.
-**Files**: `BallL2/Density.lean`, `BallL2.lean`.
-**Status**: every proof is complete in Lean, modulo the copies of M01–M03 in `Stub/C.lean`. `solvable_ball` and
-`exists_poly_approx` therefore still show `sorryAx`. The proofs below are the ones formalized.
+Paper: §2 (Theorem 2.2, weak form) and §4 (the operators of the ball).
 
-## 0. Overview, and differences from the paper
+## Contents
+
+0. Overview
+1. Density of polynomials (`BallL2/Density.lean`)
+2. Polynomial data (`BallL2.lean`)
+3. `L²` data (`BallL2.lean`)
+4. NOTEBOOK candidates
+5. Lean statements
+
+## Lean files
+
+All files are in `CanonicalHomotopy/`. All statements are proved, without `sorry`.
+
+| File | Contents |
+|---|---|
+| `BallL2/Density.lean` | polynomial forms are dense in `L²_α` of the ball |
+| `BallL2.lean` | projections and canonical operator of the ball; `solvable_ball` |
+
+## Dependencies
+
+| File | Imports |
+|---|---|
+| `BallL2/Density.lean` | `PolyForms.lean` (M04) |
+| `BallL2.lean` | `BallL2/Density.lean` |
+
+`PolyForms.lean` imports M03, and through it M02. Used from M02: `MemL2`, `ip`, the Hilbert space
+`L2`, `integrableOn_rpow`, `prop36`, the weak `∂̄`. Used from M03: `graphL2`, `kerL2`,
+`isClosed_graphL2`, `mem_graphL2_iff`, `isCoclosedL2_iff`, `isProj_iff`, `exists_isProj`,
+`IsCanonical.ae_eq`. Used from M04: `IsPoly`, `polyK`, `polyProj`, `polyKstar`, `norm_polyK_le`,
+`dbar_polyK`, `dbar_polyProj`.
+
+## Main theorems
+
+| Lean | File | Paper |
+|---|---|---|
+| `solvable_ball` | `BallL2.lean` | Theorem 2.2, solvability in `L²_α` |
+| `exists_isCanonical_ball` | `BallL2.lean` | existence of `K_α` in the ball |
+| `IsCanonical.norm_le` | `BallL2.lean` | `‖K_α‖² ≤ 1/α` |
+| `exists_poly_approx` | `BallL2/Density.lean` | density of polynomial forms |
+
+## 0. Overview
 
 Polynomial forms are dense in L²_α for every α > 0. On them K_α is bounded with ‖K_α‖² ≤ 1/α (M04). So for f ∈ L²_α without component of
 degree 0, take polynomials p_k → f: K_αp_k is Cauchy, and its limit u is the canonical K_αf, because "coclosed" and "∂̄u = projection of f"
-are closed conditions in L²_α. For closed f this is `solvable_ball`. The paper quotes Thm 2.2 from integral formulas; the pinned statement
+are closed conditions in L²_α. For closed f this is `solvable_ball`. The paper proves Thm 2.2 by integral formulas. The statement
 `solvable_ball` is the weaker solvability that is needed to define K_α, as the paper remarks after Thm 2.2.
 
 Notation: D the ball, r = 1−|z|² = −ρ, μ = r^{α−1}dm on D (`ballMeasure`), c_α = Γ(n+α)/((2π)ⁿΓ(α)) (`ballConst`).
@@ -59,6 +92,12 @@ If f_J ∈ L²(μ) with ‖f_J‖_{L²(μ)} ≤ δ for all J, then Re(f,f)_α �
 `integral_finsetSum`) and sum over the 2ⁿ sets J.
 
 ### `exists_poly_approx`
+
+```lean
+theorem exists_poly_approx (hα : 0 < α) (hf : MemL2 (rhoBall n) α f) {ε : ℝ} (hε : 0 < ε) :
+    ∃ p, IsPoly p ∧ (∀ J, f J = 0 → p J = 0) ∧ (ip (rhoBall n) α (f - p) (f - p)).re < ε
+```
+
 f ∈ L²_α, ε > 0 ⇒ ∃p polynomial with p_J = 0 whenever f_J = 0, and ‖f−p‖²_α < ε.
 Choose k with ‖f − cutoff k f‖² < ε/4. Let C = c_α2ⁿ(n+1)2ⁿ and δ = √(ε/(8C)). For each J take P_J = 0 if f_J = 0 (then cutoff k f J = 0),
 otherwise P_J with ‖(cutoff k f)_J − P_J‖_{L²(μ)} ≤ δ. Then ‖cutoff k f − p‖² ≤ Cδ² = ε/8. In `L2` (`toL2_sub`, `norm_toL2_sq`):
@@ -79,6 +118,13 @@ otherwise P_J with ‖(cutoff k f)_J − P_J‖_{L²(μ)} ≤ δ. Then ‖cutoff
 * `IsProj.norm_le_ball`: `isProj_iff` and `Submodule.norm_starProjection_apply_le`. `exists_isProj_ball` = `exists_isProj`. `polyK_sub`.
 
 ### `exists_isCanonical_bound`
+
+```lean
+theorem exists_isCanonical_bound (hα : 0 < α) (hf : MemL2 (rhoBall n) α f) (h0 : f ∅ = 0) :
+    ∃ u, IsCanonical (rhoBall n) α f u ∧
+      α * (ip (rhoBall n) α u u).re ≤ (ip (rhoBall n) α f f).re
+```
+
 f ∈ L²_α, f_∅ = 0 ⇒ ∃u canonical for f with α‖u‖² ≤ ‖f‖².
 1. `exists_poly_approx` with ε = 1/(k+1): polynomials p_k with (p_k)_∅ = 0 and ‖f−p_k‖² < 1/(k+1). F_k = [p_k], U_k = [K_αp_k] in `L2`.
    F_k → [f] (`squeeze_zero`, √(1/(k+1)) → 0).
@@ -90,14 +136,29 @@ f ∈ L²_α, f_∅ = 0 ⇒ ∃u canonical for f with α‖u‖² ≤ ‖f‖².
 5. Pass to the limit in α‖U_k‖² ≤ ‖F_k‖² (`le_of_tendsto_of_tendsto'`).
 
 ### Consequences
+
+```lean
+theorem exists_isCanonical_ball (hα : 0 < α) (hf : MemL2 (rhoBall n) α f) (h0 : f ∅ = 0) :
+    ∃ u, IsCanonical (rhoBall n) α f u
+```
+
+```lean
+theorem IsCanonical.norm_le (hα : 0 < α) (h : IsCanonical (rhoBall n) α f u) :
+    α * (ip (rhoBall n) α u u).re ≤ (ip (rhoBall n) α f f).re
+```
+
 * `exists_isCanonical_ball`.
 * `IsCanonical.norm_le`: α‖u‖² ≤ ‖f‖² for every canonical u: it equals the u of the previous statement a.e. (`IsCanonical.ae_eq`), and
-  `ip_congr_ae`. The constant is explicit; the README asked for ∃C.
+  `ip_congr_ae`. The constant is explicit.
 * `IsProj.sub_ball`, `IsCanonical.sub_ball`: linearity, through `isProj_iff`, `isCoclosedL2_iff`, `mem_graphL2_iff` and `Submodule.sub_mem`.
-  In Lean use `(graphL2 hρ α).sub_mem` with the submodule given explicitly: `Submodule.sub_mem _` times out with the real definition of `graphL2`.
-* `IsCanonical.norm_sub_polyK_le`: α‖u − K_αp‖² ≤ ‖f−p‖². `IsProj.norm_sub_polyProj_le`: ‖v − Πp‖² ≤ ‖f−p‖².
+  * `IsCanonical.norm_sub_polyK_le`: α‖u − K_αp‖² ≤ ‖f−p‖². `IsProj.norm_sub_polyProj_le`: ‖v − Πp‖² ≤ ‖f−p‖².
 
-### `solvable_ball` (pinned)
+### `solvable_ball`
+
+```lean
+theorem solvable_ball (hα : 0 < α) : Solvable (rhoBall n) α
+```
+
 Let f ∈ L²_α be closed, of degree q+1. Then f_∅ = 0. Take u from `exists_isCanonical_bound` and its projection p, ∂̄u = p. Since f is closed, f is
 a projection of f (f − f = 0 is coclosed), so p = f a.e. (`isProj_iff`, `toL2_eq_iff`) and ∂̄u = f (`IsWeakDbar.congr_ae`). The component
 u_q of degree q satisfies ∂̄u_q = f_{q+1} = f (`IsWeakDbar.degPart`, `degPart_eq_self`), has degree q and is in L²_α (`MemL2.degPart`).
@@ -107,22 +168,16 @@ u_q of degree q satisfies ∂̄u_q = f_{q+1} = f (`IsWeakDbar.degPart`, `degPart
 * p. 250, Thm 2.2, simplification: solvability in L²_α of the ball for every α > 0 from the density of polynomials and the spectral gap, with
   ‖K_αf‖²_α ≤ ‖f‖²_α/α. The estimate (2.3) itself (‖f‖_{α+1} on the right-hand side) is not proved here.
 
-## 5. Requests and integration notes
+## 5. Lean statements
 
-* See M04, section 11. Used from M02/M03 with the signatures of `Stub/C.lean`, which are those of `bp/bp-A`, `bp/bp-B`.
-* The `polyN` bounds, `polyK_sub` and `analyticOnNhd_polyK` are available to M06 and M08.
-* For M07/M08: "∃p, IsPoly p ∧ dbar p = 0 ∧ IsProj (rhoBall n) α f p" is `⟨polyProj α f, hf.polyProj hα, dbar_polyProj hα hf, isProj_polyProj hα hf⟩`.
-
-## 6. Lean statements
-
-Generated from the source files.
+The other declarations. The implicit variables are those declared at the top of each file.
 
 ### `BallL2/Density.lean`
+
 ```lean
-namespace CH
-variable {n : ℕ} {α : ℝ} {f g : Form n}
 theorem exists_pev_eq_conj (p : MvPolynomial (Fin n ⊕ Fin n) ℂ) :
     ∃ q, ∀ z : Fin n → ℂ, pev q z = conj (pev p z)
+
 def polySubalgebra (s : Set (Fin n → ℂ)) : StarSubalgebra ℂ C(s, ℂ) where
   carrier := {g | ∃ p, ∀ x : s, g x = pev p x.val}
   mul_mem' := by
@@ -136,120 +191,150 @@ def polySubalgebra (s : Set (Fin n → ℂ)) : StarSubalgebra ℂ C(s, ℂ) wher
     rintro a ⟨p, hp⟩
     obtain ⟨q, hq⟩ := exists_pev_eq_conj p
     exact ⟨q, fun x ↦ by simp [hp, hq]⟩
+
 theorem mem_polySubalgebra {s : Set (Fin n → ℂ)} {g : C(s, ℂ)} :
     g ∈ polySubalgebra s ↔ ∃ p, ∀ x : s, g x = pev p x.val
+
 theorem exists_pev_approx {s : Set (Fin n → ℂ)} (hs : IsCompact s) {g : (Fin n → ℂ) → ℂ}
     (hg : Continuous g) {ε : ℝ} (hε : 0 < ε) : ∃ p, ∀ z ∈ s, ‖g z - pev p z‖ ≤ ε
+
 def ballMeasure (n : ℕ) (α : ℝ) : Measure (Fin n → ℂ) :=
   (volume.restrict (dom (rhoBall n))).withDensity
     fun z ↦ ENNReal.ofReal ((-rhoBall n z) ^ (α - 1))
+
 theorem measurable_rpow_rhoBall (β : ℝ) :
     Measurable fun z : Fin n → ℂ ↦ (-rhoBall n z) ^ β
+
 theorem isFiniteMeasure_ballMeasure (hα : 0 < α) : IsFiniteMeasure (ballMeasure n α)
+
 theorem ae_mem_ballMeasure : ∀ᵐ z ∂ballMeasure n α, z ∈ dom (rhoBall n)
+
 theorem exists_pev_eLpNorm_le (hα : 0 < α) {g : (Fin n → ℂ) → ℂ}
     (hg : MemLp g 2 (ballMeasure n α)) {ε : ℝ≥0∞} (hε : ε ≠ 0) :
     ∃ p, eLpNorm (g - pev p) 2 (ballMeasure n α) ≤ ε
+
 theorem memLp_pev (hα : 0 < α) (p : MvPolynomial (Fin n ⊕ Fin n) ℂ) :
     MemLp (pev p) 2 (ballMeasure n α)
+
 def ballDensity (α : ℝ) (f : Form n) (z : Fin n → ℂ) : ℝ :=
   2 ^ n * (-rhoBall n z) ^ (α - 1) *
     (-rhoBall n z * ∑ J, ‖f J z‖ ^ 2 + ∑ J, ‖wedge z (f · z) J‖ ^ 2)
+
 theorem density_self_rhoBall (f : Form n) {z : Fin n → ℂ} (hz : z ∈ dom (rhoBall n)) :
     density (rhoBall n) α f f z = ballDensity α f z
+
 theorem ballDensity_nonneg (f : Form n) {z : Fin n → ℂ} (hz : z ∈ dom (rhoBall n)) :
     0 ≤ ballDensity α f z
+
 theorem ballDensity_le (f : Form n) {z : Fin n → ℂ} (hz : z ∈ dom (rhoBall n)) :
     ballDensity α f z ≤ 2 ^ n * (n + 1) * ∑ J, (-rhoBall n z) ^ (α - 1) * ‖f J z‖ ^ 2
+
 theorem le_ballDensity (f : Form n) {z : Fin n → ℂ} (hz : z ∈ dom (rhoBall n))
     (J : Finset (Fin n)) :
     (-rhoBall n z) ^ (α - 1) * ‖f J z‖ ^ 2 * -rhoBall n z ≤ ballDensity α f z
+
 theorem memL2_rhoBall_iff : MemL2 (rhoBall n) α f ↔
     (∀ J, AEStronglyMeasurable (f J) (volume.restrict (dom (rhoBall n)))) ∧
       IntegrableOn (ballDensity α f) (dom (rhoBall n))
+
 def ballConst (n : ℕ) (α : ℝ) : ℝ :=
   Real.Gamma (n + α) / (2 ^ n * Real.pi ^ n * Real.Gamma α)
+
 theorem ballConst_pos (n : ℕ) (hα : 0 < α) : 0 < ballConst n α
+
 theorem ip_self_rhoBall (f : Form n) : (ip (rhoBall n) α f f).re =
     ballConst n α * ∫ z in dom (rhoBall n), ballDensity α f z
+
 def cutoff (k : ℕ) (f : Form n) : Form n := fun J ↦
   {z | 1 / ((k : ℝ) + 1) < -rhoBall n z}.indicator (f J)
+
 theorem cutoff_of_lt {k : ℕ} {z : Fin n → ℂ} (h : 1 / ((k : ℝ) + 1) < -rhoBall n z)
     (f : Form n) (J : Finset (Fin n)) : cutoff k f J z = f J z
+
 theorem cutoff_of_not_lt {k : ℕ} {z : Fin n → ℂ} (h : ¬1 / ((k : ℝ) + 1) < -rhoBall n z)
     (f : Form n) (J : Finset (Fin n)) : cutoff k f J z = 0
+
 theorem measurableSet_cutoff (k : ℕ) :
     MeasurableSet {z : Fin n → ℂ | 1 / ((k : ℝ) + 1) < -rhoBall n z}
+
 theorem ballDensity_sub_cutoff (k : ℕ) (f : Form n) (z : Fin n → ℂ) :
     ballDensity α (f - cutoff k f) z =
       {z | 1 / ((k : ℝ) + 1) < -rhoBall n z}ᶜ.indicator (ballDensity α f) z
+
 theorem ballDensity_cutoff (k : ℕ) (f : Form n) (z : Fin n → ℂ) :
     ballDensity α (cutoff k f) z =
       {z | 1 / ((k : ℝ) + 1) < -rhoBall n z}.indicator (ballDensity α f) z
+
 theorem memL2_cutoff (hf : MemL2 (rhoBall n) α f) (k : ℕ) :
     MemL2 (rhoBall n) α (cutoff k f)
+
 theorem tendsto_cutoff (hf : MemL2 (rhoBall n) α f) :
     Tendsto (fun k ↦ (ip (rhoBall n) α (f - cutoff k f) (f - cutoff k f)).re) atTop (𝓝 0)
+
 theorem memLp_cutoff (hf : MemL2 (rhoBall n) α f) (k : ℕ) (J : Finset (Fin n)) :
     MemLp (cutoff k f J) 2 (ballMeasure n α)
+
 theorem setIntegral_rpow_mul_sq (u : (Fin n → ℂ) → ℂ) :
     ∫ z in dom (rhoBall n), (-rhoBall n z) ^ (α - 1) * ‖u z‖ ^ 2 =
       ∫ z, ‖u z‖ ^ 2 ∂ballMeasure n α
+
 theorem integrableOn_rpow_mul_sq {u : (Fin n → ℂ) → ℂ} (hu : MemLp u 2 (ballMeasure n α)) :
     IntegrableOn (fun z ↦ (-rhoBall n z) ^ (α - 1) * ‖u z‖ ^ 2) (dom (rhoBall n))
+
 theorem ip_self_le_of_eLpNorm (hα : 0 < α) (hf : ∀ J, MemLp (f J) 2 (ballMeasure n α)) {δ : ℝ}
     (hδ : 0 ≤ δ) (h : ∀ J, eLpNorm (f J) 2 (ballMeasure n α) ≤ ENNReal.ofReal δ) :
     (ip (rhoBall n) α f f).re ≤
       ballConst n α * (2 ^ n * (n + 1) * (2 ^ n * δ ^ 2))
-theorem exists_poly_approx (hα : 0 < α) (hf : MemL2 (rhoBall n) α f) {ε : ℝ} (hε : 0 < ε) :
-    ∃ p, IsPoly p ∧ (∀ J, f J = 0 → p J = 0) ∧ (ip (rhoBall n) α (f - p) (f - p)).re < ε
-end CH
 ```
 
 ### `BallL2.lean`
+
 ```lean
-namespace CH
-variable {n q : ℕ} {α : ℝ} {f g h p u v : Form n}
 theorem norm_toL2_sq_re {ρ : (Fin n → ℂ) → ℝ} (hρ : IsDefining ρ) (hα : 0 < α)
     (hf : MemL2 ρ α f) : ‖hf.toL2 hρ‖ ^ 2 = (ip ρ α f f).re
+
 theorem IsPoly.isWeakDbar (hf : IsPoly f) : IsWeakDbar (dom (rhoBall n)) f (CH.dbar f)
+
 theorem IsPoly.isClosedL2 (hα : 0 < α) (hf : IsPoly f) (h0 : CH.dbar f = 0) :
     IsClosedL2 (rhoBall n) α f
+
 theorem IsPoly.isAdjointDbar (hα : 0 < α) (hf : IsPoly f) :
     IsAdjointDbar (rhoBall n) α f (CH.dbarStarBall α f)
+
 theorem isCoclosedL2_dbarStarBall (hα : 0 < α) (hw : IsPoly u) :
     IsCoclosedL2 (rhoBall n) α (dbarStarBall α u)
+
 theorem isProj_polyProj (hα : 0 < α) (hf : IsPoly f) :
     IsProj (rhoBall n) α f (polyProj α f)
+
 theorem isCanonical_polyK (hα : 0 < α) (hf : IsPoly f) (h0 : f ∅ = 0) :
     IsCanonical (rhoBall n) α f (polyK α f)
+
 theorem ip_canonical_left (hα : 0 < α) (hf : IsPoly f) (hu : IsCanonical (rhoBall n) α g u) :
     ip (rhoBall n) α u f = ip (rhoBall n) α g (polyKstar α f)
+
 theorem IsProj.norm_le_ball (hα : 0 < α) (h : IsProj (rhoBall n) α f p) :
     (ip (rhoBall n) α p p).re ≤ (ip (rhoBall n) α f f).re
+
 theorem exists_isProj_ball (hα : 0 < α) (hf : MemL2 (rhoBall n) α f) :
     ∃ p, IsProj (rhoBall n) α f p
+
 theorem polyK_sub (hα : 0 < α) (hf : IsPoly f) (hg : IsPoly g) :
     polyK α (f - g) = polyK α f - polyK α g
-theorem exists_isCanonical_bound (hα : 0 < α) (hf : MemL2 (rhoBall n) α f) (h0 : f ∅ = 0) :
-    ∃ u, IsCanonical (rhoBall n) α f u ∧
-      α * (ip (rhoBall n) α u u).re ≤ (ip (rhoBall n) α f f).re
-theorem exists_isCanonical_ball (hα : 0 < α) (hf : MemL2 (rhoBall n) α f) (h0 : f ∅ = 0) :
-    ∃ u, IsCanonical (rhoBall n) α f u
-theorem IsCanonical.norm_le (hα : 0 < α) (h : IsCanonical (rhoBall n) α f u) :
-    α * (ip (rhoBall n) α u u).re ≤ (ip (rhoBall n) α f f).re
+
 theorem IsProj.sub_ball (hα : 0 < α) (h : IsProj (rhoBall n) α f p)
     (h' : IsProj (rhoBall n) α g v) : IsProj (rhoBall n) α (f - g) (p - v)
+
 theorem IsCanonical.sub_ball (hα : 0 < α) (h : IsCanonical (rhoBall n) α f u)
     (h' : IsCanonical (rhoBall n) α g v) : IsCanonical (rhoBall n) α (f - g) (u - v)
+
 theorem IsCanonical.norm_sub_polyK_le (hα : 0 < α) (h : IsCanonical (rhoBall n) α f u)
     (hp : IsPoly p) (h0 : p ∅ = 0) :
     α * (ip (rhoBall n) α (u - polyK α p) (u - polyK α p)).re ≤
       (ip (rhoBall n) α (f - p) (f - p)).re
+
 theorem IsProj.norm_sub_polyProj_le (hα : 0 < α) (h : IsProj (rhoBall n) α f u)
     (hp : IsPoly p) :
     (ip (rhoBall n) α (u - polyProj α p) (u - polyProj α p)).re ≤
       (ip (rhoBall n) α (f - p) (f - p)).re
-theorem solvable_ball (hα : 0 < α) : Solvable (rhoBall n) α
-end CH
 ```

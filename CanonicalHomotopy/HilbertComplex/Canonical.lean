@@ -155,11 +155,6 @@ theorem homotopy (hρ : IsDefining ρ) (hα : 0 < α) {p v w : Form n}
 
 /-! ## The adjoint of the canonical operator -/
 
-/-- `K*_α f = v`: the Hilbert space adjoint of `K_α`, on forms without component of degree `0`. -/
-def IsCanonicalAdj (ρ : (Fin n → ℂ) → ℝ) (α : ℝ) (f v : Form n) : Prop :=
-  MemL2 ρ α f ∧ MemL2 ρ α v ∧ v ∅ = 0 ∧
-    ∀ g u, IsCanonical ρ α g u → ip ρ α u f = ip ρ α g v
-
 /-- Two representatives of a class; the second one vanishes in degree `0`. -/
 theorem exists_rep_of_mem_orthogonal (hρ : IsDefining ρ) (hα : 0 < α) {F : L2 ρ α}
     (hF : F ∈ (functionsL2 hρ α)ᗮ) :
@@ -223,11 +218,6 @@ theorem prop37 (hρ : IsDefining ρ) (hα : 0 < α) (hs : Solvable ρ α) {p : F
 
 /-! ## The operator `E_α` -/
 
-/-- `E_α f = e`, where `E_α = K_α K*_α + K*_α K_α` and `K_α` is `0` on functions. -/
-def IsGreen (ρ : (Fin n → ℂ) → ℝ) (α : ℝ) (f e : Form n) : Prop :=
-  ∃ s t k₁ k₂, IsCanonicalAdj ρ α f s ∧ IsCanonical ρ α s k₁ ∧
-    IsCanonical ρ α (fun J ↦ if J = ∅ then 0 else f J) t ∧ IsCanonicalAdj ρ α t k₂ ∧ e = k₁ + k₂
-
 theorem sub_degPart_zero (f : Form n) :
     (f - degPart 0 f) = fun J ↦ if J = ∅ then 0 else f J := by
   ext J z
@@ -277,17 +267,16 @@ theorem IsGreen.toL2_eq (hρ : IsDefining ρ) (hα : 0 < α) {K : L2 ρ α →L[
     hs.toL2_eq hρ hα hK hf hs.2.1, hk₂.toL2_eq hρ hα hK htm hk₂.2.1, h1]
 
 /-- **(3.6)**, first identity: `□_α E_α f = f - P_α f`. Here `a = ∂̄*_α e`, `b = ∂̄e`,
-`c = ∂̄a`, `d = ∂̄*_α b`. -/
-theorem IsGreen.box_eq (hρ : IsDefining ρ) (hα : 0 < α) (hs : Solvable ρ α) {e f₀ p : Form n}
-    (h : IsGreen ρ α f e) (h₀ : f₀ = fun J ↦ if J = ∅ then f ∅ else 0) (hp : IsProj ρ α f₀ p) :
+`c = ∂̄a`, `d = ∂̄*_α b`; `p` is `P_α f`, of degree `0`. -/
+theorem IsGreen.box_eq (hρ : IsDefining ρ) (hα : 0 < α) (hs : Solvable ρ α) {e p : Form n}
+    (h : IsGreen ρ α f e) (hp : IsProj ρ α (fun J ↦ if J = ∅ then f ∅ else 0) p) :
     ∃ a b c d, IsAdjointDbar ρ α e a ∧ IsWeakDbar (dom ρ) e b ∧ IsWeakDbar (dom ρ) a c ∧
       IsAdjointDbar ρ α b d ∧ MemL2 ρ α c ∧ f - p = c + d := by
   obtain ⟨K, hK⟩ := exists_isCanon hρ hα hs
   have hf : MemL2 ρ α f := by
     obtain ⟨s, -, -, -, hs, -⟩ := h
     exact hs.1
-  rw [← degPart_zero_eq] at h₀
-  subst h₀
+  rw [← degPart_zero_eq] at hp
   have hpm := hp.2.1.1
   obtain ⟨he, h1⟩ := h.toL2_eq hρ hα hK hf
   obtain ⟨h2, h3⟩ := hK.box_green (hf.toL2 hρ)
@@ -311,16 +300,16 @@ theorem IsGreen.box_eq (hρ : IsDefining ρ) (hα : 0 < α) (hs : Solvable ρ α
     rw [h4]
     exact hK.isAdj_adjoint _
 
-/-- **(3.6)**, second identity: `E_α □_α f = f - P_α f` for `f ∈ Dom □_α`. -/
+/-- **(3.6)**, second identity: `E_α □_α f = f - P_α f` for `f ∈ Dom □_α`. Here `a = ∂̄*_α f`,
+`b = ∂̄f`, `c = ∂̄a`, `d = ∂̄*_α b`, so that `□_α f = c + d`. -/
 theorem IsGreen.of_box (hρ : IsDefining ρ) (hα : 0 < α) (hs : Solvable ρ α)
-    {a b c d e f₀ p : Form n} (ha : IsAdjointDbar ρ α f a) (hb : IsWeakDbar (dom ρ) f b)
+    {a b c d e p : Form n} (ha : IsAdjointDbar ρ α f a) (hb : IsWeakDbar (dom ρ) f b)
     (hc : IsWeakDbar (dom ρ) a c) (hd : IsAdjointDbar ρ α b d) (hc' : MemL2 ρ α c)
-    (he : IsGreen ρ α (c + d) e) (h₀ : f₀ = fun J ↦ if J = ∅ then f ∅ else 0)
-    (hp : IsProj ρ α f₀ p) (J : Finset (Fin n)) :
+    (he : IsGreen ρ α (c + d) e)
+    (hp : IsProj ρ α (fun J ↦ if J = ∅ then f ∅ else 0) p) (J : Finset (Fin n)) :
     e J =ᵐ[volume.restrict (dom ρ)] (f - p) J := by
   obtain ⟨K, hK⟩ := exists_isCanon hρ hα hs
-  rw [← degPart_zero_eq] at h₀
-  subst h₀
+  rw [← degPart_zero_eq] at hp
   have hf := ha.1
   have hpm := hp.2.1.1
   have hcd := hc'.add hρ hd.2.1
@@ -332,14 +321,5 @@ theorem IsGreen.of_box (hρ : IsDefining ρ) (hα : 0 < α) (hs : Solvable ρ α
     (isProj_iff hρ hα (hf.degPart hρ 0) hpm).1 hp,
     starProjection_functionsL2_orthogonal hρ hα hf, toL2_sub hρ hf (hf.degPart hρ 0),
     sub_sub_cancel]
-
-/-- **(3.6)**: `□_α` is surjective on the complement of the holomorphic functions. Here `e` is
-`E_α f`, `a = ∂̄*_α e` and `b = ∂̄e`. -/
-theorem eq36 (hρ : IsDefining ρ) (hα : 0 < α) (hs : Solvable ρ α) {f₀ p : Form n}
-    (hf : MemL2 ρ α f) (h₀ : f₀ = fun J ↦ if J = ∅ then f ∅ else 0) (hp : IsProj ρ α f₀ p) :
-    ∃ e a b c d, IsAdjointDbar ρ α e a ∧ IsWeakDbar (dom ρ) e b ∧ IsWeakDbar (dom ρ) a c ∧
-      IsAdjointDbar ρ α b d ∧ MemL2 ρ α c ∧ f - p = c + d := by
-  obtain ⟨e, he⟩ := exists_isGreen hρ hα hs hf
-  exact ⟨e, he.box_eq hρ hα hs h₀ hp⟩
 
 end CH

@@ -47,7 +47,7 @@ theorem lift_sub (f g : Form n) : lift (f - g) = lift f - lift g := by
 
 /-! ## Proposition 4.1 (ii) -/
 
-/-- **Proposition 4.1 (ii)**. -/
+/-- **Proposition 4.1 (ii)**, for forms of `L²_α`; it holds for every `α`. -/
 theorem prop41_ii (hρ : IsDefining ρ) (hf : MemL2 ρ α f) (hg : MemL2 ρ α g) :
     IsWeakDbar (dom (rhoUp ρ)) (lift f) (lift g) ↔ IsWeakDbar (dom ρ) f g := by
   have hLf := hf.locallyIntegrableOn hρ
@@ -182,7 +182,7 @@ theorem isClosedL2_opM (hρ : IsDefining ρ) (hα : 1 < α) {g : Form (n + 1)}
   rw [← ip_conj_symm hρ (dbarStar ρ α φ), ← h4, map_zero]
   simpa using ip_smul_left (0 : ℂ) (0 : Form n) φ
 
-/-- **Proposition 4.1 (iv)**. -/
+/-- **Proposition 4.1 (iv)**, for `α > 1`. The case `α = 1` of the paper concerns `∂̄_b`. -/
 theorem prop41_iv (hρ : IsDefining ρ) (hα : 1 < α) :
     IsCoclosedL2 (rhoUp ρ) (α - 1) (lift f) ↔ IsCoclosedL2 ρ α f := by
   constructor
@@ -195,7 +195,8 @@ theorem prop41_iv (hρ : IsDefining ρ) (hα : 1 < α) :
     rw [(prop54 hρ hα h1 hg.1).2]
     exact h2 _ (isClosedL2_opM hρ hα hg)
 
-/-- **Theorem 4.3** and **Proposition 4.1 (v)**, the projection on the `∂̄`-closed forms. -/
+/-- **Theorem 4.3** and **Proposition 4.1 (v)**, the projection on the `∂̄`-closed forms, for `α >
+1`. -/
 theorem theorem43_proj (hρ : IsDefining ρ) (hα : 1 < α) :
     IsProj (rhoUp ρ) (α - 1) (lift f) (lift u) ↔ IsProj ρ α f u := by
   rw [IsProj, IsProj, prop41_i_mem hρ hα, isClosedL2_lift_iff hρ hα, ← lift_sub,
@@ -207,7 +208,8 @@ theorem lift_empty_eq_zero_iff : lift f ∅ = 0 ↔ f ∅ = 0 := by
   refine ⟨fun h ↦ funext fun z ↦ ?_, fun h ↦ by rw [h]; rfl⟩
   simpa using congrFun h (Fin.snoc z 0)
 
-/-- **Theorem 4.3**, the operator `K_α`. -/
+/-- **Theorem 4.3**, the operator `K_α`, for `α > 1`. The case `α = 1` of the paper concerns `∂̄_b`.
+-/
 theorem theorem43_canonical (hρ : IsDefining ρ) (hα : 1 < α) :
     IsCanonical (rhoUp ρ) (α - 1) (lift f) (lift u) ↔ IsCanonical ρ α f u := by
   rw [IsCanonical, IsCanonical, prop41_iv hρ hα, lift_empty_eq_zero_iff]

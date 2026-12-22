@@ -111,7 +111,8 @@ theorem wedge_opKBdry (hα : 0 < α) {M : ℝ}
 end Kernel
 
 /-- **Theorem 5.1 (5.2)**: at boundary points the complex tangential part of `K_α f` is given by
-the kernel (5.2). -/
+the kernel (5.2). Here `u` is the representative of `K_α f` that is smooth up to the boundary; it
+exists by Theorem 5.2. The print has `α ≥ 0`; `α > 0` is necessary (NOTEBOOK N-54). -/
 theorem theorem51_boundary (hα : 0 < α) (hf : SmoothUpTo (rhoBall n) f)
     (hu : SmoothUpTo (rhoBall n) u) (h : IsCanonical (rhoBall n) α f u) {z : Fin n → ℂ}
     (hz : rhoBall n z = 0) : wedge z (u · z) = wedge z (opKBdry α f · z) := by

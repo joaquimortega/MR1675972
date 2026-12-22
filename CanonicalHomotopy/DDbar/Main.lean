@@ -289,24 +289,31 @@ theorem opD_eq_sub_opRd (hα : 0 < α) (hf : PQBall f) : EqBall (opD α f) (f - 
   rw [h1, h2, h3, h4, h5, h6]
   ring
 
-/-- **Theorem 6.3 (a)**: `D_α` is a projection onto the `d`-closed forms, in every bidegree. -/
+/-- **Theorem 6.3 (a)**: `D_α` is a projection onto the forms with `∂f = 0` and `∂̄f = 0`; for a
+form of pure bidegree this is `df = 0`. The paper states it for `(q,q)`-forms; it holds in every
+bidegree, with `∂̄K_α` and `∂K̄_α` read as the projections `opQ` and `opQbar`. -/
 theorem theorem63_a (hα : 0 < α) (hf : PQSmooth f) :
     PQSmooth (opD α f) ∧ EqBall (pqD (opD α f)) 0 ∧ EqBall (pqDbar (opD α f)) 0 ∧
       (EqBall (pqD f) 0 → EqBall (pqDbar f) 0 → EqBall (opD α f) f) :=
   theorem63_a_general hα hf.pqBall
 
-/-- **Theorem 6.3 (b)**: `Π_α` is a projection onto the `∂∂̄`-closed forms, in every bidegree. -/
+/-- **Theorem 6.3 (b)**: `Π_α` is a projection onto the `∂∂̄`-closed forms.
+The paper states it for `(q,q)`-forms; it holds in every bidegree, with
+`∂̄K_α` and `∂K̄_α` read as the projections `opQ` and `opQbar`. -/
 theorem theorem63_b (hα : 0 < α) (hf : PQSmooth f) :
     PQSmooth (opPi α f) ∧ EqBall (pqD (pqDbar (opPi α f))) 0 ∧
       (EqBall (pqD (pqDbar f)) 0 → EqBall (opPi α f) f) :=
   theorem63_b_general hα hf.pqBall
 
-/-- **Theorem 6.3 (c), (6.4)**: `M_α(i∂∂̄u) = u - Π_α u`, in every bidegree. -/
+/-- **Theorem 6.3 (c), (6.4)**: `M_α(i∂∂̄u) = u - Π_α u`.
+The paper states it for `(q,q)`-forms; it holds in every bidegree, with
+`∂̄K_α` and `∂K̄_α` read as the projections `opQ` and `opQbar`. -/
 theorem theorem63_c1 (hα : 0 < α) (hf : PQSmooth f) :
     EqBall (opMdd α (Complex.I • pqD (pqDbar f))) (f - opPi α f) :=
   opMdd_ddbar hα hf.pqBall
 
-/-- **Theorem 6.3 (c), (6.5)**: `i∂∂̄M_α θ = D_{α+1} θ = θ - R_{α+1} dθ`. -/
+/-- **Theorem 6.3 (c), (6.5)**: `i∂∂̄M_α θ = D_{α+1} θ = θ - R_{α+1} dθ`. The hypothesis
+`1 ≤ q` is not in the print, but it is necessary (NOTEBOOK N-101). -/
 theorem theorem63_c2 (hα : 0 < α) (hθ : PQSmooth θ) (hq : 1 ≤ q) (hd : IsBidegree q q θ) :
     EqBall (Complex.I • pqD (pqDbar (opMdd α θ))) (opD (α + 1) θ) ∧
       EqBall (opD (α + 1) θ) (θ - opRd (α + 1) θ) := by

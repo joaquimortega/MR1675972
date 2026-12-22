@@ -5,6 +5,7 @@ Authors: Joaquim Ortega-Cerdà
 -/
 module
 
+public import CanonicalHomotopy.DDbar.Theorem61
 public import CanonicalHomotopy.InteriorKernel.Box
 public import CanonicalHomotopy.InteriorKernel.Expansion
 public import CanonicalHomotopy.InteriorKernel.Lift
@@ -104,11 +105,25 @@ theorem affine_eq_opKInt {F₀ F₁ W₀ W₁ : Form n} (hF₀ : SmoothUpTo (rho
 end Kernel
 
 open Kernel in
-/-- **Theorem 5.1 (5.3)**: the canonical operator of the ball has the kernel (5.3). -/
+/-- **Theorem 5.1 (5.3)**: the canonical operator of the ball has the kernel (5.3). The
+print has `α ≥ 0`; `α > 0` is necessary (NOTEBOOK N-54). -/
 theorem theorem51_interior (hα : 0 < α) (hf : SmoothUpTo (rhoBall n) f) (h0 : f ∅ = 0) :
     IsCanonical (rhoBall n) α f (opKInt α f) := by
   obtain ⟨F₀, F₁, W₀, W₁, hF₀, hF₁, hW₀, hW₁, hc, hF⟩ := exists_affine_family hα hf h0
   refine (hc α hα).congr_ae h0 hF fun J ↦ ae_of_eqOn fun z hz ↦ ?_
   rw [affine_eq_opKInt hF₀ hF₁ hW₀ hW₁ hc hα (mem_dom_iff.1 hz) J, opKInt_congr_ae hF]
+
+open Kernel in
+/-- **Theorem 5.1 (5.3)** at every point of the ball, for the representative `u` of `K_α f` that is
+smooth up to the boundary. -/
+theorem theorem51_interior_eqOn {u : Form n} (hα : 0 < α) (hf : SmoothUpTo (rhoBall n) f)
+    (hu : SmoothUpTo (rhoBall n) u) (h : IsCanonical (rhoBall n) α f u) (J : Finset (Fin n)) :
+    EqOn (u J) (opKInt α f J) (dom (rhoBall n)) := by
+  obtain ⟨F₀, F₁, W₀, W₁, hF₀, hF₁, hW₀, hW₁, hc, hF⟩ := exists_affine_family hα hf h.1
+  have hcan := (hc α hα).congr_ae h.1 hF fun J ↦ Filter.EventuallyEq.rfl
+  have e := AEForm.ballEq (IsCanonical.ae_eq (isDefining_rhoBall n) hα h hcan) hu.ballSmooth
+    (smoothUpTo_affine α hW₀ hW₁).ballSmooth
+  intro z hz
+  rw [e J hz, affine_eq_opKInt hF₀ hF₁ hW₀ hW₁ hc hα (mem_dom_iff.1 hz) J, opKInt_congr_ae hF]
 
 end CH

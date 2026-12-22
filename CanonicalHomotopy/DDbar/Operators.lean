@@ -406,6 +406,18 @@ theorem prop62_canonical (hα : 0 < α) (hf : PQSmooth f) :
 theorem prop62_proj (hα : 0 < α) (hf : PQSmooth f) :
     EqBall (pqD (opQ α f)) (opQ (α + 1) (pqD f)) := pqD_opQ hα hf.pqBall
 
+/-- `opQ` is `∂̄K_α` on `(p,q)`-forms with `q ≥ 1`. -/
+theorem opQ_eq_pqDbar_opK {p q : ℕ} (hα : 0 < α) (hf : PQSmooth f) (hq : 1 ≤ q)
+    (hd : IsBidegree p q f) : EqBall (opQ α f) (pqDbar (opK α f)) := by
+  have h0 : ∀ I, EqOn (f I ∅) 0 (dom (rhoBall n)) := fun I z _ ↦ by
+    rw [hd I ∅ (.inr (by simp; lia))]
+  exact fun I J z hz ↦ (pqDbar_opK hα hf.pqBall h0 I J hz).symm
+
+/-- The homotopy formula in every bidegree: `K_α ∂̄f = f - ∂̄K_α f`, and `K_α ∂̄f = f - P_α f` on
+`(p,0)`-forms. -/
+theorem homotopy_pq_proj (hα : 0 < α) (hf : PQSmooth f) :
+    EqBall (opK α (pqDbar f)) (f - opQ α f) := opK_pqDbar hα hf.pqBall
+
 /-- The homotopy formula for `(p,q)`-forms, `q ≥ 1`. -/
 theorem homotopy_pq {p q : ℕ} (hα : 0 < α) (hf : PQSmooth f) (hq : 1 ≤ q)
     (hd : IsBidegree p q f) : EqBall (pqDbar (opK α f) + opK α (pqDbar f)) f := by

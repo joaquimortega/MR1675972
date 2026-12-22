@@ -1,212 +1,954 @@
-# M06 Regularity: Theorem 5.2
+# M06. Theorem 5.2: regularity up to the boundary in the ball
 
-**Files.** `CanonicalHomotopy/Regularity/{Calculus,Hardy,Words,Estimate,Transfer,Approx}.lean`, `CanonicalHomotopy/Regularity.lean`,
-and until integration `CanonicalHomotopy/Stub/D.lean`. `CanonicalHomotopy/Fibre/Wirtinger.lean` is an unchanged copy of the file of author A.
+Paper: §5, Theorem 5.2 (p. 260).
 
-**Depends on.** M01 (`Fibre/Wirtinger`), M02 (algebra of `ip`), M03 (`prop36`, representatives up to the boundary), M04 (`polyN`, `polyHarm`,
-`norm_polyN_le`, …). M05 is not used. **Provides.** `theorem52_canonical`, `theorem52_proj`, `theorem52_adjoint`, `theorem52_box`,
-`exists_smooth_decomp`, `exists_poly_approx_smooth`, `dbar_dbar_eqB`, `hardy`, `exists_limit`.
+## Contents
 
-**Status.** Every declaration of the module is proved in Lean. The only `sorry`s behind it are the statements of `Stub/D.lean` (§9).
-No proof is left for an implementer; the text below is the mathematical proof, in the order of the files, with the Lean names.
+0. The result and the structure of the proof
+1. Notation
+2. Calculus: words, rotation fields, commutation (`Regularity/Calculus.lean`)
+3. Two weighted identities and Hardy's inequality (`Regularity/Hardy.lean`)
+4. Null families (`Regularity/Words.lean`)
+5. The a priori estimate for `N_α` (`Regularity/Estimate.lean`)
+6. Limits of smooth functions (`Regularity/Transfer.lean`)
+7. Approximation by polynomial forms (`Regularity/Approx.lean`)
+8. The decomposition and Theorem 5.2 (`Regularity.lean`)
+10. NOTEBOOK candidates
 
-## 1. Overview, and what changed with respect to the README
+## Lean files
 
-Notation: 𝔹 the open unit ball of ℂⁿ, `r = 1 − |z|²` on 𝔹 and `0` outside (`rp z = max (−rhoBall n z) 0`),
-`E_s(g) = ∫_𝔹 r^s |g|² dm` (`E2 s g`), ∂_j = `dz j`, ∂̄_j = `dzbar j`. A *word* D is a list of letters ∂_j (`.inl j`) and ∂̄_j (`.inr j`), `wd D g` the
-derivative, |D| its length, the head being applied last. `L_j = z_j∂_j − z̄_j∂̄_j` (`rot j`).
+All files are in `CanonicalHomotopy/`. All statements are proved, without `sorry`.
 
-The paper proves nothing here: p. 260 says that regularity "can be checked" from the kernels. The route (R1)–(R5) of the README was checked step by step.
-No step is wrong for the result, but the following was changed, and each change simplifies.
+| File | Contents |
+|---|---|
+| `Regularity/Calculus.lean` | `wd`, `rot`, `lieRot`; commutation of `∂_j` and `L_j` with `∂̄`, `∂̄*_α`, `□_α` |
+| `Regularity/Hardy.lean` | the weight, `E2`, two integration-by-parts identities, Hardy's inequality |
+| `Regularity/Words.lean` | `IsNullClass`, `UnifNull`, `L2Null`, `AllNull` |
+| `Regularity/Estimate.lean` | polynomial functions; `null_polyN` |
+| `Regularity/Transfer.lean` | `exists_limit` |
+| `Regularity/Approx.lean` | `exists_poly_approx_smooth` |
+| `Regularity.lean` | `exists_smooth_decomp` and the four forms of Theorem 5.2 |
 
-1. **(R2), only the diagonal fields.** The README uses all L_jk = z_j∂_k − z̄_k∂̄_j and divides by |z|² away from 0. Only L_j = L_jj is needed, because of
-   the global identity (§3), valid for s > 1 and v smooth:
-   `∫ r^s|∂̄_jv|² = ∫ r^s|∂_jv|² − s ∫ r^{s−1} (L_jv) v̄`.
-   A letter ∂̄_j costs a letter ∂_j with the same weight, or an L_j and one power of r less, which is exactly the bookkeeping r^{α+|D|}.
-2. **(R3) disappears**: nothing is singular at 0, so there is no localisation.
-3. **(R4), only s ≥ 2.** The README states Hardy for s > 1. For 1 < s < 2 the proof by one global integration by parts fails, because r_+^{s−1} is not C¹
-   across the sphere. The case is not needed: the descent uses the exponents `max(α+|D|−k, 0)`, and Hardy with `s = max(·, 2)`.
-4. **No constants.** Instead of `‖·‖_{C^m}` bounds all statements are about families that tend to 0 along a filter (§4). A Cauchy sequence is the family
-   `(k,l) ↦ u_k − u_l` over ℕ×ℕ. No norm on C^m is needed.
-5. **Passage to smooth f.** For α < 1 the weight r^{α−1} is unbounded, so convergence of N_αf_k in L²(dm) says nothing in L²_α, and one cannot pass to
-   the limit in the *definition* of N_α, K_α. The limit is taken instead in pointwise identities on 𝔹 (§7): this gives v, h ∈ 𝓔_*, `f = □_αv + h`, h a holomorphic
-   function. The four parts of the theorem follow from this one decomposition and Proposition 3.6 (§8). No uniqueness, no N_α on L², no gap theorem is
-   used at that stage.
-6. **Junk values at the boundary.** `dz`, `dzbar` use `fderiv ℝ`, which at |z| = 1 is meaningless for a function that is only `ContDiffOn` the closed ball. So
-   `SmoothUpTo ρ (dbar f)` is false in general, and every identity is stated on the open ball (`EqB`), with representatives (§8).
+## Dependencies
 
-The identities of (R2) and (R4) were also checked in exact arithmetic: n = 2, twenty random polynomials, s = 1, 2, 3.
+Imports, from the source files:
 
-The case n = 0 is included everywhere: 𝔹 is the point, sums over `Fin 0` vanish and no step divides by n.
+| File | Imports from the project | Imports from Tau Ceti |
+|---|---|---|
+| `Regularity/Calculus.lean` | `Fibre/Wirtinger.lean` (M01), `HilbertComplex.lean` (M03, and through it M02), `PolyForms.lean` (M04) | |
+| `Regularity/Hardy.lean` | `Regularity/Calculus.lean` | `TauCeti.Analysis.Calculus.LineDeriv.IntegrationByParts` |
+| `Regularity/Words.lean` | `Regularity/Hardy.lean` | |
+| `Regularity/Estimate.lean` | `Regularity/Words.lean` | |
+| `Regularity/Transfer.lean` | `Regularity/Words.lean` | `TauCeti.Analysis.Sobolev.Wkp.Classical`, `TauCeti.Analysis.Sobolev.Wkp.SmoothClosure` |
+| `Regularity/Approx.lean` | `Regularity/Estimate.lean`, `Regularity/Transfer.lean` | |
+| `Regularity.lean` | `Regularity/Approx.lean` | |
 
-## 2. `Calculus.lean`: derivatives and the commutation rules (R1), (R2)
+M05 is not imported. What is used from other modules:
 
-**Rules.** `dz_def`, `dzbar_def` unfold the definitions; the algebraic rules come from A's `Fibre/Wirtinger`. `contDiff_infty_dz`, `contDiff_infty_dzbar`,
-`ContDiffOn.dz`, `ContDiffOn.dzbar` (U open): a derivative of a C^∞ function is C^∞ (`ContDiffOn.fderiv_of_isOpen`).
+* M01: the operators `dz`, `dzbar` and their rules (sum, product, conjugation, commutation of second
+  derivatives).
+* M02: `ip`, `density_rhoBall`, `prop36` (a form smooth up to the boundary is in the domain of the
+  adjoint of `∂̄`), `SmoothUpTo.exists_dbar`, `SmoothUpTo.exists_dbarStar`, `dbarStar_rhoBall`.
+* M03: `IsWeakDbar`, `ip_add_right`, `ip_sub_left`, `ip_conj_symm`, `ip_congr_ae`.
+* M04: `IsPoly`, `boxBall`, `polyN`, `polyHarm`, `polyN_comm`, `polyN_add`, `norm_polyN_le`,
+  `polyHarm_apply`, `dbar_polyHarm`, `polyHarm_eq_zero`, `dbar_dbar_of_isPoly`.
 
-**Words.** By induction on D: `contDiff_wd`, `ContDiffOn.wd`; `wd_congr` (locality on an open set); `wd_append`; `wd_dz_comm`: D∂_jg = ∂_jDg, from the symmetry
-of second derivatives; `wd_add`, `wd_sub` on open sets; `wd_const_mul`.
+## Main theorems
 
-**Rotations on functions.** L_j is a derivation (`rot_add`, `rot_mul`, `rot_const_mul`, `rot_neg`, `rot_sum`), `L_jz_k = δ_jk z_k`, `L_jz̄_k = −δ_jk z̄_k`. From the product rule and symmetry
-* `rot_dz`: L_j∂_kg = ∂_kL_jg − δ_jk∂_kg; `rot_dzbar`: L_j∂̄_kg = ∂̄_kL_jg + δ_jk∂̄_kg.
-* `rot_wd`: L_jDg = DL_jg + χ_j(D)Dg, with χ_j(D) = `wdChar j D` = #{letters ∂̄_j} − #{letters ∂_j}. Induction with the two rules.
+| Lean | File | Paper |
+|---|---|---|
+| `theorem52_canonical` | `Regularity.lean` | Theorem 5.2, `K_α` |
+| `theorem52_proj` | `Regularity.lean` | Theorem 5.2, the projections (`P_α` in degree 0) |
+| `theorem52_adjoint` | `Regularity.lean` | Theorem 5.2, `K*_α` |
+| `theorem52_box` | `Regularity.lean` | Theorem 5.2, the equation `□_α v = f − P_α f` |
+| `exists_smooth_decomp` | `Regularity.lean` | the statement from which the four follow |
 
-**On forms** `lieRot j f J = L_jf_J − 1_{j∈J}f_J`: the Lie derivative, since dz̄_j has weight −1. `lieDz j` acts on coefficients. With `Smooth f` (all coefficients C^∞ on ℂⁿ):
-write `starTerm l c g = −∂_lg + z̄_l(Eg + cg)`, E = Σz_k∂_k (`eulerFn`). By definition (`dbarStarBall_eq`)
-`(∂̄*_αf)_J = Σ_{l∉J} sgn(l,J) starTerm l (α+n−|J|−1) f_{J∪l}`.
-* `dz_starTerm`: ∂_j starTerm_{l,c}g = starTerm_{l,c+1}∂_jg, since ∂_jEg = E∂_jg + ∂_jg and ∂_jz̄_l = 0.
-* `rot_starTerm`: L_j starTerm_{l,c}g = starTerm_{l,c}L_jg − δ_jl starTerm_{l,c}g: L_j commutes with E; for j = l both −∂_l and multiplication by z̄_l have weight −1.
-* **(R1)** `lieDz_dbar_of_smooth`: ∂_j∂̄ = ∂̄∂_j. `lieDz_dbarStarBall_of_smooth`: ∂_j∂̄*_α = ∂̄*_{α+1}∂_j. Hence `lieDz_boxBall_of_smooth`: ∂_j□_α = □_{α+1}∂_j.
-* **(R2)** `lieRot_dbar_of_smooth`: in the term l ∈ J of (∂̄f)_J = Σ sgn(l,J)∂̄_lf_{J∖l} the rule for ∂̄_l adds δ_jl; and 1_{j∈J} = 1_{j∈J∖l} + δ_jl, so both sides agree. In
-  `lieRot_dbarStarBall_of_smooth` the term l ∉ J gives −δ_jl and 1_{j∈J∪l} = 1_{j∈J} + δ_jl. Hence `lieRot_boxBall_of_smooth`: L_j□_α = □_αL_j, *with the same α*.
+## 0. The result and the structure of the proof
 
-## 3. `Hardy.lean`: integration by parts (spike R4)
+Theorem 5.2 says that in the ball `K_α`, `P_α` and `K*_α` map forms smooth up to the boundary to
+forms smooth up to the boundary. The proof here uses no kernels and holds for every `α > 0`. It
+shows that every `f` smooth on the closed ball can be written
 
-**Weights.** `rp` is continuous, 0 ≤ r ≤ 1, positive on 𝔹 and zero off it; `isCompact_cball`: {Σ|z_j|² ≤ 1} is compact. For s ≥ 0 and g continuous on ℂⁿ, r^s g is integrable on 𝔹
-(`integrableOn_rp_mul`, `integrableOn_E2`). `E2_nonneg`; `E2_mono`: E_t ≤ E_s if 0 ≤ s ≤ t, as r ≤ 1; `E2_add_le`: E_s(g+h) ≤ 2E_s(g)+2E_s(h);
-`E2_const_mul`; `E2_mul_le`: E_s(ag) ≤ E_s(g) if |a| ≤ 1 on 𝔹.
+    f = □_α v + h,
 
-**The basic formula** `integral_fderiv_rp_mul`. s > 1, h ∈ C¹(ℂⁿ), w a vector: `∫_𝔹 r^s D_wh = s ∫_𝔹 r^{s−1}(D_wρ)h`, ρ = |z|²−1. *Proof.* t ↦ max(t,0)^s is C¹ for s > 1
-with derivative s·max(t,0)^{s−1} (`hasDerivAt_max_rpow`; at t = 0 the quotient is ≤ |t|^{s−1}). So r^sh ∈ C¹_c(ℂⁿ) and the integral of its derivative is 0
-(`TauCeti.integral_fderiv_apply_eq_zero_of_hasCompactSupport`); all terms vanish off 𝔹 because s, s−1 > 0. ∎ Since D_{e_j}ρ = 2Re z_j and D_{ie_j}ρ = 2Im z_j,
-* `integral_rp_dz`: ∫r^s∂_jh = s∫r^{s−1}z̄_jh; `integral_rp_dzbar`: ∫r^s∂̄_jh = s∫r^{s−1}z_jh.
+with `v` smooth on the closed ball and `h` a holomorphic function. The four statements follow by
+algebra.
 
-**(R2) as an identity** `integral_dzbar_sq`. s > 1, v ∈ C^∞(ℂⁿ): `E_s(∂̄_jv) = E_s(∂_jv) − s∫r^{s−1}(L_jv)v̄`. *Proof.* Apply `integral_rp_dz` to (∂̄_jv)v̄ and `integral_rp_dzbar` to
-(∂_jv)v̄. As ∂_jv̄ = conj(∂̄_jv) and ∂̄_jv̄ = conj(∂_jv),
-∫r^s(∂_j∂̄_jv)v̄ + E_s(∂̄_jv) = s∫r^{s−1}z̄_j(∂̄_jv)v̄ and ∫r^s(∂̄_j∂_jv)v̄ + E_s(∂_jv) = s∫r^{s−1}z_j(∂_jv)v̄. Subtract. ∎
-* `E2_dzbar_le`: E_s(∂̄_jv) ≤ E_s(∂_jv) + (s/2)(E_{s−1}(L_jv) + E_{s−1}(v)), from |ab| ≤ (|a|²+|b|²)/2.
+The steps are:
 
-**Hardy.** `radial v` = Rv = Σ_j(z_j∂_jv + z̄_j∂̄_jv).
-* `integral_radial`: for t > 1, 2t∫r^{t−1}|z|²h = ∫r^t(2nh + Rh): sum over j the formulas for z_jh and z̄_jh.
-* `hardy_identity`: for t > 1, `t E_{t−1}(v) = (n+t)E_t(v) + ∫r^t Re((Rv)v̄)`: take h = |v|², |z|² = 1−r, R|v|² = 2Re((Rv)v̄).
-* `hardy_aux`: for s > 2, `E_{s−2}(v) ≤ 2(n+1)²E_s(v) + 2E_s(Rv)`. *Proof.* Put t = s−1 > 1 and multiply the identity by t. Pointwise, with x = r^{s−2},
-  t(n+t)x r|v|² ≤ (t²/4)x|v|² + (n+t)²x r²|v|² and t x r|Rv||v| ≤ (t²/4)x|v|² + x r²|Rv|². So t²E_{s−2}(v) ≤ (t²/2)E_{s−2}(v) + (n+t)²E_s(v) + E_s(Rv).
-  Divide by t²/2 and use (n+t)/t ≤ n+1, t ≥ 1. ∎ The constant does not depend on s.
-* `hardy`: the same for s ≥ 2. At s = 2 apply `hardy_aux` with s = 2+ε, ε = 1/(k+1): the right side is ≤ its value at s = 2 (`E2_mono`), and E_ε(v) → E_0(v) by dominated convergence with
-  majorant |v|², r^ε → 1 on 𝔹. ∎
+1. `∂_j` carries `N_α` to `N_{α+1}`, and the rotation field `L_j` commutes with `N_α` (§2, §5).
+2. An integration by parts exchanges `∂̄_j` for `∂_j` and `L_j`, and Hardy's inequality removes the
+   weight (§3).
+3. Together: if polynomial forms `f_i` tend to 0 uniformly on the ball with all derivatives, then
+   `N_α f_i` tends to 0 in `L²(dm)` with all derivatives (§5).
+4. Polynomial forms approximate every smooth form in this sense (§7).
+5. A Cauchy sequence in `L²(dm)` with all derivatives has a limit smooth on the closed ball (§6).
+6. So `N_α p_k` converges to a smooth `v` when `p_k → f` (§8).
 
-## 4. `Words.lean`: null families
+## 1. Notation
 
-ι an index type with a filter l; a family is a map a : ι → (ℂⁿ → ℂ).
-* `UnifNull l a`: for every ε > 0, eventually |a_i| ≤ ε on 𝔹. `L2Null l a`: `eLpNorm (a i) 2 (volume.restrict 𝔹) → 0`.
-* `IsNullClass Q`: Q is stable under equality on 𝔹, under sums of families continuous on 𝔹 and under multiplication by a continuous function on ℂⁿ. Both classes are
-  (`isNullClass_unif`, `isNullClass_L2`; a continuous function is bounded on 𝔹, `exists_bound_ball`). Continuity is required because `eLpNorm` is ∞ for a function that is not
-  a.e. strongly measurable. `UnifNull.l2Null`: 𝔹 has finite volume.
-* `AllNull Q g`: every g_i is C^∞ on 𝔹 and `i ↦ wd D (g i)` is in Q for every word D.
-* `AllNull.mul`: for c ∈ C^∞(ℂⁿ), cg is `AllNull`. Reverse induction on D (last letter first): D∂_j(cg) = D((∂_jc)g) + D(c∂_jg), and the claim for D holds for all c, g.
-* Hence stability under `rot`, `starTerm`, `lieRot`, `dbar`, `dbarStarBall`, `boxBall`.
+`B` is the unit ball of `ℂ^n`, `ρ = |z|² − 1`, `dm` is Lebesgue measure. In Lean, `B` is
+`dom (rhoBall n)`. A form `f` is a family of functions `f J`, `J ⊆ {1,…,n}`. `SmoothUpTo` means that
+every `f J` is smooth on the closed ball. `∂_j`, `∂̄_j` are `dz j`, `dzbar j`. `N_α` is `polyN α`,
+defined on polynomial forms (M04).
 
-## 5. `Estimate.lean`: the a priori estimate
+The weight is `r = max(1 − |z|², 0)` and `E_s(g) = ∫_B r^s |g|² dm`.
 
-**Polynomial functions.** `IsPolyFun g`: g is a polynomial in (z, z̄). `isPoly_iff`: a form is `IsPoly` iff its coefficients are. `IsPolyFun.induction` is the induction principle: constants, sums,
-products with z_j, z̄_j. Stable under ∂_j, ∂̄_j, so `IsPoly.lieRot`.
+```lean
+def rp (z : Fin n → ℂ) : ℝ := max (-rhoBall n z) 0
+```
 
-**N_α and the fields.** `polyN α f` (M04) solves □_αN_αf = f on polynomial forms modulo holomorphic functions. By `polyN_comm` an additive operator that
-preserves polynomial forms and intertwines □_α and □_β on them intertwines N_α and N_β:
-* `lieDz_polyN'`: ∂_jN_α = N_{α+1}∂_j; `lieRot_polyN`: L_jN_α = N_αL_j.
-* `rot_wd_polyN`: L_jD(N_αf)_J = D(N_αL_jf)_J + (1_{j∈J} + χ_j(D))D(N_αf)_J.
+```lean
+def E2 (s : ℝ) (g : (Fin n → ℂ) → ℂ) : ℝ := ∫ z in dom (rhoBall n), rp z ^ s * ‖g z‖ ^ 2
+```
 
-**Comparison of norms.** With ζ∧· = `wedge z`, by `density_rhoBall`, ⟨f,f⟩ dV = 2ⁿ r^{α−1}(r Σ|f_J|² + Σ|(ζ∧f)_J|²) (`density_self`). Hence, c = `ipConst n α` > 0:
-* `E2_le_ip`: c2ⁿE_α(f_J) ≤ ‖f‖²_α (drop the second term);
-* `exists_ip_le`: if |f_J| ≤ ε on 𝔹 for all J, then ‖f‖²_α ≤ Cε², because Σ|(ζ∧f)_J|² ≤ n|z|²Σ|f_J|² (`sum_norm_wedge_sq_le`), hence the bracket is ≤ (n+1)2ⁿε², and
-  r^{α−1} is integrable (`integrableOn_rpow`, α > 0).
+## 2. Calculus (`Regularity/Calculus.lean`)
 
-**Step 1** `tendsto_E2_polyN`. *Let α > 0, F_i polynomial forms whose coefficients are uniformly null with all derivatives. Then E_{α+|D|}(D(N_αF_i)_J) → 0 for every word D and every J.*
-*Proof.* Induction on the number b of letters ∂̄ in D (`barCount`), strong; inside on |D|, for all α and all F.
- - D empty (`tendsto_E2_polyN_nil`): α²‖N_αF‖²_α ≤ ‖F‖²_α (`norm_polyN_le`) and the two comparisons.
- - D = ∂_jD′: D(N_αF)_J = D′(∂_jN_αF)_J = D′(N_{α+1}∂_jF)_J; apply the inner hypothesis to D′, α+1, ∂_jF: the weight is α+1+|D′| = α+|D|, and b is unchanged.
- - D = ∂̄_jD′: put s = α+|D| > 1, v = D′(N_αF)_J. By `E2_dzbar_le` it is enough that E_s(∂_jv), E_{s−1}(L_jv), E_{s−1}(v) → 0. ∂_jD′ has length |D| and one ∂̄ less: outer
-   hypothesis. As s−1 = α+|D′|, v is covered by the outer hypothesis for D′; and L_jv, by `rot_wd_polyN`, by the hypothesis for D′ with the forms L_jF and F. ∎
+### 2.1 Words in the derivatives: `wd`
 
-**Step 2** `tendsto_E2_polyN_sub`. *For all k and D, E_{max(α+|D|−k,0)}(D(N_αF_i)_J) → 0.*
-*Proof.* Induction on k; k = 0 is Step 1. For k+1 put s = max(α+|D|+1−k, 2). Then s−2 = max(α+|D|−(k+1), 0). By `hardy` with v = D(N_αF_i)_J it is enough that E_s(v) and E_s(Rv) tend to 0.
-s ≥ max(α+|D|−k, 0) gives the first by the case k and `E2_mono`. s ≥ max(α+|D|+1−k, 0) gives E_s(∂_jv), E_s(∂̄_jv) → 0 by the case k for the words ∂_jD, ∂̄_jD, hence E_s(Rv) → 0 as |z_j| ≤ 1
-(`tendsto_E2_radial`). ∎
+A word is a list of letters `inl j` (meaning `∂_j`) and `inr j` (meaning `∂̄_j`). The first letter
+is applied last.
 
-**Step 3** `null_polyN`. Taking k ≥ α+|D|: *D(N_αF_i)_J → 0 in L²(𝔹, dm), for every D and J.* (`eLpNorm_eq_E2`: the norm is √E_0.)
+```lean
+def wd : List (Fin n ⊕ Fin n) → ((Fin n → ℂ) → ℂ) → (Fin n → ℂ) → ℂ
+  | [], g => g
+  | .inl j :: D, g => dz j (wd D g)
+  | .inr j :: D, g => dzbar j (wd D g)
+```
 
-## 6. `Transfer.lean`: from L² bounds of all derivatives to smoothness on the closed ball
+*Basic rules.* All are proved by induction on the word, using the rules for one derivative on an
+open set.
 
-`exists_limit`. *Let u_k ∈ C^∞(ℂⁿ) with `(k,l) ↦ u_k − u_l` null in L² with all derivatives along `atTop` on ℕ×ℕ. Then there is v, C^∞ on the closed ball, with u_k − v null in L² with all derivatives.*
+| Lean | Content |
+|---|---|
+| `ContDiffOn.wd`, `contDiff_wd` | derivatives of smooth functions are smooth |
+| `wd_append` | `wd (D ++ D') g = wd D (wd D' g)` |
+| `wd_congr` | functions equal on an open set have equal derivatives there |
+| `wd_add`, `wd_sub`, `wd_const_mul` | linearity |
+| `wd_dz_comm` | `∂_j` commutes with every word (for `g` smooth on `ℂ^n`), by the symmetry of second derivatives |
 
-The theorem of Tau Ceti, `Convex.exists_contDiffOn_closure_ae_eq_of_forall_wkp`, is for real functions, an inner product space and its `volume`. Steps:
-1. `JetNull l μ Ω i g`: the `eLpNorm` of order 2 of `iteratedFDeriv ℝ i (g a)` on Ω tends to 0. Stable under continuous linear maps (`JetNull.clm`), sums, multiples of the measure, and composition
-   with a linear isomorphism that preserves the measures (`JetNull.comp`). `aestronglyMeasurable_iteratedFDeriv` for the measurability.
-2. `AllNull.jetNull`, `allNull_of_jetNull`: words and jets are equivalent. `fderiv_eq_sum`: Dg = Σ_j(∂_jg dz_j + ∂̄_jg dz̄_j), and ∂_j, ∂̄_j are continuous linear functions of Dg; induction on the order with
-   `norm_iteratedFDeriv_fderiv`.
-3. `exists_limit_euclid`: Ω convex, open, bounded in a Euclidean space, u_k real. For each m, (u_k) is Cauchy in the Banach space `Wkp` of order m, p = 2, with limit U_m; the values of the U_m agree a.e.,
-   since all are the L² limit; the theorem gives g ∈ C^∞(Ω̄) equal to U_0 a.e.; derivatives of u_k − g are bounded by the norm of u_k − U_m (`Wkp.eLpNorm_iteratedFDeriv_le_of_contDiffOn`).
-4. `exists_limit`: `Fin n → ℂ` with the sup norm is linearly isomorphic to `EuclideanSpace ℂ (Fin n)`, made real by `InnerProductSpace.complexToReal`. The image of Lebesgue measure is a multiple of `volume`
-   (`Measure.isAddLeftInvariant_eq_smul`), in both directions. Apply 3 to Re u_k and Im u_k; v = a + ib. The ball is convex and its closure compact (`convex_domBall`, `isCompact_closure_domBall`).
+### 2.2 The rotation field: `rot`, `lieRot`
 
-## 7. `Approx.lean`: polynomial approximation (R5)
+`rot j g = z_j ∂_j g − z̄_j ∂̄_j g`. On forms, `dz̄_j` has weight `−1`:
+`(L_j f)_J = rot j (f_J) − [j∈J] f_J`.
 
-`nsq z = Σ|z_j|²`; 𝔹 = {nsq < 1} (`mem_domBall`); ‖z‖² ≤ nsq z for the sup norm; {nsq ≤ R} is compact; `nsq_lt_nine`: nsq z < 1 and nsq(z−u) < 4 imply nsq u < 9.
+```lean
+def rot (j : Fin n) (g : (Fin n → ℂ) → ℂ) (z : Fin n → ℂ) : ℂ :=
+  z j * dz j g z - conj (z j) * dzbar j g z
+```
 
-**Convolution** `conv h q z = ∫h(w)q(z−w)dw`, h continuous with compact support, q continuous.
-* `isPolyFun_conv`: q polynomial ⇒ conv h q polynomial, by `IsPolyFun.induction` for all h at once: h∗(z_jq) = z_j(h∗q) − (w_jh)∗q, and the same with z̄_j.
-* `fderiv_conv`, `wd_conv`: derivatives fall on h, D(h∗q) = (Dh)∗q. `hasCompactSupport_wd`: supp Dh ⊂ supp h.
+```lean
+def lieRot (j : Fin n) (f : Form n) : Form n := fun J z ↦
+  rot j (f J) z - (if j ∈ J then 1 else 0) * f J z
+```
 
-**Landau kernel** b(u) = 1 − nsq u/9, `landau k = b^k/m_k`, m_k = ∫_{nsq ≤ 9}b^k > 0 (`landauMass_pos`: b^k ≥ 0 there and > 0 on the open set nsq < 9). It is polynomial (`isPolyFun_landau`).
-* `tendsto_landau`: m_k^{−1}∫_{nsq≤9}b^kφ → φ(0), φ continuous: b has a unique maximum 1 at 0 on the compact set
-  (`tendsto_setIntegral_pow_smul_of_unique_maximum_of_isCompact_of_continuousOn`).
-* `unifNull_conv_landau`: G continuous, supp G ⊂ {nsq < 4} compact ⇒ G∗landau_k → G uniformly on 𝔹. *Proof.* For z ∈ 𝔹, (G∗landau_k)(z) = ∫G(z−u)landau_k(u)du, and the integrand vanishes unless nsq u < 9. So the
-  difference with G(z) is ∫_{nsq≤9}(G(z−u)−G(z))landau_k. Given ε, let δ be given by the uniform continuity of G for ε/2 and M = sup|G|. Then
-  |G(z−u)−G(z)| ≤ φ(u) := ε/2 + (2M/δ²)nsq u for all z, u. By `tendsto_landau` the bound tends to φ(0) = ε/2 < ε, uniformly in z. ∎
-* `allNull_conv_landau`: the same for all derivatives, applied to G = Dh.
+*Commutation of `rot` with the derivatives.* Differentiate the definition of `rot j g` with the
+product rule, then use the symmetry of the second derivatives:
 
-**Dilation** g ∈ C^∞ of the closed ball, t_k = `dil k` = 1 − 1/(k+2) ∈ [1/2, 1).
-* `exists_wd_ext`: Dg on 𝔹 extends to a function smooth on the closed ball. Induction, with `fderivWithin` on the closed ball, a convex set with interior, hence of unique differentiability; on 𝔹 it is `fderiv`.
-* `wd_dilate`: on 𝔹, D(g(t·)) = t^{|D|}(Dg)(t·). `allNull_dilate`: g(t_k·) → g uniformly on 𝔹 with all derivatives: with G the extension of Dg, |t^{|D|}G(tz) − G(z)| ≤ |t^{|D|}−1| max|G| + |G(tz)−G(z)|, G uniformly
-  continuous on the compact closed ball and |tz−z| ≤ 1−t.
-* `exists_test_eq`: some h_k ∈ C_c^∞(ℂⁿ) with support in {nsq < 4} equals g(t_k·) on 𝔹. Choose 1 < b < t^{−2} ≤ 4 and χ = smoothTransition((b−nsq z)/(b−1)): χ = 1 for nsq ≤ 1, χ = 0 for nsq ≥ b. h = χg(t·) is smooth where
-  t²nsq z < 1, and zero near the points with nsq z > b; the two open sets cover ℂⁿ since t²b < 1.
+    L_j ∂_k g = ∂_k L_j g − [j=k] ∂_k g,    L_j ∂̄_k g = ∂̄_k L_j g + [j=k] ∂̄_k g.
 
-**Theorem** `exists_polyFun_approx`: polynomials p_k with p_k → g uniformly on 𝔹 with all derivatives. For each k choose m so that |D(h_k∗landau_m − h_k)| ≤ 1/(k+1) on 𝔹 for the finitely many words of length ≤ k
-(`List.finite_length_le`, `Filter.eventually_all_finset`); p_k = h_k∗landau_m. Then p_k − g = (p_k − h_k) + (g(t_k·) − g).
-**`exists_poly_approx_smooth`**: the same for forms, with p_k,J = 0 whenever f_J = 0.
+```lean
+theorem rot_dz (hg : ContDiff ℝ ∞ g) (j k : Fin n) (z : Fin n → ℂ) :
+    rot j (dz k g) z = dz k (rot j g) z - if j = k then dz k g z else 0
+```
 
-## 8. `Regularity.lean`: the decomposition and Theorem 5.2
+```lean
+theorem rot_dzbar (hg : ContDiff ℝ ∞ g) (j k : Fin n) (z : Fin n → ℂ) :
+    rot j (dzbar k g) z = dzbar k (rot j g) z + if j = k then dzbar k g z else 0
+```
 
-`EqB f g`: the forms agree on 𝔹. `SmoothB f`: smooth on 𝔹. ∂̄, ∂̄*_α, □_α are local and additive on `SmoothB` forms (`dbar_congr`, `dbar_sub`, …). Representatives: for f ∈ 𝓔_* there are forms in 𝓔_* equal on 𝔹 to ∂̄f and
-∂̄*_αf (`exists_rep_dbar`, `exists_rep_dbarStar`, from M03).
-* `eqOn_zero_of_null`: a constant family that is `AllNull (L2Null atTop)` is zero on 𝔹: norm zero, so zero a.e., and continuous on an open set (`Measure.eqOn_open_of_ae_eq`).
-* `dbar_dbar_eqB`: ∂̄²f = 0 on 𝔹 for f ∈ 𝓔_*. With p_k → f polynomial, ∂̄²(p_k−f) is null and equals −∂̄²f.
+For a word `D`, let `c_j(D)` be the number of letters `∂̄_j` minus the number of letters `∂_j`.
+Induction on `D` with the two rules gives `L_j D g = D L_j g + c_j(D) D g`.
 
-**`exists_limit_polyN`.** f ∈ 𝓔_*, p_k → f as in §7. By `null_polyN` for the family p_k − p_l over ℕ×ℕ, linearity (`polyN_add`) and `exists_limit`, there is v ∈ 𝓔_* with N_αp_k − v null in L² with all derivatives.
+```lean
+def wdChar (j : Fin n) : List (Fin n ⊕ Fin n) → ℂ
+  | [] => 0
+  | .inl k :: D => wdChar j D - if j = k then 1 else 0
+  | .inr k :: D => wdChar j D + if j = k then 1 else 0
+```
 
-**`exists_box`.** *For f ∈ 𝓔_*, α > 0, there is v ∈ 𝓔_* such that h := f − □_αv satisfies on 𝔹: h_J = 0 for J ≠ ∅; ∂̄h = 0; and h = 0 if f_∅ = 0.*
-*Proof.* `polyHarm α p = p − □_αN_αp`. On 𝔹, polyHarm p_k − h = (p_k − f) − □_α(N_αp_k − v), which is null in L² with all derivatives (`AllNull.boxBall`). By M04, (polyHarm p_k)_J = 0 for J ≠ ∅, ∂̄polyHarm p_k = 0, and
-polyHarm p_k = 0 if p_k,∅ = 0 — which holds if f_∅ = 0 by the last clause of §7. So h_J, (∂̄h)_J and, if f_∅ = 0, h are constant null families: apply `eqOn_zero_of_null`. ∎
+```lean
+theorem rot_wd (hg : ContDiff ℝ ∞ g) (j : Fin n) (D : List (Fin n ⊕ Fin n)) :
+    rot j (wd D g) = fun z ↦ wd D (rot j g) z + wdChar j D * wd D g z
+```
 
-**`exists_smooth_decomp`.** Representatives in 𝓔_*: u of ∂̄*_αv, w of ∂̄v with w_∅ = 0 exactly, q of ∂̄u, r of ∂̄*_αw, and h, zero outside degree 0. Then on 𝔹 `f = q + r + h` and □_αv = q + r.
+`rot` is also additive and satisfies the Leibniz rule (`rot_add`, `rot_mul`, `rot_const_mul`,
+`rot_neg`, `rot_sum`), and `rot_coord`, `rot_conj_coord` give `L_j z_k = [j=k] z_k`,
+`L_j z̄_k = −[j=k] z̄_k`.
 
-**Closed and coclosed.** α > 0.
-* `isWeakDbar_of_eqB`, `isClosedL2_of_dbar_eq`: for f ∈ 𝓔_* the classical ∂̄ is the weak one, and 𝓔_* ⊂ L²_α.
-* `ip_eq_of_eqB`: for v ∈ 𝓔_*, u = ∂̄*_αv on 𝔹 and ∂̄a = b weakly, a, b ∈ L²_α: (a,u)_α = (b,v)_α. This is `prop36`.
-* `isCoclosedL2_of_eqB`: hence u ⟂ closed forms (b = 0).
-* `isProj_of_decomp`: q + h is the projection P_αf on ker ∂̄: ∂̄q = ∂̄²u = 0 and ∂̄h = 0; f − (q+h) = r = ∂̄*_αw is coclosed.
+### 2.3 One term of `∂̄*_α`
 
-**The four statements** (pinned, moved verbatim from `Statements.lean`).
-* `theorem52_canonical` (K_αf, f_∅ = 0): h = 0 on 𝔹. The form is u = ∂̄*_αv: coclosed, with ∂̄u = q, and q is the projection of f: closed, and f − q = r coclosed.
-* `theorem52_proj`: P_αf = q + h ∈ 𝓔_*.
-* `theorem52_adjoint` (K*_αf): the form is w = ∂̄v, w_∅ = 0. Let `IsCanonical g u′`: u′ coclosed, ∂̄u′ = π, π = P_αg. Then
-  (u′,f) = (u′, q+h) + (u′, r) = 0 + (π, w) = (g, w) − (g−π, w) = (g, w): u′ ⟂ the closed form q+h; `ip_eq_of_eqB` for r = ∂̄*_αw; g−π ⟂ the closed form w (∂̄w = ∂̄²v = 0).
-* `theorem52_box`: v, and h as the projection of the function f_∅. It must be shown that f_0 − h is coclosed, f_0 the degree 0 part of f. In degree 0, q_∅ = (∂̄u)_∅ = 0, so f_∅ − h_∅ = r_∅ = (∂̄*_αw¹)_∅, with
-  w¹ the part of w of degree 1, and (∂̄*_αw¹)_J = 0 for J ≠ ∅ since |J∪l| ≠ 1. So f_0 − h = ∂̄*_αw¹ on 𝔹, coclosed.
+With `E g = Σ_k z_k ∂_k g` (`eulerFn`), one summand of `∂̄*_α` is
 
-## 9. Requests
+```lean
+def starTerm (l : Fin n) (c : ℂ) (g : (Fin n → ℂ) → ℂ) (z : Fin n → ℂ) : ℂ :=
+  -dz l g z + conj (z l) * (eulerFn g z + c * g z)
+```
 
-*To the coordinator, at integration:*
-1. Delete `Stub/D.lean`; in `Regularity/Calculus.lean` replace its import by the modules of M03 and M04. The statements of the stub agree with those of bp-A and bp-C by a textual comparison (`D` in `IsWeakDbar.of_contDiffOn` is
-   a `variable` there; `toForm` is written through `pev` in C). The module was also compiled, as a trial, against the real files `PolyForms/*` and `Stub/C` of bp-C: no error and no clash of names.
-2. `isDefining_rhoBall` and `dbarStar_rhoBall` are defined **both** in bp-A (`Adjoint/Formal`) and in bp-C (`PolyForms/BallMetric`): one must go.
-3. `Fibre/Wirtinger.lean` is here only as a copy of bp-A; keep A's.
+and `dbarStarBall_eq` writes `(∂̄*_α f)_J` as the signed sum over `l ∉ J` of `starTerm` with
+constant `α + n − |J| − 1`.
 
-*Used from A:* `ipConst`, `ipConst_pos`, `ip_conj_symm`, `ip_congr_ae`, `ip_sub_left`, `ip_add_right`, `MemL2.sub`, `integrableOn_rpow`, `MemL2.of_smoothUpTo`, `SmoothUpTo.exists_dbar`,
-`SmoothUpTo.exists_dbarStar`, `prop36`, `IsWeakDbar.of_contDiffOn`, `isDefining_rhoBall`, `dbarStar_rhoBall`.
-*Used from C:* `density_rhoBall`, `sum_norm_wedge_sq_le`, `IsPoly.{contDiff,memL2,add,sub,lieDz,polyN}`, `dbar_dbar_of_isPoly`, `polyN_comm`, `polyN_add`, `polyHarm_apply`, `dbar_polyHarm`, `polyHarm_eq_zero`,
-`norm_polyN_le`, and the definitions `PForm`, `toForm`, `IsPoly`, `boxBall`, `polyN`, `polyHarm`.
+```lean
+theorem dz_starTerm (hg : ContDiff ℝ ∞ g) (j l : Fin n) (c : ℂ) (z : Fin n → ℂ) :
+    dz j (starTerm l c g) z = starTerm l (c + 1) (dz j g) z
+```
+
+*Proof.* `∂_j (E g) = ∂_j g + E(∂_j g)`, because `∂_j z_k = [j=k]` and second derivatives commute.
+Since `∂_j z̄_l = 0`,
+`∂_j[−∂_l g + z̄_l(E g + c g)] = −∂_l(∂_j g) + z̄_l(E(∂_j g) + (c+1) ∂_j g)`. □
+
+```lean
+theorem rot_starTerm (hg : ContDiff ℝ ∞ g) (j l : Fin n) (c : ℂ) (z : Fin n → ℂ) :
+    rot j (starTerm l c g) z =
+      starTerm l c (rot j g) z - (if j = l then 1 else 0) * starTerm l c g z
+```
+
+*Proof.* `rot j (E g) = E (rot j g)`: apply the Leibniz rule to each `z_k ∂_k g`; the term
+`z_j ∂_j g` from `L_j z_k` cancels the commutator from `rot_dz`. Then apply `L_j` to the two parts
+of `starTerm`: the factor `∂_l` and the factor `z̄_l` each give `−[j=l]` times the same part. □
+
+`starTerm_sub_mul` is linearity of `starTerm` in `g`.
+
+### 2.4 Commutation of `∂_j` and `L_j` with `∂̄`, `∂̄*_α`, `□_α`
+
+All statements are for forms smooth on all of `ℂ^n` (`Smooth`).
+
+```lean
+theorem lieDz_dbar_of_smooth (hf : Smooth f) (j : Fin n) : lieDz j (dbar f) = dbar (lieDz j f)
+```
+
+*Proof.* `∂_j` passes through the sum and commutes with each `∂̄_l`. □
+
+```lean
+theorem lieDz_dbarStarBall_of_smooth (hf : Smooth f) (j : Fin n) (α : ℝ) :
+    lieDz j (dbarStarBall α f) = dbarStarBall (α + 1) (lieDz j f)
+```
+
+*Proof.* Term by term, by `dz_starTerm`. The constant `α + n − |J| − 1` increases by 1, which is the
+change `α → α+1`. This is Proposition 3.2 of the paper on smooth forms. □
+
+```lean
+theorem lieRot_dbar_of_smooth (hf : Smooth f) (j : Fin n) :
+    lieRot j (dbar f) = dbar (lieRot j f)
+```
+
+*Proof.* Compare the summands over `l ∈ J`. Use `rot_dzbar`. If `j = l`, the extra term `∂̄_l f`
+from the commutator equals the difference of the weights of `J` and `J∖{l}`. If `j ≠ l`, both
+weights agree. □
+
+```lean
+theorem lieRot_dbarStarBall_of_smooth (hf : Smooth f) (j : Fin n) (α : ℝ) :
+    lieRot j (dbarStarBall α f) = dbarStarBall α (lieRot j f)
+```
+
+*Proof.* The same comparison for `l ∉ J`, with `rot_starTerm` and `starTerm_sub_mul`. □
+
+```lean
+theorem lieDz_boxBall_of_smooth (hf : Smooth f) (j : Fin n) (α : ℝ) :
+    lieDz j (boxBall α f) = boxBall (α + 1) (lieDz j f)
+```
+
+```lean
+theorem lieRot_boxBall_of_smooth (hf : Smooth f) (j : Fin n) (α : ℝ) :
+    lieRot j (boxBall α f) = boxBall α (lieRot j f)
+```
+
+*Proof.* `□_α = ∂̄∂̄*_α + ∂̄*_α∂̄`. Apply the four statements above to each composition, and use
+additivity of `∂_j` and `L_j`. □
+
+## 3. Weighted identities and Hardy (`Regularity/Hardy.lean`)
+
+### 3.1 The weight and `E2`
+
+| Lean | Content |
+|---|---|
+| `rp_of_mem`, `rp_of_notMem`, `rp_pos`, `rp_le_one` | `r = −ρ` in `B`, `r = 0` outside, `0 < r ≤ 1` in `B` |
+| `isOpen_domBall`, `isCompact_cball`, `volume_ball_lt_top` | the ball is open, bounded, of finite measure |
+| `integrableOn_rp_mul`, `integrableOn_E2` | for `s ≥ 0` and continuous `g` the integrals converge |
+| `E2_nonneg`, `E2_mono` | `E_s ≥ 0`, and `E_t ≤ E_s` for `0 ≤ s ≤ t` |
+| `E2_add_le` | `E_s(g+h) ≤ 2E_s(g) + 2E_s(h)` |
+| `E2_const_mul`, `E2_mul_le` | `E_s(cg) = \|c\|²E_s(g)`; `E_s(ag) ≤ E_s(g)` if `\|a\| ≤ 1` on `B` |
+| `hasDerivAt_max_rpow`, `hasFDerivAt_rp_rpow`, `contDiff_rp_rpow` | `r^s` is `C¹` on `ℂ^n` for `s > 1` |
+
+### 3.2 Integration by parts
+
+```lean
+theorem integral_fderiv_rp_mul (hs : 1 < s) (hh : ContDiff ℝ 1 h) (w : Fin n → ℂ) :
+    ∫ z in dom (rhoBall n), ((rp z ^ s : ℝ) : ℂ) * fderiv ℝ h z w =
+      s * ∫ z in dom (rhoBall n), ((rp z ^ (s - 1) : ℝ) : ℂ) *
+        (fderiv ℝ (rhoBall n) z w * h z)
+```
+
+*Proof.* `r^s h` is `C¹` with compact support. So the integral of its derivative along `w` over
+`ℂ^n` is zero (Tau Ceti, `integral_fderiv_apply_eq_zero_of_hasCompactSupport`). The integrand
+vanishes outside `B`, and `∂_w(r^s h) = r^s ∂_w h − s r^{s−1} (∂_wρ) h`. □
+
+```lean
+theorem integral_rp_dz (hs : 1 < s) (hh : ContDiff ℝ 1 h) (j : Fin n) :
+    ∫ z in dom (rhoBall n), ((rp z ^ s : ℝ) : ℂ) * dz j h z =
+      s * ∫ z in dom (rhoBall n), ((rp z ^ (s - 1) : ℝ) : ℂ) * (conj (z j) * h z)
+```
+
+```lean
+theorem integral_rp_dzbar (hs : 1 < s) (hh : ContDiff ℝ 1 h) (j : Fin n) :
+    ∫ z in dom (rhoBall n), ((rp z ^ s : ℝ) : ℂ) * dzbar j h z =
+      s * ∫ z in dom (rhoBall n), ((rp z ^ (s - 1) : ℝ) : ℂ) * (z j * h z)
+```
+
+*Proof.* For the first, combine the previous identity in the two real directions of the `j`-th
+coordinate; there `∂ρ` equals `2 Re z_j` and `2 Im z_j`. The second follows from the first applied
+to `h̄`, by conjugation. □
+
+```lean
+theorem integral_radial (hs : 1 < s) (hh : ContDiff ℝ ∞ h) :
+    2 * s * ∫ z in dom (rhoBall n), ((rp z ^ (s - 1) : ℝ) : ℂ) * ((∑ j, ‖z j‖ ^ 2 : ℝ) * h z) =
+      ∫ z in dom (rhoBall n), ((rp z ^ s : ℝ) : ℂ) * (2 * n * h z + radial h z)
+```
+
+Here `radial v = Σ_j (z_j ∂_j v + z̄_j ∂̄_j v)`:
+
+```lean
+def radial (v : (Fin n → ℂ) → ℂ) (z : Fin n → ℂ) : ℂ :=
+  ∑ j, (z j * dz j v z + conj (z j) * dzbar j v z)
+```
+
+*Proof.* Apply `integral_rp_dz` to `z_j h` and `integral_rp_dzbar` to `z̄_j h`, and add over `j`.
+The left side of the sum is `∫ r^s (2n h + radial h)` and the right side is
+`2s ∫ r^{s−1} |z|² h`. □
+
+### 3.3 Exchange of `∂̄_j` for `∂_j`
+
+```lean
+theorem integral_dzbar_sq (hs : 1 < s) (hv : ContDiff ℝ ∞ v) (j : Fin n) :
+    ((E2 s (dzbar j v) : ℝ) : ℂ) = (E2 s (dz j v) : ℝ) -
+      s * ∫ z in dom (rhoBall n), ((rp z ^ (s - 1) : ℝ) : ℂ) * (rot j v z * conj (v z))
+```
+
+*Proof.* Apply `integral_rp_dz` to `(∂̄_j v) v̄` and `integral_rp_dzbar` to `(∂_j v) v̄`:
+
+    ∫ r^s (∂_j∂̄_j v · v̄ + |∂̄_j v|²) = s ∫ r^{s−1} z̄_j (∂̄_j v) v̄,
+    ∫ r^s (∂_j∂̄_j v · v̄ + |∂_j v|²) = s ∫ r^{s−1} z_j (∂_j v) v̄.
+
+Subtract. The second derivatives cancel. □
+
+```lean
+theorem E2_dzbar_le (hs : 1 < s) (hv : ContDiff ℝ ∞ v) (j : Fin n) :
+    E2 s (dzbar j v) ≤ E2 s (dz j v) + s / 2 * (E2 (s - 1) (rot j v) + E2 (s - 1) v)
+```
+
+*Proof.* In the identity, `|(L_j v) v̄| ≤ (|L_j v|² + |v|²)/2`. □
+
+### 3.4 Hardy's inequality
+
+```lean
+theorem hardy_identity {t : ℝ} (ht : 1 < t) (hv : ContDiff ℝ ∞ v) :
+    t * E2 (t - 1) v = (n + t) * E2 t v +
+      ∫ z in dom (rhoBall n), rp z ^ t * (radial v z * conj (v z)).re
+```
+
+*Proof.* Apply `integral_radial` with `s = t` and `h = |v|²`. In `B`, `|z|² = 1 − r`, so the left
+side is `2t(E_{t−1}(v) − E_t(v))`. By `radial_normSq`, `radial |v|² = 2 Re((radial v) v̄)`, so the
+right side is `2n E_t(v) + 2∫ r^t Re((radial v) v̄)`. □
+
+```lean
+theorem hardy_aux (hs : 2 < s) (hv : ContDiff ℝ ∞ v) :
+    E2 (s - 2) v ≤ 2 * (n + 1) ^ 2 * E2 s v + 2 * E2 s (radial v)
+```
+
+*Proof.* Put `t = s − 1` and write `R v` for `radial v`. The identity reads
+
+    (s−1) E_{s−2}(v) = (n+s−1) E_{s−1}(v) + ∫ r^{s−1} Re((Rv) v̄).
+
+Multiply by `s−1`. Pointwise, with `V = |v|`, `R = |Rv|`,
+
+    (s−1) r^{s−1} ((n+s−1)V² + Re((Rv)v̄)) ≤ (s−1)²/2 · r^{s−2}V² + (n+s−1)² r^s V² + r^s R².
+
+This follows from the squares `r^{s−2}((s−1)V/2 − (n+s−1)rV)² ≥ 0` and
+`r^{s−2}((s−1)V/2 − rR)² ≥ 0`. After integration,
+`(s−1)²/2 · E_{s−2}(v) ≤ (n+s−1)² E_s(v) + E_s(Rv)`. Since `s−1 > 1`, one has
+`n+s−1 ≤ (s−1)(n+1)` and `E_s(Rv) ≤ (s−1)² E_s(Rv)`. Divide by `(s−1)²`. □
+
+```lean
+theorem hardy (hs : 2 ≤ s) (hv : ContDiff ℝ ∞ v) :
+    E2 (s - 2) v ≤ 2 * (n + 1) ^ 2 * E2 s v + 2 * E2 s (radial v)
+```
+
+*Proof.* For `s > 2` this is `hardy_aux`. For `s = 2`, apply `hardy_aux` with `s = 2 + e_k`,
+`e_k = 1/(k+1)`. The right side is at most the one with `s = 2`, by `E2_mono`. The left side
+`E_{e_k}(v)` tends to `E_0(v)` by dominated convergence. □
+
+## 4. Null families (`Regularity/Words.lean`)
+
+A *null class* is a notion of convergence to 0 on `B` that respects equality on `B`, sums, and
+multiplication by continuous functions.
+
+```lean
+structure IsNullClass (Q : (ι → (Fin n → ℂ) → ℂ) → Prop) : Prop where
+  congr : ∀ {a b : ι → (Fin n → ℂ) → ℂ}, (∀ i, EqOn (a i) (b i) (dom (rhoBall n))) → Q a → Q b
+  add : ∀ {a b : ι → (Fin n → ℂ) → ℂ}, (∀ i, ContinuousOn (a i) (dom (rhoBall n))) →
+    (∀ i, ContinuousOn (b i) (dom (rhoBall n))) → Q a → Q b → Q fun i z ↦ a i z + b i z
+  mul : ∀ {a : ι → (Fin n → ℂ) → ℂ} (c : (Fin n → ℂ) → ℂ), Continuous c →
+    (∀ i, ContinuousOn (a i) (dom (rhoBall n))) → Q a → Q fun i z ↦ c z * a i z
+```
+
+The two examples are uniform convergence and convergence in `L²(dm)`:
+
+```lean
+def UnifNull (l : Filter ι) (a : ι → (Fin n → ℂ) → ℂ) : Prop :=
+  ∀ ε > 0, ∀ᶠ i in l, ∀ z ∈ dom (rhoBall n), ‖a i z‖ ≤ ε
+```
+
+```lean
+def L2Null (l : Filter ι) (a : ι → (Fin n → ℂ) → ℂ) : Prop :=
+  Tendsto (fun i ↦ eLpNorm (a i) 2 (volume.restrict (dom (rhoBall n)))) l (𝓝 0)
+```
+
+`isNullClass_unif` and `isNullClass_L2` prove the axioms: for a product one uses that a continuous
+function is bounded on `B` (`exists_bound_ball`). `UnifNull.l2Null` holds because `B` has finite
+measure.
+
+A family is *null with all derivatives* if
+
+```lean
+structure AllNull (Q : (ι → (Fin n → ℂ) → ℂ) → Prop) (g : ι → (Fin n → ℂ) → ℂ) : Prop where
+  smooth : ∀ i, ContDiffOn ℝ ∞ (g i) (dom (rhoBall n))
+  null : ∀ D, Q fun i ↦ wd D (g i)
+```
+
+*Closure properties* (namespace `AllNull`; `Q` a null class).
+
+| Lean | Content and proof |
+|---|---|
+| `congr` | equality on `B` preserves the property (`wd_congr`) |
+| `dz`, `dzbar` | stable under one derivative: append a letter to the word (`wd_append`) |
+| `add`, `const_mul`, `sub`, `zero`, `sum` | linearity |
+| `rot`, `lieRot`, `starTerm` | composed of derivatives, sums and smooth factors |
+| `dbar`, `dbarStarBall`, `boxBall` | the operators of the complex, coefficient by coefficient |
+| `l2Null` | uniformly null with all derivatives implies null in `L²` with all derivatives |
+
+The step that needs a proof is multiplication by a smooth function:
+
+```lean
+theorem mul (hQ : IsNullClass Q) {c : (Fin n → ℂ) → ℂ} (hc : ContDiff ℝ ∞ c)
+    (hg : AllNull Q g) : AllNull Q fun i z ↦ c z * g i z
+```
+
+*Proof.* Induction on the word, removing its innermost letter `d`:
+`D d (c g) = D ((d c) g) + D (c (d g))`. The induction hypothesis applies to both terms, for the
+pairs `(d c, g)` and `(c, d g)`. The empty word is the axiom `mul` of the null class. □
+
+## 5. The a priori estimate (`Regularity/Estimate.lean`)
+
+### 5.1 Polynomial functions
+
+```lean
+def IsPolyFun (g : (Fin n → ℂ) → ℂ) : Prop :=
+  ∃ p : MvPolynomial (Fin n ⊕ Fin n) ℂ,
+    (fun z ↦ MvPolynomial.eval (Sum.elim z fun j ↦ conj (z j)) p) = g
+```
+
+`isPoly_iff` says that `IsPoly f` (M04) means that every coefficient is a polynomial function.
+Polynomial functions contain the constants, `z_j`, `z̄_j`, are stable under sums and products, and
+satisfy an induction principle (`IsPolyFun.induction`). They are smooth (`IsPolyFun.contDiff`) and
+stable under `∂_j`, `∂̄_j` (`IsPolyFun.dz_dzbar`). Hence `IsPoly.smooth` and `IsPoly.lieRot`.
+
+### 5.2 Commutation of `N_α`
+
+```lean
+theorem lieDz_polyN' (hα : 0 < α) (hf : IsPoly f) (j : Fin n) :
+    lieDz j (polyN α f) = polyN (α + 1) (lieDz j f)
+```
+
+```lean
+theorem lieRot_polyN (hα : 0 < α) (hf : IsPoly f) (j : Fin n) :
+    lieRot j (polyN α f) = polyN α (lieRot j f)
+```
+
+*Proof.* M04 gives `polyN_comm`: an additive operator `T` on polynomial forms with
+`T □_α = □_β T` satisfies `T N_α = N_β T`. Apply it to `T = ∂_j` with `β = α+1`, and to `T = L_j`
+with `β = α`, using §2.4. □
+
+```lean
+theorem rot_wd_polyN (hα : 0 < α) (hf : IsPoly f) (j : Fin n) (D : List (Fin n ⊕ Fin n))
+    (J : Finset (Fin n)) : rot j (wd D (polyN α f J)) = fun z ↦
+      wd D (polyN α (lieRot j f) J) z +
+        ((if j ∈ J then 1 else 0) + wdChar j D) * wd D (polyN α f J) z
+```
+
+*Proof.* `rot j (g_J) = (L_j g)_J + [j∈J] g_J`. Apply this to `g = N_α f`, commute `L_j` with the
+word by `rot_wd`, and commute `L_j` with `N_α`. □
+
+### 5.3 The norm of `L²_α`
+
+```lean
+theorem density_self (f : Form n) {z : Fin n → ℂ} (hz : z ∈ dom (rhoBall n)) :
+    density (rhoBall n) α f f z = ((2 ^ n * rp z ^ (α - 1) *
+      (rp z * ∑ J, ‖f J z‖ ^ 2 + ∑ J, ‖wedge z (f · z) J‖ ^ 2) : ℝ) : ℂ)
+```
+
+*Proof.* `density_rhoBall` (M02) with `r = −ρ`. □
+
+```lean
+theorem E2_le_ip (hα : 0 < α) (hf : IsPoly f) (J : Finset (Fin n)) :
+    ipConst n α * 2 ^ n * E2 α (f J) ≤ (ip (rhoBall n) α f f).re
+```
+
+*Proof.* By `ip_self_eq`, `(f,f)_α` is `c_α 2^n` times the integral of
+`r^{α−1}(r Σ|f_J|² + Σ|(z∧f)_J|²)`, where `c_α` is `ipConst n α`. Drop the wedge term and all but
+one `J`. □
+
+```lean
+theorem exists_ip_le (hα : 0 < α) : ∃ C, ∀ (f : Form n) (ε : ℝ),
+    (∀ J, ∀ z ∈ dom (rhoBall n), ‖f J z‖ ≤ ε) → (ip (rhoBall n) α f f).re ≤ C * ε ^ 2
+```
+
+*Proof.* If `|f_J| ≤ ε`, then `Σ|(z∧f)_J|² ≤ n|z|² Σ|f_J|²` (`sum_norm_wedge_sq_le`, M04), so the
+bracket is at most `(n+1) 2^n ε²`. The weight `r^{α−1}` is integrable for `α > 0`. □
+
+### 5.4 Length zero
+
+```lean
+theorem tendsto_E2_polyN_nil (hα : 0 < α) (hF : ∀ i, IsPoly (F i))
+    (h : ∀ J, AllNull (UnifNull l) fun i ↦ F i J) (J : Finset (Fin n)) :
+    Tendsto (fun i ↦ E2 α (polyN α (F i) J)) l (𝓝 0)
+```
+
+*Proof.* If `|F_i J| ≤ ε` on `B` for all `J`, then by `E2_le_ip`, `norm_polyN_le`
+(`α²‖N_α f‖² ≤ ‖f‖²`, M04) and `exists_ip_le`,
+`α² c_α 2^n E_α((N_α F_i)_J) ≤ C ε²`. □
+
+### 5.5 All derivatives, with weight
+
+```lean
+theorem tendsto_E2_polyN (b : ℕ) : ∀ (k : ℕ) (D : List (Fin n ⊕ Fin n)), barCount D = b →
+    D.length = k → ∀ {α : ℝ}, 0 < α → ∀ {F : ι → Form n}, (∀ i, IsPoly (F i)) →
+    (∀ J, AllNull (UnifNull l) fun i ↦ F i J) → ∀ J,
+    Tendsto (fun i ↦ E2 (α + k) (wd D (polyN α (F i) J))) l (𝓝 0)
+```
+
+The statement: a word of length `k` applied to `N_α F_i` tends to 0 in `L²(r^{α+k})`.
+
+*Proof.* Strong induction on the number `b` of letters `∂̄` (`barCount`), and inside it induction on
+the length `k`, for all `α > 0` and all families at once. Length 0 is §5.4. Let the word be `d D`
+read from the outside.
+
+*Case `d = ∂_j`.* `∂_j` commutes with `D` (`wd_dz_comm`), so `wd (∂_j D) (N_α f) = wd D (∂_j N_α f)
+= wd D (N_{α+1} ∂_j f)`. The word `D` has the same number of `∂̄` and is shorter. The family `∂_jF`
+is uniformly null with all derivatives. Apply the inner induction with `α+1`; the exponent is
+`α+1+(k) = α+(k+1)`.
+
+*Case `d = ∂̄_j`.* Put `v_i = wd D (N_α F_i)_J` and `s = α+k+1 > 1`. By `E2_dzbar_le`,
+
+    E_s(∂̄_j v) ≤ E_s(∂_j v) + s/2 (E_{s−1}(L_j v) + E_{s−1}(v)).
+
+The words `∂_j D` and `D` have `b−1` letters `∂̄`, so the outer induction gives
+`E_s(∂_j v_i) → 0` and `E_{s−1}(v_i) → 0`. By `rot_wd_polyN`,
+`L_j v_i = wd D (N_α L_jF_i)_J + c v_i` with a constant `c`, and `L_jF` is again uniformly null.
+So `E_{s−1}(L_j v_i) → 0`. □
+
+### 5.6 Removing the weight
+
+```lean
+theorem tendsto_E2_radial {s : ℝ} (hs : 0 ≤ s) {v : ι → (Fin n → ℂ) → ℂ}
+    (hv : ∀ i, ContDiff ℝ ∞ (v i))
+    (h1 : ∀ j, Tendsto (fun i ↦ E2 s (dz j (v i))) l (𝓝 0))
+    (h2 : ∀ j, Tendsto (fun i ↦ E2 s (dzbar j (v i))) l (𝓝 0)) :
+    Tendsto (fun i ↦ E2 s (radial (v i))) l (𝓝 0)
+```
+
+*Proof.* `radial v = Σ_j (z_j∂_jv + z̄_j∂̄_jv)` and `|z_j| ≤ 1` in `B`. Use `E2_mul_le` and
+`E2_add_le`. □
+
+```lean
+theorem tendsto_E2_polyN_sub (hα : 0 < α) (hF : ∀ i, IsPoly (F i))
+    (h : ∀ J, AllNull (UnifNull l) fun i ↦ F i J) (J : Finset (Fin n)) (k : ℕ) :
+    ∀ D : List (Fin n ⊕ Fin n),
+      Tendsto (fun i ↦ E2 (max (α + D.length - k) 0) (wd D (polyN α (F i) J))) l (𝓝 0)
+```
+
+*Proof.* Induction on `k`, for all words `D`. `k = 0` is §5.5. For `k+1`, put
+`s = max(α+|D|+1−k, 2)`. Then `max(α+|D|−(k+1), 0) = s−2`. By Hardy's inequality,
+`E_{s−2}(v) ≤ 2(n+1)² E_s(v) + 2E_s(radial v)`. The induction hypothesis for the words `D`,
+`∂_j D`, `∂̄_j D`, with `E2_mono`, gives `E_s(v_i)`, `E_s(∂_j v_i)`, `E_s(∂̄_j v_i)` → 0. □
+
+```lean
+theorem null_polyN (hα : 0 < α) (hF : ∀ i, IsPoly (F i))
+    (h : ∀ J, AllNull (UnifNull l) fun i ↦ F i J) (J : Finset (Fin n)) :
+    AllNull (L2Null l) fun i ↦ polyN α (F i) J
+```
+
+*Proof.* Take `k ≥ α + |D|` in the previous statement. The exponent is 0, and `E_0(g)` is the square
+of the `L²(dm)` norm of `g` (`eLpNorm_eq_E2`). □
+
+## 6. Limits of smooth functions (`Regularity/Transfer.lean`)
+
+### 6.1 Null jets
+
+Tau Ceti's Sobolev spaces are written with iterated Fréchet derivatives. So convergence is restated
+for them:
+
+```lean
+def JetNull (l : Filter ι) (μ : Measure V) (Ω : Set V) (i : ℕ) (g : ι → V → W) : Prop :=
+  Tendsto (fun a ↦ eLpNorm (iteratedFDeriv ℝ i (g a)) 2 (μ.restrict Ω)) l (𝓝 0)
+```
+
+| Lean | Content |
+|---|---|
+| `aestronglyMeasurable_iteratedFDeriv` | measurability of the derivatives of a smooth function |
+| `JetNull.of_le` | a pointwise bound of one jet by another transfers the property |
+| `JetNull.clm`, `JetNull.congr`, `JetNull.add`, `JetNull.sum` | stability |
+| `JetNull.smul_measure`, `JetNull.comp` | change of the measure by a constant; change of variables by a linear isomorphism that preserves measures |
+
+### 6.2 The limit on a Euclidean space
+
+```lean
+theorem exists_limit_euclid (hc : Convex ℝ (Ω : Set E)) (hb : IsCompact (closure (Ω : Set E)))
+    {u : ℕ → E → ℝ} (cu : ∀ k, ContDiff ℝ ∞ (u k))
+    (hu : ∀ i, JetNull atTop volume (Ω : Set E) i fun p : ℕ × ℕ ↦ fun x ↦ u p.1 x - u p.2 x) :
+    ∃ g : E → ℝ, ContDiffOn ℝ ∞ g (closure (Ω : Set E)) ∧
+      ∀ i, JetNull atTop volume (Ω : Set E) i fun k x ↦ u k x - g x
+```
+
+*Proof.* For each `m`, the functions `u_k` have classes `w_{m,k}` in `W^{m,2}(Ω)`. The hypothesis
+and the bound of the Sobolev norm by the norms of the jets show that `(w_{m,k})_k` is a Cauchy
+sequence. Let `U_m` be its limit. The values of all `U_m` in `L²` are the same function `u`,
+because the values of `w_{m,k}` equal `u_k` almost everywhere. So `u` belongs to every `W^{m,2}`.
+By Tau Ceti's `Convex.exists_contDiffOn_closure_ae_eq_of_forall_wkp`, `u` agrees almost everywhere
+with a function `g` smooth on the closure of `Ω`. The jet of order `i` of `u_k − g` is bounded by
+the norm of `w_{i,k} − U_i`, which tends to 0. □
+
+### 6.3 Words and jets
+
+```lean
+theorem fderiv_eq_sum (g : (Fin n → ℂ) → ℂ) (z : Fin n → ℂ) :
+    fderiv ℝ g z = ∑ j, (dz j g z • ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin n ↦ ℂ) j +
+      dzbar j g z • (Complex.conjCLE.toContinuousLinearMap ∘L
+        ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin n ↦ ℂ) j))
+```
+
+```lean
+theorem AllNull.jetNull {g : ι → (Fin n → ℂ) → ℂ} (hg : AllNull (L2Null l) g) (i : ℕ) :
+    JetNull l volume (dom (rhoBall n)) i g
+```
+
+*Proof.* Induction on the order `i`. By `fderiv_eq_sum`, the derivative of `g` is a sum of
+`∂_j g` and `∂̄_j g` times constant linear forms. The induction hypothesis applies to `∂_j g` and
+`∂̄_j g`. □
+
+```lean
+theorem allNull_of_jetNull {g : ι → (Fin n → ℂ) → ℂ}
+    (cg : ∀ a, ContDiffOn ℝ ∞ (g a) (dom (rhoBall n)))
+    (hg : ∀ i, JetNull l volume (dom (rhoBall n)) i g) : AllNull (L2Null l) g
+```
+
+*Proof.* Induction on the word. `∂_j g` and `∂̄_j g` are fixed linear functions of `fderiv g`, and
+the jets of `fderiv g` of order `i` are the jets of `g` of order `i+1`. □
+
+### 6.4 The limit on the ball
+
+```lean
+theorem exists_limit {u : ℕ → (Fin n → ℂ) → ℂ} (cu : ∀ k, ContDiff ℝ ∞ (u k))
+    (hu : AllNull (L2Null atTop) fun p : ℕ × ℕ ↦ fun z ↦ u p.1 z - u p.2 z) :
+    ∃ v, ContDiffOn ℝ ∞ v (closure (dom (rhoBall n))) ∧
+      AllNull (L2Null atTop) fun k z ↦ u k z - v z
+```
+
+*Proof.* The ball is convex and has compact closure (`convex_domBall`,
+`isCompact_closure_domBall`). Pull back to `EuclideanSpace ℂ (Fin n)`, viewed as a real inner
+product space. Lebesgue measure and the pushed measure are constant multiples of each other. By
+`AllNull.jetNull` the jets of the differences `u_k − u_l` tend to 0. Apply `exists_limit_euclid` to
+the real and to the imaginary parts, return to `ℂ^n`, add the two limits, and use
+`allNull_of_jetNull`. □
+
+## 7. Approximation by polynomial forms (`Regularity/Approx.lean`)
+
+Here `nsq z = |z|² = Σ|z_j|²`, so `B = {nsq < 1}` (`mem_domBall`). The norm of `ℂ^n` in Lean is the
+sup norm, and `norm_sq_le_nsq` compares the two.
+
+### 7.1 Convolution with a polynomial
+
+```lean
+def conv (h q : (Fin n → ℂ) → ℂ) : (Fin n → ℂ) → ℂ :=
+  h ⋆[ContinuousLinearMap.mul ℝ ℂ, volume] q
+```
+
+```lean
+theorem isPolyFun_conv {q : (Fin n → ℂ) → ℂ} (hq : IsPolyFun q) : ∀ {h : (Fin n → ℂ) → ℂ},
+    Continuous h → HasCompactSupport h → IsPolyFun (conv h q)
+```
+
+*Proof.* Induction on the polynomial `q`. The nontrivial step is a factor `z_j`:
+`(z−w)_j = z_j − w_j`, so `h * (q z_j) = (h * q) z_j − (h w_j) * q`. The same for `z̄_j`. □
+
+```lean
+theorem wd_conv {h q : (Fin n → ℂ) → ℂ} (ch : ContDiff ℝ ∞ h) (hh : HasCompactSupport h)
+    (cq : Continuous q) (D : List (Fin n ⊕ Fin n)) : wd D (conv h q) = conv (wd D h) q
+```
+
+*Proof.* Induction on the word: differentiate under the integral on the factor `h`
+(`fderiv_conv`). The support of `wd D h` is in that of `h` (`hasCompactSupport_wd`). □
+
+### 7.2 The Landau kernels
+
+```lean
+def landauBase (u : Fin n → ℂ) : ℝ := 1 - nsq u / 9
+```
+
+```lean
+def landauMass (n k : ℕ) : ℝ := ∫ u in {u : Fin n → ℂ | nsq u ≤ 9}, landauBase u ^ k
+```
+
+```lean
+def landau (k : ℕ) (u : Fin n → ℂ) : ℂ := (((landauMass n k)⁻¹ * landauBase u ^ k : ℝ) : ℂ)
+```
+
+`isPolyFun_landau`: the kernel is a polynomial in `(z, z̄)`. `landauMass_pos`: the mass is positive.
+
+```lean
+theorem tendsto_landau {m : (Fin n → ℂ) → ℝ} (hm : Continuous m) :
+    Tendsto (fun k ↦ (landauMass n k)⁻¹ * ∫ u in {u : Fin n → ℂ | nsq u ≤ 9},
+      landauBase u ^ k * m u) atTop (𝓝 (m 0))
+```
+
+*Proof.* `1 − |u|²/9` has its unique maximum on `{|u| ≤ 3}` at 0, with value 1. Apply Mathlib's
+theorem on the concentration of the powers of a function at its maximum. □
+
+```lean
+theorem unifNull_conv_landau {G : (Fin n → ℂ) → ℂ} (cG : Continuous G) (hG : HasCompactSupport G)
+    (hs : tsupport G ⊆ {z | nsq z < 4}) :
+    UnifNull atTop fun k z ↦ conv G (landau k) z - G z
+```
+
+*Proof.* If `z ∈ B` and `G(z−u) ≠ 0`, then `|u| < 3` (`nsq_lt_nine`). So
+`(G * k_m)(z) = ∫_{|u|≤3} G(z−u) k_m(u)`, where `k_m` is the Landau kernel, and `G(z)` is the same
+integral with `G(z)` in place of `G(z−u)`. By uniform continuity and `|G| ≤ M`,
+`|G(z−u) − G(z)| ≤ μ(u) = ε/2 + (2M/δ²)|u|²`. The mean of `μ` against the kernel tends to
+`μ(0) = ε/2`. □
+
+```lean
+theorem allNull_conv_landau {h : (Fin n → ℂ) → ℂ} (ch : ContDiff ℝ ∞ h)
+    (hh : HasCompactSupport h) (hs : tsupport h ⊆ {z | nsq z < 4}) :
+    AllNull (UnifNull atTop) fun k z ↦ conv h (landau k) z - h z
+```
+
+*Proof.* `wd D (h * k_m − h) = (wd D h) * k_m − wd D h` on `B`, and the previous statement applies
+to `wd D h`. □
+
+### 7.3 Dilation and cut-off
+
+```lean
+theorem exists_wd_ext {g : (Fin n → ℂ) → ℂ} (hg : ContDiffOn ℝ ∞ g (closure (dom (rhoBall n))))
+    (D : List (Fin n ⊕ Fin n)) : ∃ G, ContDiffOn ℝ ∞ G (closure (dom (rhoBall n))) ∧
+      EqOn G (wd D g) (dom (rhoBall n))
+```
+
+*Proof.* Induction on the word, with derivatives taken within the closed ball, which is convex with
+interior. □
+
+`smul_mem_domBall` and `wd_dilate`: for `0 < t < 1`, `tz ∈ B` and
+`wd D (g(t·)) = t^{|D|} (wd D g)(t·)` on `B`. The factors are `t_k = 1 − 1/(k+2)`:
+
+```lean
+def dil (k : ℕ) : ℝ := 1 - 1 / ((k : ℝ) + 2)
+```
+
+```lean
+theorem allNull_dilate {g : (Fin n → ℂ) → ℂ}
+    (hg : ContDiffOn ℝ ∞ g (closure (dom (rhoBall n)))) :
+    AllNull (UnifNull atTop) fun k z ↦ g (dil k • z) - g z
+```
+
+*Proof.* Let `G` be the continuous extension of `wd D g` to the closed ball. On `B`,
+`wd D (g(t_k·) − g) = (t_k^{|D|} − 1) G(t_k z) + (G(t_k z) − G(z))`. The first term is small
+because `G` is bounded, the second by uniform continuity. □
+
+```lean
+theorem exists_test_eq {g : (Fin n → ℂ) → ℂ}
+    (hg : ContDiffOn ℝ ∞ g (closure (dom (rhoBall n)))) (k : ℕ) :
+    ∃ h, ContDiff ℝ ∞ h ∧ HasCompactSupport h ∧ tsupport h ⊆ {z | nsq z < 4} ∧
+      EqOn h (fun z ↦ g (dil k • z)) (dom (rhoBall n))
+```
+
+*Proof.* Choose `b > 1` with `t_k² b < 1`; then `b < 4`. Let `χ` be smooth, `χ = 1` for
+`|z|² ≤ 1`, `χ = 0` for `|z|² ≥ b` (built with `Real.smoothTransition`). Put
+`h = χ · g(t_k ·)`. Where `χ ≠ 0`, the point `t_k z` is in `B`, so `h` is smooth on `ℂ^n`. □
+
+### 7.4 The approximation theorem
+
+```lean
+theorem exists_polyFun_approx {g : (Fin n → ℂ) → ℂ}
+    (hg : ContDiffOn ℝ ∞ g (closure (dom (rhoBall n)))) :
+    ∃ p : ℕ → (Fin n → ℂ) → ℂ, (∀ k, IsPolyFun (p k)) ∧
+      AllNull (UnifNull atTop) fun k z ↦ p k z - g z
+```
+
+*Proof.* Take `h_k` from `exists_test_eq`. There are finitely many words of length at most `k`. By
+`allNull_conv_landau`, choose `m(k)` such that all of these derivatives of
+`h_k * k_{m(k)} − h_k` are at most `1/(k+1)` on `B`. Put `p_k = h_k * k_{m(k)}`, a polynomial by
+`isPolyFun_conv`. Then `p_k − g = (p_k − h_k) + (g(t_k·) − g)` on `B`; both families are uniformly
+null with all derivatives. □
+
+```lean
+theorem exists_poly_approx_smooth {f : Form n} (hf : SmoothUpTo (rhoBall n) f) :
+    ∃ p : ℕ → Form n, (∀ k, IsPoly (p k)) ∧ (∀ J, f J = 0 → ∀ k, p k J = 0) ∧
+      ∀ J, AllNull (UnifNull atTop) fun k z ↦ p k J z - f J z
+```
+
+*Proof.* Apply the previous statement to each coefficient. For `f J = 0` take `p_k J = 0`. □
+
+`UnifNull.eventually_closure` extends a uniform bound from `B` to the closed ball, for continuous
+functions.
+
+## 8. The decomposition and Theorem 5.2 (`Regularity.lean`)
+
+### 8.1 Equality on the open ball
+
+```lean
+def EqB (f g : Form n) : Prop := ∀ J, EqOn (f J) (g J) (dom (rhoBall n))
+```
+
+```lean
+def SmoothB (f : Form n) : Prop := ∀ J, ContDiffOn ℝ ∞ (f J) (dom (rhoBall n))
+```
+
+| Lean | Content |
+|---|---|
+| `dbar_congr`, `dbarStarBall_congr` | the operators depend only on the values on `B` |
+| `dbar_sub`, `dbarStarBall_sub`, `boxBall_sub` | linearity on forms smooth on `B` |
+| `exists_rep_dbar`, `exists_rep_dbarStar` | for `f` smooth on the closed ball, `∂̄f` and `∂̄*_α f` agree on `B` with forms smooth on the closed ball (M02) |
+| `eqOn_zero_of_null` | a constant family that is null in `L²` vanishes on `B`, by continuity |
+| `UnifNull.comp_tendsto` | change of the index filter |
+
+```lean
+theorem dbar_dbar_eqB (hf : SmoothUpTo (rhoBall n) f) : EqB (dbar (dbar f)) 0
+```
+
+*Proof.* Take polynomial forms `p_k → f` (§7). `∂̄∂̄p_k = 0` (M04). So
+`∂̄∂̄(p_k − f) = −∂̄∂̄f`, a constant family. It is null in `L²` because `∂̄` preserves null
+families. □
+
+### 8.2 The limit of `N_α p_k`
+
+```lean
+theorem exists_limit_polyN (hα : 0 < α) {p : ℕ → Form n} (hp : ∀ k, IsPoly (p k))
+    (h : ∀ J, AllNull (UnifNull atTop) fun k z ↦ p k J z - f J z) :
+    ∃ v, SmoothUpTo (rhoBall n) v ∧
+      ∀ J, AllNull (L2Null atTop) fun k z ↦ polyN α (p k) J z - v J z
+```
+
+*Proof.* The family `p_k − p_l`, indexed by pairs, is uniformly null with all derivatives. By
+`null_polyN` and the linearity of `N_α` (`polyN_add`), `N_α p_k − N_α p_l` is null in `L²` with all
+derivatives. Apply `exists_limit` to each coefficient. □
+
+### 8.3 The decomposition
+
+```lean
+theorem exists_box (hα : 0 < α) (hf : SmoothUpTo (rhoBall n) f) :
+    ∃ v, SmoothUpTo (rhoBall n) v ∧ (∀ J ≠ ∅, EqOn ((f - boxBall α v) J) 0 (dom (rhoBall n))) ∧
+      EqB (dbar (f - boxBall α v)) 0 ∧ (f ∅ = 0 → EqB (f - boxBall α v) 0)
+```
+
+*Proof.* Take `p_k` and `v` as above. Let `P p = p − □_αN_α p` (`polyHarm`). By §4, `□_α` preserves
+null families, so `P p_k → f − □_αv` in `L²` with all derivatives. `P p_k` vanishes in positive
+degree and `∂̄P p_k = 0`; if `f ∅ = 0`, then `p_k ∅ = 0` and `P p_k = 0`. These three properties
+pass to the limit by `eqOn_zero_of_null`. □
+
+```lean
+theorem exists_smooth_decomp (hα : 0 < α) (hf : SmoothUpTo (rhoBall n) f) :
+    ∃ v u w q r h : Form n, SmoothUpTo (rhoBall n) v ∧ SmoothUpTo (rhoBall n) u ∧
+      SmoothUpTo (rhoBall n) w ∧ SmoothUpTo (rhoBall n) q ∧ SmoothUpTo (rhoBall n) r ∧
+      SmoothUpTo (rhoBall n) h ∧ EqB u (dbarStarBall α v) ∧ EqB w (dbar v) ∧ w ∅ = 0 ∧
+      EqB q (dbar u) ∧ EqB r (dbarStarBall α w) ∧ EqB f (q + r + h) ∧ EqB (dbar h) 0 ∧
+      (∀ J ≠ ∅, h J = 0) ∧ (f ∅ = 0 → EqB h 0) ∧ EqB (boxBall α v) (q + r)
+```
+
+*Proof.* Take `v` from `exists_box`. Let `u`, `w`, `q`, `r` be smooth representatives of
+`∂̄*_αv`, `∂̄v`, `∂̄u`, `∂̄*_αw`, with `w ∅ = 0`. Then `□_αv = q + r` on `B`. Let `h` be the
+function `f ∅ − q ∅ − r ∅`, with all other coefficients 0. It agrees with `f − □_αv` on `B`. □
+
+### 8.4 Closed and coclosed forms
+
+```lean
+theorem isWeakDbar_of_eqB (hf : SmoothUpTo (rhoBall n) f) (e : EqB g (dbar f)) :
+    IsWeakDbar (dom (rhoBall n)) f g
+```
+
+```lean
+theorem isClosedL2_of_dbar_eq (hα : 0 < α) (hf : SmoothUpTo (rhoBall n) f)
+    (e : EqB (dbar f) 0) : IsClosedL2 (rhoBall n) α f
+```
+
+```lean
+theorem ip_eq_of_eqB (hα : 0 < α) (hv : SmoothUpTo (rhoBall n) v)
+    (e : EqB u (dbarStarBall α v)) (hf : MemL2 (rhoBall n) α f) (hg : MemL2 (rhoBall n) α g)
+    (hfg : IsWeakDbar (dom (rhoBall n)) f g) :
+    ip (rhoBall n) α f u = ip (rhoBall n) α g v
+```
+
+*Proof.* `prop36` (M02): `∂̄*_αv` is the von Neumann adjoint of `∂̄` applied to `v`. □
+
+```lean
+theorem isCoclosedL2_of_eqB (hα : 0 < α) (hv : SmoothUpTo (rhoBall n) v)
+    (hu : MemL2 (rhoBall n) α u) (e : EqB u (dbarStarBall α v)) :
+    IsCoclosedL2 (rhoBall n) α u
+```
+
+*Proof.* If `g` is closed in `L²_α`, then `(g, u)_α = (0, v)_α = 0` by `ip_eq_of_eqB`. □
+
+```lean
+theorem isProj_of_decomp {q r : Form n} (hα : 0 < α) (hf : SmoothUpTo (rhoBall n) f)
+    (hu : SmoothUpTo (rhoBall n) u) (hw : SmoothUpTo (rhoBall n) w)
+    (hq : SmoothUpTo (rhoBall n) q) (hh : SmoothUpTo (rhoBall n) h) (eq : EqB q (dbar u))
+    (er : EqB r (dbarStarBall α w)) (ef : EqB f (q + r + h)) (eh : EqB (dbar h) 0) :
+    IsProj (rhoBall n) α f (q + h)
+```
+
+*Proof.* `q + h` is closed: `∂̄q = ∂̄∂̄u = 0` and `∂̄h = 0`. The difference `f − (q+h)` agrees with
+`∂̄*_αw` on `B`, so it is coclosed. □
+
+`EqB.ae_eq`, `EqB.symm`, `EqB.trans`, `IsWeakDbar.congr_right`, `ip_zero_left` are the
+bookkeeping lemmas used here.
+
+### 8.5 Theorem 5.2
+
+```lean
+theorem theorem52_canonical (hα : 0 < α) (hf : SmoothUpTo (rhoBall n) f) (h0 : f ∅ = 0) :
+    ∃ u, SmoothUpTo (rhoBall n) u ∧ IsCanonical (rhoBall n) α f u
+```
+
+*Proof.* The solution is `u ∈ 𝓔_*` from the decomposition. It is coclosed (it represents `∂̄*_αv`).
+`∂̄u = q` on `B`, and `q` is the projection of `f`: `q` is closed, and `f − q = r` represents
+`∂̄*_αw`, because `h = 0` when `f ∅ = 0`. □
+
+```lean
+theorem theorem52_proj (hα : 0 < α) (hf : SmoothUpTo (rhoBall n) f) :
+    ∃ p, SmoothUpTo (rhoBall n) p ∧ IsProj (rhoBall n) α f p
+```
+
+*Proof.* `isProj_of_decomp`: the projection is `q + h`. □
+
+```lean
+theorem theorem52_adjoint (hα : 0 < α) (hf : SmoothUpTo (rhoBall n) f) :
+    ∃ v, SmoothUpTo (rhoBall n) v ∧ v ∅ = 0 ∧
+      ∀ g u, IsCanonical (rhoBall n) α g u → ip (rhoBall n) α u f = ip (rhoBall n) α g v
+```
+
+*Proof.* The adjoint is `w` (the representative of `∂̄v`); `w ∅ = 0`. Let `u'` be the canonical
+solution for `g` and `π` the projection of `g`, so `∂̄u' = π`. `q + h` is closed and `u'` is
+coclosed, so `(u', f)_α = (u', r)_α`. By `ip_eq_of_eqB`, `(u', r)_α = (π, w)_α`. `w` is closed and
+`g − π` is coclosed, so `(π, w)_α = (g, w)_α`. □
+
+```lean
+theorem theorem52_box (hα : 0 < α) (hf : SmoothUpTo (rhoBall n) f) : ∃ v p,
+    SmoothUpTo (rhoBall n) v ∧ IsProj (rhoBall n) α (fun J ↦ if J = ∅ then f ∅ else 0) p ∧
+      ∀ J, EqOn (dbar (dbarStarBall α v) J + dbarStarBall α (dbar v) J) (f J - p J)
+        (dom (rhoBall n))
+```
+
+*Proof.* The projection of the degree-zero part `f₀` of `f` is `h`: `h` is closed, and `f₀ − h`
+agrees on `B` with `∂̄*_α w₁`, where `w₁` is the part of `w` of degree one. In degree zero this is
+`f ∅ − h = r ∅`, because `q ∅ = 0`. In positive degrees both sides vanish. The equation is
+`□_αv = q + r = f − h`. □
 
 ## 10. NOTEBOOK candidates
 
@@ -216,71 +958,3 @@ polyHarm p_k = 0 if p_k,∅ = 0 — which holds if f_∅ = 0 by the last clause 
 * **Simplification** (sharpens N-92). Of the fields z_j∂_k − z̄_k∂̄_j only the diagonal ones are needed, by
   ∫r^s|∂̄_jv|² = ∫r^s|∂_jv|² − s∫r^{s−1}(L_jv)v̄; Hardy's inequality is needed only for s ≥ 2, where one integration by parts proves it.
 * **Simplification.** All parts of Theorem 5.2 follow from one statement: every f ∈ 𝓔_* is □_αv + h with v ∈ 𝓔_* and h a holomorphic function in 𝓔; then K_αf = ∂̄*_αv, K*_αf = ∂̄v, P_αf = ∂̄∂̄*_αv + h.
-
-## 11. The Lean statements
-
-All the statements are in the Lean files; these are the ones that other modules may use. Conventions: `variable {n : ℕ} {α : ℝ} {f : Form n}`, namespace `CH`.
-`exists_poly_approx_smooth` is uniform convergence of all derivatives on the *open* ball; `UnifNull.eventually_closure` gives the bound of order 0 on the closed ball. There is no `C^m` norm in the module.
-
-```lean
-def wd : List (Fin n ⊕ Fin n) → ((Fin n → ℂ) → ℂ) → (Fin n → ℂ) → ℂ
-  | [], g => g
-  | .inl j :: D, g => dz j (wd D g)
-  | .inr j :: D, g => dzbar j (wd D g)
-
-def UnifNull (l : Filter ι) (a : ι → (Fin n → ℂ) → ℂ) : Prop :=
-  ∀ ε > 0, ∀ᶠ i in l, ∀ z ∈ dom (rhoBall n), ‖a i z‖ ≤ ε
-
-def L2Null (l : Filter ι) (a : ι → (Fin n → ℂ) → ℂ) : Prop :=
-  Tendsto (fun i ↦ eLpNorm (a i) 2 (volume.restrict (dom (rhoBall n)))) l (𝓝 0)
-
-structure AllNull (Q : (ι → (Fin n → ℂ) → ℂ) → Prop) (g : ι → (Fin n → ℂ) → ℂ) : Prop where
-  smooth : ∀ i, ContDiffOn ℝ ∞ (g i) (dom (rhoBall n))
-  null : ∀ D, Q fun i ↦ wd D (g i)
-
-def rp (z : Fin n → ℂ) : ℝ := max (-rhoBall n z) 0
-
-def E2 (s : ℝ) (g : (Fin n → ℂ) → ℂ) : ℝ := ∫ z in dom (rhoBall n), rp z ^ s * ‖g z‖ ^ 2
-
-theorem hardy (hs : 2 ≤ s) (hv : ContDiff ℝ ∞ v) :
-    E2 (s - 2) v ≤ 2 * (n + 1) ^ 2 * E2 s v + 2 * E2 s (radial v)
-
-theorem exists_limit {u : ℕ → (Fin n → ℂ) → ℂ} (cu : ∀ k, ContDiff ℝ ∞ (u k))
-    (hu : AllNull (L2Null atTop) fun p : ℕ × ℕ ↦ fun z ↦ u p.1 z - u p.2 z) :
-    ∃ v, ContDiffOn ℝ ∞ v (closure (dom (rhoBall n))) ∧
-      AllNull (L2Null atTop) fun k z ↦ u k z - v z
-
-theorem exists_poly_approx_smooth {f : Form n} (hf : SmoothUpTo (rhoBall n) f) :
-    ∃ p : ℕ → Form n, (∀ k, IsPoly (p k)) ∧ (∀ J, f J = 0 → ∀ k, p k J = 0) ∧
-      ∀ J, AllNull (UnifNull atTop) fun k z ↦ p k J z - f J z
-
-theorem UnifNull.eventually_closure {ι : Type*} {l : Filter ι} {a : ι → (Fin n → ℂ) → ℂ}
-    (ha : UnifNull l a) (ca : ∀ i, ContinuousOn (a i) (closure (dom (rhoBall n)))) {ε : ℝ}
-    (hε : 0 < ε) : ∀ᶠ i in l, ∀ z ∈ closure (dom (rhoBall n)), ‖a i z‖ ≤ ε
-
-def EqB (f g : Form n) : Prop := ∀ J, EqOn (f J) (g J) (dom (rhoBall n))
-
-theorem dbar_dbar_eqB (hf : SmoothUpTo (rhoBall n) f) : EqB (dbar (dbar f)) 0
-
-theorem exists_smooth_decomp (hα : 0 < α) (hf : SmoothUpTo (rhoBall n) f) :
-    ∃ v u w q r h : Form n, SmoothUpTo (rhoBall n) v ∧ SmoothUpTo (rhoBall n) u ∧
-      SmoothUpTo (rhoBall n) w ∧ SmoothUpTo (rhoBall n) q ∧ SmoothUpTo (rhoBall n) r ∧
-      SmoothUpTo (rhoBall n) h ∧ EqB u (dbarStarBall α v) ∧ EqB w (dbar v) ∧ w ∅ = 0 ∧
-      EqB q (dbar u) ∧ EqB r (dbarStarBall α w) ∧ EqB f (q + r + h) ∧ EqB (dbar h) 0 ∧
-      (∀ J ≠ ∅, h J = 0) ∧ (f ∅ = 0 → EqB h 0) ∧ EqB (boxBall α v) (q + r)
-
-theorem theorem52_canonical (hα : 0 < α) (hf : SmoothUpTo (rhoBall n) f) (h0 : f ∅ = 0) :
-    ∃ u, SmoothUpTo (rhoBall n) u ∧ IsCanonical (rhoBall n) α f u
-
-theorem theorem52_proj (hα : 0 < α) (hf : SmoothUpTo (rhoBall n) f) :
-    ∃ p, SmoothUpTo (rhoBall n) p ∧ IsProj (rhoBall n) α f p
-
-theorem theorem52_adjoint (hα : 0 < α) (hf : SmoothUpTo (rhoBall n) f) :
-    ∃ v, SmoothUpTo (rhoBall n) v ∧ v ∅ = 0 ∧
-      ∀ g u, IsCanonical (rhoBall n) α g u → ip (rhoBall n) α u f = ip (rhoBall n) α g v
-
-theorem theorem52_box (hα : 0 < α) (hf : SmoothUpTo (rhoBall n) f) : ∃ v p,
-    SmoothUpTo (rhoBall n) v ∧ IsProj (rhoBall n) α (fun J ↦ if J = ∅ then f ∅ else 0) p ∧
-      ∀ J, EqOn (dbar (dbarStarBall α v) J + dbarStarBall α (dbar v) J) (f J - p J)
-        (dom (rhoBall n))
-```
