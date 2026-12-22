@@ -176,15 +176,15 @@ theorem isCanonicalB_zero (hf : IsAdjointDbarB ρ f 0) : IsCanonicalB ρ f 0 := 
   sorry
 
 /-- `∂̄_b K_b ∂̄_b f = ∂̄_b f`. -/
-theorem IsCanonicalB.isWeakDbarB (hρ : IsDefining ρ) (hf : MemL2B ρ f) (hg : MemL2B ρ g)
+theorem IsCanonicalB.isWeakDbarB (hρ : IsDefining ρ) (hf : MemL2B ρ f)
     (hfg : IsWeakDbarB ρ f g) (hv : IsCanonicalB ρ g v) : IsWeakDbarB ρ v g := by
   sorry
 
 /-- The homotopy relation of p. 251, `∂̄_b K_b f + K_b ∂̄_b f = f - P_b f - S_b f`, for `n ≥ 2`.
 Here `P_b` acts on the component of degree `0` and `S_b` on that of degree `n - 1`. -/
 theorem homotopyB (hρ : IsDefining ρ) (hn : 2 ≤ n) (hs : SolvableB ρ) {s w : Form n}
-    (hf : MemL2B ρ f) (hg : MemL2B ρ g) (hfg : IsWeakDbarB ρ f g)
-    (hp : IsProjB ρ (degPart 0 f) p) (hS : IsSzegoB ρ (degPart (n - 1) f) s)
+    (hfg : IsWeakDbarB ρ f g) (hp : IsProjB ρ (degPart 0 f) p)
+    (hS : IsSzegoB ρ (degPart (n - 1) f) s)
     (hv : IsCanonicalB ρ g v) (hw : IsCanonicalB ρ f w) :
     IsWeakDbarB ρ w (f - p - s - v) := by
   sorry

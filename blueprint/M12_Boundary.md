@@ -28,7 +28,7 @@ and at `insert last (lowSet I)`).
 the Riesz argument of section 3.
 
 **Numerical checks** (n = 1, ρ = |z|²-1+0.3 Re z+0.2|z|⁴, so D̃ ⊂ ℂ², double precision). Two sides equal to about 14 digits: Prop. 4.1 (i); the weak equation ∂̄_b(U|_b) = (∂̄U)|_b on
-∂D̃ for K = {0,1}; (ii) for a lifted form; `ipB_lift_eq_ip_opM`; the divergence formula of section 3 with σ₀ = dS/|∇ρ|. The derivative formula of section 11 for m = 0, ±2 agrees
+∂D̃ for K = {0,1}; (ii) for a lifted form; `ipB_lift_eq_ip_opMB`; the divergence formula of section 3 with σ₀ = dS/|∇ρ|. The derivative formula of section 11 for m = 0, ±2 agrees
 with central differences to 9 digits. The limit α → 0, extrapolated from α ∈ [0.22, 1]: 0.789+0.910i, against `ipB` = 0.791+0.913i and 0.851+0.982i for the printed formula.
 Signs for n ≥ 2 are checked only by the proofs below.
 
@@ -167,7 +167,7 @@ u-u' ∈ 𝒦_b ∩ 𝒦_b^⊥.  Private lemma worth stating: *if ∂̄_bu = r w
 
 **`isCanonicalB_zero`**: s = f, `isWeakDbarB` of 0 and 0. **`IsCanonicalB.isWeakDbarB`**: ∂̄_bv = g-s and ∂̄_bf = g give ∂̄_b(f-v) = s, so s ≡ 0 by (R), and `TangEq.isWeakDbarB`.
 
-**`homotopyB`.** Write f_q = degPart q f. (0) *Degrees of p and s*: degPart 0 p is also the projection of f_0 (∂̄_b, (,)_b commute with degPart), so p ≡ p_0; in the same way s ≡ s_{n-1}. So p has only degree 0
+**`homotopyB`.** (f, g ∈ L²_b is contained in `hw`, `hv`.) Write f_q = degPart q f. (0) *Degrees of p and s*: degPart 0 p is also the projection of f_0 (∂̄_b, (,)_b commute with degPart), so p ≡ p_0; in the same way s ≡ s_{n-1}. So p has only degree 0
 and s only degree n-1, tangentially; s is closed (`isWeakDbarB_zero_of_isDegree`), p is closed.
 (1) ∂̄_bv = g (`IsCanonicalB.isWeakDbarB`). So X := f-p-s-v is closed.
 (2) *p+s+v ∈ Ker ∂̄_b*.* Let ∂̄_bu' = r. (r,p) = (r_0,p) = 0 as r_0 ≡ 0 (`tangEq_degPart_zero`); (r,s) = (u',0) = 0; (r,v) = 0, as r is closed (`isWeakDbarB_zero`) and v ⊥ 𝒦_b.
@@ -267,7 +267,7 @@ All by `prop41_i_mem_one` (M1), `prop41_i_one` (I1), `prop41_ii_one` (II), `isWe
 **`fibreForm_rotPull`**: r_c*F = F'(z,cw)+c̄dw̄∧b(z,cw), so m_{r*F}(z,τ) = F'(z,√t cτ)-(τ̄/√t)c̄a∧b(z,√t cτ) = m_F(z,cτ). (No condition on c.) **`isRotInvariant_lift`**: rotPull c (lift f) = lift f pointwise.
 **`IsRotInvariant.tangEq`**. By `tangEq_rhoUp_iff` and `fibreForm_rotPull`, for each |c| = 1: m(z,cτ) = m(z,τ) for a.e. (z,τ). Let m₁ be a strongly measurable version of m on D×S¹ (`memL2B_rhoUp_iff`). The map (z,τ) ↦ (z,cτ)
 preserves `fibProd` (`measurePreserving_mul_circleMeasure`, `MeasurePreserving.prod`), so also m₁(z,cτ) = m₁(z,τ) a.e. for each |c| = 1, so for a.e. c. The set {(c,z,τ) : m₁(z,cτ) = m₁(z,τ)} is measurable, so for a.e. (z,τ) the
-equation holds for a.e. c (`Measure.ae_ae_comm`, or `ae_prod_iff`…). Integrate in c: m₁(z,τ) = ∫m₁(z,cτ)dc = ∫m₁(z,c)dc (for |τ| = 1; `measurePreserving_mul_circleMeasure`) = (MF)(z). This is `fibreForm` of lift(MF).
+equation holds for a.e. c (`Measure.ae_ae_comm`; `Measure.ae_prod_iff_ae_ae` for the passage between the product and iterated a.e.). Integrate in c: m₁(z,τ) = ∫m₁(z,cτ)dc = ∫m₁(z,c)dc (for |τ| = 1; `measurePreserving_mul_circleMeasure`) = (MF)(z). This is `fibreForm` of lift(MF).
 **`prop42`**. ⇒: f = MF, `memL2_opMB`. ⇐: F ≡ f̃: MemL2B by (M1), `TangEq.memL2B`; invariance: r_c*F ≡ r_c*f̃ (as above, r_c preserves null sets) = f̃ ≡ F.
 
 ## 11. `DiscMean.lean`
