@@ -112,8 +112,8 @@ In Lean the end of each computation is `noncomm_ring` after abbreviating A with 
 
 ## 2. `PolyForms/Concrete.lean`: the generators on `PForm n`
 
-* Signs. sgn j J = (−1)^{#{i∈J | i<j}}. `sgn_mul_self`: the square is 1. `sgn_insert_self`, `sgn_erase_self`: j itself is not counted.
-  `sgn_insert` (j ∉ J): sgn i (insert j J) = (−1 if j<i, else 1)·sgn i J, by `filter_insert`, `card_insert_of_notMem`.
+* Signs. sgn j J = (−1)^{#{i∈J | i<j}}. `sgn_mul_self`, `sgn_insert_self`, `sgn_erase_self` and
+  `sgn_insert` (j ∉ J): sgn i (insert j J) = (−1 if j<i, else 1)·sgn i J, are those of M01.
   `sgn_erase` (j ∈ J): the same factor, from `sgn_insert` for J.erase j.
 * `eps j F J` = sgn j J • F(J∖j) if j ∈ J, else 0. `iot j F J` = sgn j J • F(J∪j) if j ∉ J, else 0. `coef D` applies D to every
   coefficient (`LinearMap.compLeft`). `mulX s = coef (X s ·)`, `der s = coef (pderiv s)`. `coef_comm_eps`, `coef_comm_iot`: D is linear.
@@ -409,15 +409,6 @@ theorem d_mul_S [Algebra ℂ R] (j : I) (c : ℂ) :
 
 ```lean
 abbrev PForm (n : ℕ) := Finset (Fin n) → MvPolynomial (Fin n ⊕ Fin n) ℂ
-
-theorem sgn_mul_self (i : Fin n) (J : Finset (Fin n)) : sgn i J * sgn i J = 1
-
-theorem sgn_insert_self (i : Fin n) (J : Finset (Fin n)) : sgn i (insert i J) = sgn i J
-
-theorem sgn_erase_self (i : Fin n) (J : Finset (Fin n)) : sgn i (J.erase i) = sgn i J
-
-theorem sgn_insert {i j : Fin n} {J : Finset (Fin n)} (hj : j ∉ J) :
-    sgn i (insert j J) = (if j < i then -1 else 1) * sgn i J
 
 theorem sgn_erase {i j : Fin n} {J : Finset (Fin n)} (hj : j ∈ J) :
     sgn i (J.erase j) = (if j < i then -1 else 1) * sgn i J
