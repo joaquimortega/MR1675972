@@ -118,8 +118,7 @@ Notation: 𝔹 = `dom (rhoBall n)`, r = 1-|z|² = `-rhoBall n z`, K = `opK`, Q =
 The hypothesis `hq` (q ≥ 1) of `theorem63_c2` is needed: the first equality of (6.5) is false for q = 0.
 
 ## 1. `DDbar/Smooth.lean`: smooth forms on the ball
-**The ball.** `isOpen_dom_ball`; `convex_dom_rhoBall` (sublevel set of a convex function); `uniqueDiffOn_closure_rhoBall`: a convex set with nonempty interior
-has unique derivatives (`uniqueDiffOn_convex`), the interior of the closure contains 0.
+**The ball.** The ball is open (`isOpen_domBall`) and its closure has unique derivatives (`uniqueDiffOn_closure_dom (isDefining_rhoBall n)`).
 
 **Two classes.** `SmoothUpTo` (C^∞ on the closed ball, for `ContDiffOn`) is not preserved by `dz`, because `fderiv` on the boundary depends on the values
 outside. So `FunSmooth u` means: u agrees on the *open* ball with some v, `ContDiffOn ℝ ∞ v (closure 𝔹)`; `BallSmooth f`: all coefficients are `FunSmooth`;
@@ -303,13 +302,7 @@ The other declarations. The implicit variables are those declared at the top of 
 ### `DDbar/Smooth.lean`
 
 ```lean
-theorem isOpen_dom_ball : IsOpen (dom (rhoBall n))
-
-theorem convex_dom_rhoBall : Convex ℝ (dom (rhoBall n))
-
 theorem zero_mem_dom_rhoBall : (0 : Fin n → ℂ) ∈ dom (rhoBall n)
-
-theorem uniqueDiffOn_closure_rhoBall : UniqueDiffOn ℝ (closure (dom (rhoBall n)))
 
 theorem dz_eqOn {D : Set (Fin n → ℂ)} (hD : IsOpen D) {u v : (Fin n → ℂ) → ℂ} (h : EqOn u v D)
     (j : Fin n) : EqOn (dz j u) (dz j v) D

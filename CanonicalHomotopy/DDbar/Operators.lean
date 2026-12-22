@@ -214,6 +214,7 @@ theorem mask_empty (u : Form n) : mask u ∅ = 0 := by simp [mask]
 theorem mask_eq (h : u ∅ = 0) : mask u = u := by
   ext J z; by_cases hJ : J = ∅ <;> simp [mask, hJ, h]
 
+/-- Removing the part of degree `0` preserves smoothness up to the boundary. -/
 theorem _root_.CH.SmoothUpTo.mask (h : SmoothUpTo (rhoBall n) u) :
     SmoothUpTo (rhoBall n) (mask u) := fun J ↦ by
   by_cases hJ : J = ∅
