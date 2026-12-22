@@ -147,11 +147,15 @@ theorem hasSum_integral_pairing (hw : Integrable w μ) (hX : AEStronglyMeasurabl
 
 /-- **The master integral**: `∫ w (1 - X̄)^{-a} (1 - X)^{-b} = ₂F₁(a, b; c; t)`. -/
 theorem integral_cpow_mul_cpow (hw : Integrable w μ) (hX : AEStronglyMeasurable X μ)
-    (h0 : 0 ≤ R) (hR : R < 1) (hXR : ∀ᵐ x ∂μ, ‖X x‖ ≤ R) (a b c : ℂ) {t : ℂ} (ht : ‖t‖ < 1)
+    (hR : R < 1) (hXR : ∀ᵐ x ∂μ, ‖X x‖ ≤ R) (a b c : ℂ) {t : ℂ} (ht : ‖t‖ < 1)
     (hM : ∀ k l, ∫ x, w x * (X x ^ k * conj (X x) ^ l) ∂μ =
       if k = l then k ! / (ascPochhammer ℂ k).eval c * t ^ k else 0) :
     ∫ x, w x * ((1 - conj (X x)) ^ (-a) * (1 - X x) ^ (-b)) ∂μ =
       ordinaryHypergeometric a b c t := by
+  have h0 : 0 ≤ R := by
+    have : NeZero μ := ⟨fun h ↦ by simpa [h] using hM 0 0⟩
+    obtain ⟨x, hx⟩ := hXR.exists
+    exact (norm_nonneg _).trans hx
   have h1 := hasSum_integral_pairing hw hX hXR (summable_norm_binCoeff a h0 hR)
     (summable_norm_binCoeff b h0 hR) hM
   have h2 := TauCeti.hasSum_ordinaryHypergeometric a b c ht
@@ -172,11 +176,15 @@ theorem integral_cpow_mul_cpow (hw : Integrable w μ) (hX : AEStronglyMeasurable
 /-- The master integral with an additional factor `X`:
 `∫ w X (1 - X̄)^{-a} (1 - X)^{-b} = (a/c) t ₂F₁(a + 1, b; c + 1; t)`. -/
 theorem integral_mul_cpow_mul_cpow (hw : Integrable w μ) (hX : AEStronglyMeasurable X μ)
-    (h0 : 0 ≤ R) (hR : R < 1) (hXR : ∀ᵐ x ∂μ, ‖X x‖ ≤ R) (a b c : ℂ) {t : ℂ} (ht : ‖t‖ < 1)
+    (hR : R < 1) (hXR : ∀ᵐ x ∂μ, ‖X x‖ ≤ R) (a b c : ℂ) {t : ℂ} (ht : ‖t‖ < 1)
     (hM : ∀ k l, ∫ x, w x * (X x ^ k * conj (X x) ^ l) ∂μ =
       if k = l then k ! / (ascPochhammer ℂ k).eval c * t ^ k else 0) :
     ∫ x, w x * (X x * ((1 - conj (X x)) ^ (-a) * (1 - X x) ^ (-b))) ∂μ =
       a / c * t * ordinaryHypergeometric (a + 1) b (c + 1) t := by
+  have h0 : 0 ≤ R := by
+    have : NeZero μ := ⟨fun h ↦ by simpa [h] using hM 0 0⟩
+    obtain ⟨x, hx⟩ := hXR.exists
+    exact (norm_nonneg _).trans hx
   set B : ℕ → ℂ := fun k ↦ if k = 0 then 0 else binCoeff b (k - 1) with hBdef
   have hBs : Summable fun k ↦ ‖B k‖ * R ^ k := by
     rw [← summable_nat_add_iff 1]

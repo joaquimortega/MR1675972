@@ -29,39 +29,31 @@ variable {n q : ℕ} {z ζ : Fin n → ℂ}
 
 theorem ballInner_add (ζ : Fin n → ℂ) (v w w' : Finset (Fin n) → ℂ) :
     ballInner ζ v (w + w') = ballInner ζ v w + ballInner ζ v w' := by
-  simp only [ballInner, wedge_add_right, Pi.add_apply, map_add, mul_add, sum_add_distrib]
+  simp only [ballInner, wedge_add, Pi.add_apply, map_add, mul_add, sum_add_distrib]
   ring
 
 theorem ballInner_add_left (ζ : Fin n → ℂ) (v v' w : Finset (Fin n) → ℂ) :
     ballInner ζ (v + v') w = ballInner ζ v w + ballInner ζ v' w := by
-  simp only [ballInner, wedge_add_right, Pi.add_apply, add_mul, sum_add_distrib, mul_add]
+  simp only [ballInner, wedge_add, Pi.add_apply, add_mul, sum_add_distrib, mul_add]
   ring
 
 theorem ballInner_smul_left (ζ : Fin n → ℂ) (v w : Finset (Fin n) → ℂ) (c : ℂ) :
     ballInner ζ (c • v) w = c * ballInner ζ v w := by
-  simp only [ballInner, wedge_smul_right, Pi.smul_apply, smul_eq_mul, mul_add, mul_sum]
+  simp only [ballInner, wedge_smul, Pi.smul_apply, smul_eq_mul, mul_add, mul_sum]
   congr 1 <;> exact sum_congr rfl fun J _ ↦ by ring
 
 theorem norm_ballInner_le {v w : Finset (Fin n) → ℂ} {M N : ℝ} (hζ : nsq ζ ≤ 1)
     (hv : ∀ J, ‖v J‖ ≤ M) (hw : ∀ J, ‖w J‖ ≤ N) :
     ‖ballInner ζ v w‖ ≤ 2 ^ n * (M * N) + 2 ^ n * (n * M * (n * N)) := by
-  have hM : 0 ≤ M := (norm_nonneg _).trans (hv ∅)
-  have hcard : (#(Finset.univ : Finset (Finset (Fin n))) : ℝ) = 2 ^ n := by simp
   have h1 : ∀ j, ‖ζ j‖ ≤ 1 := fun j ↦ (norm_apply_le_sqrt ζ j).trans (Real.sqrt_le_one.2 hζ)
   have h2 : ∀ J, ‖wedge ζ v J‖ ≤ n * M := fun J ↦ by
     simpa using norm_wedge_le zero_le_one h1 hv J
   have h3 : ∀ J, ‖wedge ζ w J‖ ≤ n * N := fun J ↦ by
     simpa using norm_wedge_le zero_le_one h1 hw J
-  have h4 : ∀ (a b : Finset (Fin n) → ℂ) (A B : ℝ), 0 ≤ A → (∀ J, ‖a J‖ ≤ A) →
-      (∀ J, ‖b J‖ ≤ B) → ‖∑ J, a J * conj (b J)‖ ≤ 2 ^ n * (A * B) := fun a b A B hA ha hb ↦ by
-    refine (norm_sum_le _ _).trans ((sum_le_card_nsmul _ _ (A * B) fun J _ ↦ ?_).trans ?_)
-    · rw [norm_mul, Complex.norm_conj]
-      exact mul_le_mul (ha J) (hb J) (norm_nonneg _) hA
-    · rw [nsmul_eq_mul, hcard]
-  refine (norm_add_le _ _).trans (add_le_add ?_ (h4 _ _ _ _ (by positivity) h2 h3))
+  refine (norm_add_le _ _).trans (add_le_add ?_ (norm_sum_mul_conj_le h2 h3))
   rw [norm_mul, Complex.norm_real, Real.norm_of_nonneg (by linarith)]
   exact (mul_le_of_le_one_left (norm_nonneg _) (by linarith [nsq_nonneg ζ])).trans
-    (h4 _ _ _ _ hM hv hw)
+    (norm_sum_mul_conj_le hv hw)
 
 /-! ### The size of `1 - |a|²` -/
 
@@ -92,9 +84,6 @@ theorem dlt_le (hζ : nsq ζ ≤ 1) : dlt z ≤ ‖1 - bdot ζ z‖ := by
   rw [norm_one] at h2
   unfold dlt
   linarith
-
-theorem norm_one_sub_comm (ζ z : Fin n → ℂ) : ‖1 - bdot z ζ‖ = ‖1 - bdot ζ z‖ := by
-  rw [← conj_bdot, ← Complex.norm_conj]; simp
 
 /-- `1 - |a|² ≥ (1 - |z|²)/4 |ζ - z|²`. -/
 theorem one_sub_absASq_ge (hz : nsq z < 1) (hζ : nsq ζ ≤ 1) :
@@ -165,9 +154,9 @@ theorem numV_eq (h : 1 - bdot z ζ ≠ 0) (J : Finset (Fin n)) : numV z J ζ =
     rw [this, bdot_self]; push_cast; ring
   have h2 : wedge ζ (topV z J) = wedge (ζ - z) (topV z J) +
       ((1 - nsq z : ℝ) : ℂ) • wedge z (basisForm J) := by
-    conv_lhs => rw [← sub_add_cancel ζ z, wedge_add_left]
+    conv_lhs => rw [← sub_add_cancel ζ z, add_wedge]
     congr 1
-    rw [topV, wedge_add_right, wedge_smul_right, wedge_wedge_self, add_zero]
+    rw [topV, wedge_add, wedge_smul, wedge_self, add_zero]
   have h3 : (1 - bdot z ζ)⁻¹ * (1 - bdot z ζ) = 1 := inv_mul_cancel₀ h
   ext I
   rw [numV, h2]
@@ -226,11 +215,39 @@ theorem mul_inv_pow_le {κ d t C : ℝ} {H : ℂ} (hκ : 0 < κ) (hd : 0 < d) (h
   calc _ ≤ ((κ * d ^ 2) ^ n)⁻¹ * (C * d) := mul_le_mul h1 hH (norm_nonneg _) (by positivity)
     _ = _ := by rw [mul_pow, ← pow_mul, mul_inv]; ring
 
-theorem integrable_sing (hz : nsq z < 1) (hn : 0 < n) {h : (Fin n → ℂ) → ℂ} {C : ℝ}
+/-- The bound behind `integrable_sing`: near the singularity `r` is bounded below, and away from
+it `d ^ e` is bounded. -/
+private theorem rpow_mul_le_add {r d δ c ε e H K : ℝ} (hr : 0 < r) (hr1 : r ≤ 1) (hd : 0 < d)
+    (hδ : 0 < δ) (hc : 0 < c) (he : e ≤ 0) (hK : 0 ≤ K) (hH0 : 0 ≤ H) (hH : H ≤ K * d ^ e)
+    (hrc : d < δ → c < r) :
+    r ^ (ε - 1) * H ≤ (1 + c ^ (ε - 1)) * K * d ^ e + K * δ ^ e * r ^ (ε - 1) := by
+  have _ := Real.rpow_nonneg hr.le (ε - 1)
+  have h5 := Real.rpow_nonneg hc.le (ε - 1)
+  have _ := Real.rpow_nonneg hd.le e
+  rcases lt_or_ge d δ with h6 | h6
+  · have h7 : r ^ (ε - 1) ≤ 1 + c ^ (ε - 1) := by
+      rcases le_total 0 (ε - 1) with h8 | h8
+      · linarith [Real.rpow_le_one hr.le hr1 h8]
+      · linarith [Real.rpow_le_rpow_of_nonpos hc (hrc h6).le h8]
+    have h9 : 0 ≤ K * δ ^ e * r ^ (ε - 1) := by positivity
+    calc _ ≤ (1 + c ^ (ε - 1)) * (K * d ^ e) := by gcongr
+      _ ≤ _ := by linarith
+  · have h7 : d ^ e ≤ δ ^ e := Real.rpow_le_rpow_of_nonpos hδ h6 he
+    have h9 : 0 ≤ (1 + c ^ (ε - 1)) * K * d ^ e := by positivity
+    calc _ ≤ r ^ (ε - 1) * (K * δ ^ e) := by gcongr; exact hH.trans (by gcongr)
+      _ ≤ _ := by linarith
+
+theorem integrable_sing (hz : nsq z < 1) {h : (Fin n → ℂ) → ℂ} {C : ℝ}
     (hm : AEStronglyMeasurable h (volume.restrict (dom (rhoBall n))))
     (hC : ∀ ζ ∈ dom (rhoBall n), ζ ≠ z → ‖h ζ‖ ≤ C * ‖ζ - z‖ ^ (1 - 2 * n : ℝ)) {ε : ℝ}
     (hε : 0 < ε) :
     IntegrableOn (fun ζ ↦ (1 - nsq ζ) ^ (ε - 1) * ‖h ζ‖) (dom (rhoBall n)) := by
+  rcases Nat.eq_zero_or_pos n with rfl | hn
+  · have e : (fun ζ : Fin 0 → ℂ ↦ (1 - nsq ζ) ^ (ε - 1) * ‖h ζ‖) =
+        fun _ ↦ (1 - nsq (0 : Fin 0 → ℂ)) ^ (ε - 1) * ‖h 0‖ :=
+      funext fun ζ ↦ by rw [Subsingleton.elim ζ 0]
+    rw [e]
+    exact integrableOn_const (isDefining_rhoBall 0).isBounded.measure_lt_top.ne
   have : Nonempty (Fin n) := ⟨⟨0, hn⟩⟩
   set e : ℝ := 1 - 2 * n with he
   have hn1 : (1 : ℝ) ≤ n := by exact_mod_cast hn
@@ -254,31 +271,17 @@ theorem integrable_sing (hz : nsq z < 1) (hn : 0 < n) {h : (Fin n → ℂ) → �
   refine ((i1.const_mul ((1 + c ^ (ε - 1)) * |C|)).add (i2.const_mul (|C| * δ ^ e))).mono' ?_ ?_
   · refine AEStronglyMeasurable.mul (Measurable.aestronglyMeasurable ?_) hm.norm
     exact (measurable_const.sub continuous_nsq.measurable).pow_const _
-  · filter_upwards [ae_restrict_mem measurableSet_dom,
-      ae_restrict_of_ae (compl_mem_ae_iff.2 (measure_singleton z))] with ζ hζ hζz
+  · filter_upwards [ae_restrict_mem measurableSet_domBall,
+      ae_restrict_of_ae (Measure.ae_ne volume z)] with ζ hζ hζz
     have hr : 0 < 1 - nsq ζ := by linarith [mem_dom_iff.1 hζ]
     have hr1 : 1 - nsq ζ ≤ 1 := by linarith [nsq_nonneg ζ]
     have h2 : 0 < ‖ζ - z‖ := norm_pos_iff.2 (sub_ne_zero.2 hζz)
     have h3 : ‖h ζ‖ ≤ |C| * ‖ζ - z‖ ^ e :=
       (hC ζ hζ hζz).trans (by gcongr; exact le_abs_self C)
-    have h4 := Real.rpow_nonneg hr.le (ε - 1)
-    have _ := Real.rpow_nonneg h2.le e
-    rw [norm_mul, norm_norm, Real.norm_of_nonneg h4]
+    rw [norm_mul, norm_norm, Real.norm_of_nonneg (Real.rpow_nonneg hr.le (ε - 1))]
     simp only [Pi.add_apply]
     rw [norm_sub_rev z ζ]
-    rcases lt_or_ge ‖ζ - z‖ δ with h6 | h6
-    · have h7 : (1 - nsq ζ) ^ (ε - 1) ≤ 1 + c ^ (ε - 1) := by
-        rcases le_total 0 (ε - 1) with h8 | h8
-        · linarith [Real.rpow_le_one hr.le hr1 h8, Real.rpow_nonneg hc0.le (ε - 1)]
-        · linarith [Real.rpow_le_rpow_of_nonpos hc0 (hball ζ h6).le h8]
-      have h9 : 0 ≤ |C| * δ ^ e * (1 - nsq ζ) ^ (ε - 1) := by positivity
-      calc _ ≤ (1 + c ^ (ε - 1)) * (|C| * ‖ζ - z‖ ^ e) := by gcongr
-        _ ≤ _ := by linarith
-    · have h7 : ‖ζ - z‖ ^ e ≤ δ ^ e := Real.rpow_le_rpow_of_nonpos hδ h6 (by rw [he]; linarith)
-      have h9 : 0 ≤ (1 + c ^ (ε - 1)) * |C| * ‖ζ - z‖ ^ e := by
-        have := Real.rpow_nonneg hc0.le (ε - 1)
-        positivity
-      calc _ ≤ (1 - nsq ζ) ^ (ε - 1) * (|C| * δ ^ e) := by gcongr; exact h3.trans (by gcongr)
-        _ ≤ _ := by linarith
+    exact rpow_mul_le_add hr hr1 h2 hδ hc0 (by rw [he]; linarith) (abs_nonneg C)
+      (norm_nonneg _) h3 (hball ζ)
 
 end CH.Kernel

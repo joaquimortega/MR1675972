@@ -84,7 +84,7 @@ theorem estimate66_kernel_uniform (hn : 0 < n) (hα : 0 < α) (hκ : κ = 0 ∨ 
   have step1 : ∫⁻ z in dom (rhoBall n),
         ENNReal.ofReal ((1 - nsq z) ^ (ℓ - 1) * pqNrm (fun I ↦ opKInt α (f I)) z) ≤
       ∫⁻ z in dom (rhoBall n), ∫⁻ ζ in dom (rhoBall n), F z ζ := by
-    refine setLIntegral_mono' measurableSet_dom fun z hz ↦ ?_
+    refine setLIntegral_mono' measurableSet_domBall fun z hz ↦ ?_
     have hz' := mem_dom_iff.1 hz
     have hs : 0 ≤ (1 - nsq z) ^ (ℓ - 1) := Real.rpow_nonneg (by linarith) _
     rw [ENNReal.ofReal_mul hs]
@@ -110,7 +110,7 @@ theorem estimate66_kernel_uniform (hn : 0 < n) (hα : 0 < α) (hκ : κ = 0 ∨ 
   refine (mul_le_mul_right step1 _).trans ?_
   rw [lintegral_lintegral_swap hm, ← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top,
     ← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
-  exact setLIntegral_mono' measurableSet_dom step2
+  exact setLIntegral_mono' measurableSet_domBall step2
 
 /-- (6.6) with Lebesgue measure, uniformly for `ℓ → 0`. -/
 theorem estimate66_uniform (hn : 0 < n) (hα : 0 < α) (hδ : 0 < δ) (p : ℕ) :
@@ -143,7 +143,7 @@ theorem estimate66_uniform (hn : 0 < n) (hα : 0 < α) (hδ : 0 < δ) (p : ℕ) 
       exact aestronglyMeasurable_const
     · have : f' I J = f I J := by simp [hf', mask, hJ]
       rw [this]
-      exact ((hf I J).continuousOn.mono subset_closure).aestronglyMeasurable measurableSet_dom
+      exact ((hf I J).continuousOn.mono subset_closure).aestronglyMeasurable measurableSet_domBall
   have hle : ∀ z, pqNrm f' z ≤ pqNrm f z := by
     intro z
     by_cases hq : q = 0
@@ -169,7 +169,7 @@ theorem estimate66_uniform (hn : 0 < n) (hα : 0 < α) (hδ : 0 < δ) (p : ℕ) 
     exact hz I J
   have h0 : ∀ a : ℝ, ∀ g : PQForm n, ∀ᵐ z ∂volume.restrict (dom (rhoBall n)),
       0 ≤ (1 - nsq z) ^ a * pqNrm g z := fun a g ↦
-    (ae_restrict_mem measurableSet_dom).mono fun z hz ↦ mul_nonneg
+    (ae_restrict_mem measurableSet_domBall).mono fun z hz ↦ mul_nonneg
       (Real.rpow_nonneg (by linarith [mem_dom_iff.1 hz]) _) (pqNrm_nonneg g z)
   have i1 := integrableOn_rpow_mul_pqNrm (n := n) (a := ℓ - 1) (by linarith) (pqSmooth_opK α f)
   have i2 := integrableOn_rpow_mul_pqNrm (n := n) (a := ℓ - 1 / 2) (by linarith) hf
@@ -184,7 +184,7 @@ theorem estimate66_uniform (hn : 0 < n) (hα : 0 < α) (hδ : 0 < δ) (p : ℕ) 
     lintegral_congr_ae (hae.mono fun z hz ↦ by simp only [hz])
   rw [e]
   refine (H ℓ hℓ (hκα ℓ h1 h2) f' hf0 hfm).trans (mul_le_mul_right ?_ _)
-  refine setLIntegral_mono' measurableSet_dom fun z hz ↦ ENNReal.ofReal_le_ofReal ?_
+  refine setLIntegral_mono' measurableSet_domBall fun z hz ↦ ENNReal.ofReal_le_ofReal ?_
   exact mul_le_mul_of_nonneg_left (hle z)
     (Real.rpow_nonneg (by linarith [mem_dom_iff.1 hz]) _)
 
@@ -226,7 +226,7 @@ private theorem lintegral_omegaVolume (g : (Fin n → ℂ) → ℝ) (a : ℝ) :
   rw [omegaVolume, lintegral_withDensity_eq_lintegral_mul_non_measurable _ (measurable_density n)
     (Eventually.of_forall fun _ ↦ ENNReal.ofReal_lt_top),
     ← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
-  refine setLIntegral_congr_fun measurableSet_dom fun z hz ↦ ?_
+  refine setLIntegral_congr_fun measurableSet_domBall fun z hz ↦ ?_
   have h : 0 < -rhoBall n z := neg_pos.2 hz
   simp only [Pi.mul_apply, ← neg_rhoBall]
   rw [← ENNReal.ofReal_mul (div_nonneg (by positivity) h.le),
@@ -237,7 +237,7 @@ theorem integral_omegaVolume (g : (Fin n → ℂ) → ℝ) (a : ℝ) :
       2 ^ n * ∫ z in dom (rhoBall n), (-rhoBall n z) ^ (a - 1) * g z := by
   rw [omegaVolume, integral_withDensity_eq_integral_toReal_smul (measurable_density n)
     (Eventually.of_forall fun _ ↦ ENNReal.ofReal_lt_top), ← integral_const_mul]
-  refine setIntegral_congr_fun measurableSet_dom fun z hz ↦ ?_
+  refine setIntegral_congr_fun measurableSet_domBall fun z hz ↦ ?_
   have h : 0 < -rhoBall n z := neg_pos.2 hz
   simp only [smul_eq_mul]
   rw [ENNReal.toReal_ofReal (div_nonneg (by positivity) h.le), density_mul_rpow hz]
@@ -249,7 +249,7 @@ theorem integrable_omegaVolume_iff (g : (Fin n → ℂ) → ℝ) (a : ℝ) :
     (Eventually.of_forall fun _ ↦ ENNReal.ofReal_lt_top), IntegrableOn,
     ← integrable_const_mul_iff (c := (2 : ℝ) ^ n) (isUnit_iff_ne_zero.2 (by positivity))
       fun z ↦ (-rhoBall n z) ^ (a - 1) * g z]
-  refine integrable_congr ((ae_restrict_mem measurableSet_dom).mono fun z hz ↦ ?_)
+  refine integrable_congr ((ae_restrict_mem measurableSet_domBall).mono fun z hz ↦ ?_)
   have h : 0 < -rhoBall n z := neg_pos.2 hz
   simp only [smul_eq_mul]
   rw [ENNReal.toReal_ofReal (div_nonneg (by positivity) h.le), density_mul_rpow hz]
@@ -319,7 +319,7 @@ theorem estimate66_printed (hn : 0 < n) (hℓ : 0 < ℓ) (hα : ℓ + 1 / 2 < α
   have i : Integrable (fun z ↦ (-rhoBall n z) ^ (ℓ + 1 / 2) * pqNrm f z) (omegaVolume n) :=
     (integrable_omegaVolume_iff _ _).2 (integrableOn_rpow_mul_pqNrm (by linarith) hf)
   have hd : ∀ᵐ z ∂omegaVolume n, z ∈ dom (rhoBall n) :=
-    (withDensity_absolutelyContinuous _ _).ae_le (ae_restrict_mem Kernel.measurableSet_dom)
+    (withDensity_absolutelyContinuous _ _).ae_le (ae_restrict_mem measurableSet_domBall)
   refine integral_mono_ae i hi (hd.mono fun z hz ↦ ?_)
   have hz0 : 0 < -rhoBall n z := neg_pos.2 hz
   have hz1 : -rhoBall n z ≤ 1 := by rw [neg_rhoBall]; linarith [Kernel.nsq_nonneg z]
@@ -349,7 +349,7 @@ theorem estimate67 (hn : 0 < n) (hα : 1 / 2 < α) (hp : p = 0 ∨ 1 < α) :
   have h4 : ∫ z in dom (rhoBall n), (-rhoBall n z) ^ (ℓ - 1 / 2) * pqNrm f z ≤
       ∫ z in dom (rhoBall n), (-rhoBall n z) ^ (-(1 / 2) : ℝ) * pqNrm f z := by
     refine setIntegral_mono_on (integrableOn_rpow_mul_pqNrm (by linarith [hℓ.1]) hf)
-      (integrableOn_rpow_mul_pqNrm (by norm_num) hf) Kernel.measurableSet_dom fun z hz ↦ ?_
+      (integrableOn_rpow_mul_pqNrm (by norm_num) hf) measurableSet_domBall fun z hz ↦ ?_
     have hz0 : 0 < -rhoBall n z := neg_pos.2 hz
     have hz1 : -rhoBall n z ≤ 1 := by rw [neg_rhoBall]; linarith [Kernel.nsq_nonneg z]
     exact mul_le_mul_of_nonneg_right

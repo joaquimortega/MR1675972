@@ -88,7 +88,7 @@ theorem integral_ball_norm_rpow (hα : 0 < α) (hz : nsq z < 1) (a : ℝ) :
   rw [← integral_complex_ofReal]
   push_cast
   rw [← integral_ball_cpow hα hz a a]
-  refine setIntegral_congr_fun measurableSet_dom fun ζ hζ ↦ ?_
+  refine setIntegral_congr_fun measurableSet_domBall fun ζ hζ ↦ ?_
   have hre := re_pos (mem_dom_iff.1 hζ).le hz
   have h0 : 0 < ‖1 - bdot ζ z‖ := norm_pos_iff.2 fun h ↦ by simp [h] at hre
   have h1 := conj_scalarG a 0 z ζ hre
@@ -103,7 +103,7 @@ theorem integral_ball_norm_rpow (hα : 0 < α) (hz : nsq z < 1) (a : ℝ) :
 
 theorem continuousOn_norm_rpow (hz : nsq z < 1) (p : ℝ) :
     ContinuousOn (fun ζ ↦ ‖1 - bdot ζ z‖ ^ p) {ζ | nsq ζ ≤ 1} := by
-  have h1 : Continuous fun ζ ↦ bdot ζ z := by unfold bdot; fun_prop
+  have h1 := continuous_bdot_left z
   refine ContinuousOn.rpow_const (by fun_prop) fun ζ hζ ↦ Or.inl ?_
   exact (norm_pos_iff.2 fun h ↦ by
     have := re_pos (show nsq ζ ≤ 1 from hζ) hz
@@ -114,19 +114,33 @@ theorem tendsto_sq_nhdsWithin : Tendsto (fun s : ℝ ↦ s ^ 2) (𝓝[<] 1) (�
   refine tendsto_nhdsWithin_iff.2 ⟨?_, ?_⟩
   · have : Continuous fun s : ℝ ↦ s ^ 2 := by fun_prop
     simpa using (this.tendsto 1).mono_left nhdsWithin_le_nhds
-  · filter_upwards [self_mem_nhdsWithin, mem_nhdsWithin_of_mem_nhds (Ioi_mem_nhds one_pos)]
-      with s h1 h0
-    have h1' : s < 1 := h1
-    have h0' : 0 < s := h0
-    exact show s ^ 2 < 1 by nlinarith
+  · filter_upwards [Ioo_mem_nhdsLT zero_lt_one] with s hs
+    exact show s ^ 2 < 1 by nlinarith [hs.1, hs.2]
 
 theorem nsq_smul_unit (s : ℝ) (hω : nsq ω = 1) : nsq ((s : ℂ) • ω) = s ^ 2 := by
   rw [nsq_smul, hω, Complex.norm_real, Real.norm_eq_abs, sq_abs, mul_one]
 
-theorem eventually_unit : ∀ᶠ s : ℝ in 𝓝[<] 1, 0 < s ∧ s < 1 := by
-  filter_upwards [self_mem_nhdsWithin, mem_nhdsWithin_of_mem_nhds (Ioi_mem_nhds one_pos)]
-    with s h1 h0
-  exact ⟨h0, h1⟩
+/-- The integral of `|1 - ζ̄·z|^{-2a}` against the weight, for `|z| < 1`. -/
+theorem lintegral_ball_norm_rpow (hα : 0 < α) (hz : nsq z < 1) (a : ℝ) :
+    IntegrableOn (fun ζ ↦ ballW n α ζ * ‖1 - bdot ζ z‖ ^ (-(2 * a))) (dom (rhoBall n)) ∧
+    ∫⁻ ζ in dom (rhoBall n), ‖ballW n α ζ * ‖1 - bdot ζ z‖ ^ (-(2 * a))‖ₑ = ENNReal.ofReal
+      ‖ordinaryHypergeometric (a : ℂ) a ((n + α : ℝ) : ℂ) (nsq z : ℂ)‖ := by
+  have hi : IntegrableOn (fun ζ ↦ ballW n α ζ * ‖1 - bdot ζ z‖ ^ (-(2 * a)))
+      (dom (rhoBall n)) := by
+    obtain ⟨M, hM⟩ := isCompact_closedBall.exists_bound_of_continuousOn
+      (continuousOn_norm_rpow hz (-(2 * a)))
+    exact (integrableOn_ballW hα).mul_bdd
+      (((continuousOn_norm_rpow hz _).mono dom_subset).aestronglyMeasurable
+        measurableSet_domBall)
+      ((ae_restrict_mem measurableSet_domBall).mono fun ζ hζ ↦ hM ζ (dom_subset hζ))
+  have h0 : 0 ≤ᵐ[volume.restrict (dom (rhoBall n))]
+      fun ζ ↦ ballW n α ζ * ‖1 - bdot ζ z‖ ^ (-(2 * a)) :=
+    (ae_restrict_mem measurableSet_domBall).mono fun ζ hζ ↦
+      mul_nonneg (ballW_nonneg hα hζ) (by positivity)
+  refine ⟨hi, ?_⟩
+  rw [← integral_ball_norm_rpow hα hz a, Complex.norm_real,
+    Real.norm_of_nonneg (integral_nonneg_of_ae h0), ofReal_integral_eq_lintegral_ofReal hi h0]
+  exact lintegral_congr_ae (h0.mono fun ζ hζ ↦ Real.eNorm_eq_ofReal hζ)
 
 /-- **Integrability at the boundary**: the exponent `n + α - 1/2` is admissible. -/
 theorem integrableOn_boundary (hα : 0 < α) (hω : nsq ω = 1) :
@@ -149,44 +163,32 @@ theorem integrableOn_boundary (hα : 0 < α) (hω : nsq ω = 1) :
     simpa [hs] using h2.const_sub 1
   have h2 := (h1.comp hs2).norm
   set G : ℕ → (Fin n → ℂ) → ℝ := fun k ζ ↦
-    ballW n α ζ * ‖1 - bdot ζ ((s k : ℂ) • ω)‖ ^ (-(2 * a)) with hG
+    ballW n α ζ * ‖1 - bdot ζ ((s k : ℂ) • ω)‖ ^ (-(2 * a)) with hGdef
   have hlt : ∀ k, nsq ((s k : ℂ) • ω) < 1 := fun k ↦ by
     rw [nsq_smul_unit _ hω]; nlinarith [(hs1 k).1, (hs1 k).2]
-  have hGi : ∀ k, IntegrableOn (G k) (dom (rhoBall n)) := fun k ↦ by
-    obtain ⟨M, hM⟩ := isCompact_closedBall.exists_bound_of_continuousOn
-      (continuousOn_norm_rpow (hlt k) (-(2 * a)))
-    exact (integrableOn_ballW hα).mul_bdd
-      (((continuousOn_norm_rpow (hlt k) _).mono dom_subset).aestronglyMeasurable
-        measurableSet_dom)
-      ((ae_restrict_mem measurableSet_dom).mono fun ζ hζ ↦ hM ζ (dom_subset hζ))
-  have hG0 : ∀ k, 0 ≤ᵐ[volume.restrict (dom (rhoBall n))] G k := fun k ↦
-    (ae_restrict_mem measurableSet_dom).mono fun ζ hζ ↦
-      mul_nonneg (ballW_nonneg hα hζ) (by positivity)
-  have hGl : ∀ k, ∫⁻ ζ in dom (rhoBall n), ‖G k ζ‖ₑ = ENNReal.ofReal
-      ‖ordinaryHypergeometric (a : ℂ) a ((n + α : ℝ) : ℂ) ((s k ^ 2 : ℝ) : ℂ)‖ := fun k ↦ by
-    rw [← nsq_smul_unit _ hω, ← integral_ball_norm_rpow hα (hlt k) a, Complex.norm_real,
-      Real.norm_of_nonneg (integral_nonneg_of_ae (hG0 k)),
-      ofReal_integral_eq_lintegral_ofReal (hGi k) (hG0 k)]
-    refine lintegral_congr_ae ((hG0 k).mono fun ζ hζ ↦ ?_)
-    exact Real.eNorm_eq_ofReal hζ
+  have hG := fun k ↦ lintegral_ball_norm_rpow hα (hlt k) a
   have hlim : ∀ᵐ ζ ∂(volume.restrict (dom (rhoBall n))), Tendsto (fun k ↦ G k ζ) atTop
       (𝓝 (ballW n α ζ * ‖1 - bdot ζ ω‖ ^ (-(n + α - 1 / 2)))) := by
-    filter_upwards [ae_restrict_mem measurableSet_dom] with ζ hζ
+    filter_upwards [ae_restrict_mem measurableSet_domBall] with ζ hζ
     have h3 := re_pos' (mem_dom_iff.1 hζ) hω.le
     have h4 : 0 < ‖1 - bdot ζ ω‖ := norm_pos_iff.2 fun h ↦ by simp [h] at h3
     have h5 : -(2 * a) = -(n + α - 1 / 2) := by rw [ha]; ring
-    simp only [hG, h5, bdot_smul]
+    simp only [hGdef, h5, bdot_smul]
     refine ((Tendsto.norm ?_).rpow_const (Or.inl h4.ne')).const_mul _
     have h6 := (Complex.continuous_ofReal.tendsto 1).comp
       (hs2.mono_right nhdsWithin_le_nhds)
     simpa using (h6.mul_const (bdot ζ ω)).const_sub 1
-  refine ⟨aestronglyMeasurable_of_tendsto_ae _ (fun k ↦ (hGi k).1) hlim, ?_⟩
+  refine ⟨aestronglyMeasurable_of_tendsto_ae _ (fun k ↦ (hG k).1.1) hlim, ?_⟩
   have hF : ∫⁻ ζ in dom (rhoBall n), ‖ballW n α ζ * ‖1 - bdot ζ ω‖ ^ (-(n + α - 1 / 2))‖ₑ ≤
       liminf (fun k ↦ ∫⁻ ζ in dom (rhoBall n), ‖G k ζ‖ₑ) atTop := by
     refine (lintegral_congr_ae (hlim.mono fun ζ hζ ↦ ?_)).trans_le
-      (lintegral_liminf_le' fun k ↦ (hGi k).1.aemeasurable.eNorm)
+      (lintegral_liminf_le' fun k ↦ (hG k).1.1.aemeasurable.eNorm)
     exact (((continuous_eNorm.tendsto _).comp hζ).liminf_eq).symm
   refine hF.trans_lt ?_
+  have hGl : ∀ k, ∫⁻ ζ in dom (rhoBall n), ‖G k ζ‖ₑ = ENNReal.ofReal
+      ‖ordinaryHypergeometric (a : ℂ) a ((n + α : ℝ) : ℂ) ((s k ^ 2 : ℝ) : ℂ)‖ := fun k ↦ by
+    rw [← nsq_smul_unit _ hω]
+    exact (hG k).2
   simp_rw [hGl]
   have h7 := (ENNReal.continuous_ofReal.tendsto _).comp h2
   simp only [Function.comp_def] at h7
@@ -241,14 +243,13 @@ theorem tendsto_integral_eScalar (hα : 0 < α) (hq : q < n) (hω : nsq ω = 1) 
     field_simp
   rw [h2] at h1
   refine h1.congr' ?_
-  filter_upwards [eventually_unit] with s hs
-  have hlt : nsq ((s : ℂ) • ω) < 1 := by
-    rw [nsq_smul_unit _ hω]; nlinarith [hs.1, hs.2]
+  filter_upwards [Ioo_mem_nhdsLT zero_lt_one] with s hs
+  have hlt : nsq ((s : ℂ) • ω) < 1 := mem_dom_iff.1 (smul_mem_dom hs.1.le hs.2 hω.le)
   have h3 := integral_ball_cpow hα hlt ((expM n α q + 1 : ℝ) : ℂ) (((q : ℝ) + 1 : ℝ) : ℂ)
   simp only [Function.comp_apply]
   rw [← nsq_smul_unit s hω, show ((n + α : ℝ) : ℂ) = (n : ℂ) + α by push_cast; rfl, ← h3,
     ← integral_const_mul, ← integral_const_mul]
-  refine setIntegral_congr_fun measurableSet_dom fun ζ hζ ↦ ?_
+  refine setIntegral_congr_fun measurableSet_domBall fun ζ hζ ↦ ?_
   have hre := re_pos (mem_dom_iff.1 hζ).le hlt
   have h4 : (1 - bdot ((s : ℂ) • ω) ζ) ^ (-(((q : ℝ) + 1 : ℝ) : ℂ)) =
       ((1 - bdot ((s : ℂ) • ω) ζ) ^ (q + 1))⁻¹ := by
@@ -290,14 +291,13 @@ theorem exists_integral_norm_eScalar_le (hα : 0 < α) (hq : q < n) (hω : nsq �
   set L := ‖Complex.Gamma ((n + α : ℝ) : ℂ) / (Complex.Gamma a * Complex.Gamma a)‖
   set κ := cst n α q * expM n α q
   refine ⟨|κ| * (L + 1), ?_⟩
-  filter_upwards [eventually_unit, h1.eventually_lt_const (lt_add_one L)] with s hs h2
-  have hlt : nsq ((s : ℂ) • ω) < 1 := by
-    rw [nsq_smul_unit _ hω]; nlinarith [hs.1, hs.2]
+  filter_upwards [Ioo_mem_nhdsLT zero_lt_one, h1.eventually_lt_const (lt_add_one L)] with s hs h2
+  have hlt : nsq ((s : ℂ) • ω) < 1 := mem_dom_iff.1 (smul_mem_dom hs.1.le hs.2 hω.le)
   have h3 : ∫ ζ in dom (rhoBall n), ‖(ballW n α ζ : ℂ) *
       conj (eScalar n α q ((s : ℂ) • ω) ζ)‖ = κ * ((1 - s ^ 2) * ∫ ζ in dom (rhoBall n),
         ballW n α ζ * ‖1 - bdot ζ ((s : ℂ) • ω)‖ ^ (-(2 * a))) := by
     rw [← integral_const_mul, ← integral_const_mul]
-    refine setIntegral_congr_fun measurableSet_dom fun ζ hζ ↦ ?_
+    refine setIntegral_congr_fun measurableSet_domBall fun ζ hζ ↦ ?_
     rw [norm_mul, Complex.norm_conj, Complex.norm_real,
       Real.norm_of_nonneg (ballW_nonneg hα hζ), norm_eScalar hα hq hlt (dom_subset hζ),
       nsq_smul_unit _ hω, show -(2 * a) = -(n + α + 1) by rw [ha]; ring]
@@ -317,8 +317,7 @@ theorem norm_eScalar_le_of_far (hα : 0 < α) (hq : q < n) (hω : nsq ω = 1) {�
     {s : ℝ} (hs : 0 < s ∧ s < 1) (hζ : nsq ζ ≤ 1) (hf : δ ≤ nsq (ζ - ω)) :
     ‖eScalar n α q ((s : ℂ) • ω) ζ‖ ≤
       cst n α q * expM n α q * ((1 - s ^ 2) * (δ / 4) ^ (-(n + α + 1))) := by
-  have hlt : nsq ((s : ℂ) • ω) < 1 := by
-    rw [nsq_smul_unit _ hω]; nlinarith [hs.1, hs.2]
+  have hlt : nsq ((s : ℂ) • ω) < 1 := mem_dom_iff.1 (smul_mem_dom hs.1.le hs.2 hω.le)
   have h0 := (cst_mul_expM_pos hα hq).le
   have h1 : δ / 4 ≤ ‖1 - bdot ζ ((s : ℂ) • ω)‖ := by
     have h2 := nsq_sub_le hζ hω.le
@@ -332,40 +331,33 @@ theorem norm_eScalar_le_of_far (hα : 0 < α) (hq : q < n) (hω : nsq ω = 1) {�
     have : (0 : ℝ) ≤ n := n.cast_nonneg
     linarith)
 
-/-- **The approximate identity**: `∫ w F ē_{sω} → F(ω)` as `s → 1`. -/
-theorem tendsto_integral_eScalar_mul (hα : 0 < α) (hq : q < n) (hω : nsq ω = 1)
-    {F : (Fin n → ℂ) → ℂ} (hF : ContinuousOn F {ζ | nsq ζ ≤ 1}) :
-    Tendsto (fun s : ℝ ↦ ∫ ζ in dom (rhoBall n),
-      (ballW n α ζ : ℂ) * conj (eScalar n α q ((s : ℂ) • ω) ζ) * F ζ) (𝓝[<] 1)
-      (𝓝 (F ω)) := by
-  obtain ⟨C, hC⟩ := exists_integral_norm_eScalar_le hα hq hω
-  obtain ⟨M, hM⟩ := isCompact_closedBall.exists_bound_of_continuousOn hF
-  have hlt : ∀ s : ℝ, 0 < s ∧ s < 1 → nsq ((s : ℂ) • ω) < 1 := fun s hs ↦ by
-    rw [nsq_smul_unit _ hω]; nlinarith [hs.1, hs.2]
-  have hcont : ∀ s : ℝ, 0 < s ∧ s < 1 →
+/-- Continuity at `ω` in terms of `|ζ - ω|²`. -/
+theorem exists_norm_sub_le_of_nsq_lt (hω : nsq ω = 1) {F : (Fin n → ℂ) → ℂ}
+    (hF : ContinuousOn F {ζ | nsq ζ ≤ 1}) {ε : ℝ} (hε : 0 < ε) :
+    ∃ δ > 0, ∀ ζ, nsq ζ ≤ 1 → nsq (ζ - ω) < δ → ‖F ζ - F ω‖ ≤ ε := by
+  obtain ⟨δ, hδ, h⟩ := Metric.continuousOn_iff.1 hF ω hω.le ε hε
+  refine ⟨δ ^ 2, by positivity, fun ζ hζ h1 ↦ ?_⟩
+  rw [← dist_eq_norm]
+  refine (h ζ hζ ?_).le
+  rw [dist_eq_norm, pi_norm_lt_iff hδ]
+  intro j
+  have h2 : ‖(ζ - ω) j‖ ^ 2 ≤ nsq (ζ - ω) :=
+    single_le_sum (f := fun j ↦ ‖(ζ - ω) j‖ ^ 2) (fun _ _ ↦ by positivity) (Finset.mem_univ j)
+  exact lt_of_pow_lt_pow_left₀ 2 hδ.le (h2.trans_lt h1)
+
+/-- The mass of the approximate identity away from `ω` tends to zero. -/
+theorem eventually_setIntegral_compl_norm_eScalar_le (hα : 0 < α) (hq : q < n)
+    (hω : nsq ω = 1) {δ ε : ℝ} (hδ : 0 < δ) (hε : 0 < ε) :
+    ∀ᶠ s : ℝ in 𝓝[<] 1, ∫ ζ in {ζ | nsq (ζ - ω) < δ}ᶜ,
+      ‖(ballW n α ζ : ℂ) * conj (eScalar n α q ((s : ℂ) • ω) ζ)‖
+        ∂(volume.restrict (dom (rhoBall n))) ≤ ε := by
+  have hNm : MeasurableSet {ζ : Fin n → ℂ | nsq (ζ - ω) < δ} :=
+    (isOpen_lt (continuous_nsq.comp (by fun_prop)) continuous_const).measurableSet
+  have hi : ∀ s : ℝ, 0 < s ∧ s < 1 →
       IntegrableOn (fun ζ ↦ (ballW n α ζ : ℂ) * conj (eScalar n α q ((s : ℂ) • ω) ζ))
         (dom (rhoBall n)) := fun s hs ↦
     integrableOn_ballW_mul hα (Complex.continuous_conj.comp_continuousOn
-      (continuousOn_eScalar (hlt s hs)))
-  refine tendsto_integral_mul_of_peak (C := C) (M := M)
-    (eventually_unit.mono hcont) hC (tendsto_integral_eScalar hα hq hω)
-    ((hF.mono dom_subset).aestronglyMeasurable measurableSet_dom)
-    ((ae_restrict_mem measurableSet_dom).mono fun ζ hζ ↦ hM ζ (dom_subset hζ)) fun ε hε ↦ ?_
-  -- a neighbourhood of `ω`
-  obtain ⟨δ, hδ, hδF⟩ : ∃ δ > 0, ∀ ζ, nsq ζ ≤ 1 → nsq (ζ - ω) < δ → ‖F ζ - F ω‖ ≤ ε := by
-    obtain ⟨δ, hδ, h⟩ := Metric.continuousOn_iff.1 hF ω hω.le ε hε
-    refine ⟨δ ^ 2, by positivity, fun ζ hζ h1 ↦ ?_⟩
-    rw [← dist_eq_norm]
-    refine (h ζ hζ ?_).le
-    rw [dist_eq_norm, pi_norm_lt_iff hδ]
-    intro j
-    have h2 : ‖(ζ - ω) j‖ ^ 2 ≤ nsq (ζ - ω) :=
-      single_le_sum (f := fun j ↦ ‖(ζ - ω) j‖ ^ 2) (fun _ _ ↦ by positivity) (Finset.mem_univ j)
-    exact lt_of_pow_lt_pow_left₀ 2 hδ.le (h2.trans_lt h1)
-  have hNm : MeasurableSet {ζ | nsq (ζ - ω) < δ} :=
-    (isOpen_lt (continuous_nsq.comp (by fun_prop)) continuous_const).measurableSet
-  refine ⟨{ζ | nsq (ζ - ω) < δ}, hNm, (ae_restrict_mem measurableSet_dom).mono
-    fun ζ hζ h ↦ hδF ζ (dom_subset hζ) h, ?_⟩
+      (continuousOn_eScalar (mem_dom_iff.1 (smul_mem_dom hs.1.le hs.2 hω.le))))
   set κ := cst n α q * expM n α q
   set A := ∫ ζ in dom (rhoBall n), ballW n α ζ
   have hlim : Tendsto (fun s : ℝ ↦ A * (κ * ((1 - s ^ 2) * (δ / 4) ^ (-(n + α + 1)))))
@@ -373,13 +365,13 @@ theorem tendsto_integral_eScalar_mul (hα : 0 < α) (hq : q < n) (hω : nsq ω =
     have : Continuous fun s : ℝ ↦ A * (κ * ((1 - s ^ 2) * (δ / 4) ^ (-(n + α + 1)))) := by
       fun_prop
     simpa using (this.tendsto 1).mono_left nhdsWithin_le_nhds
-  filter_upwards [eventually_unit, hlim.eventually_lt_const hε] with s hs h1
+  filter_upwards [Ioo_mem_nhdsLT zero_lt_one, hlim.eventually_lt_const hε] with s hs h1
   refine le_trans ?_ h1.le
   have h0 : ∀ᵐ ζ ∂(volume.restrict (dom (rhoBall n))).restrict {ζ | nsq (ζ - ω) < δ}ᶜ,
       ‖(ballW n α ζ : ℂ) * conj (eScalar n α q ((s : ℂ) • ω) ζ)‖ ≤
         ballW n α ζ * (κ * ((1 - s ^ 2) * (δ / 4) ^ (-(n + α + 1)))) := by
     filter_upwards [ae_restrict_mem hNm.compl, ae_restrict_of_ae
-      (ae_restrict_mem measurableSet_dom)] with ζ hζ hζd
+      (ae_restrict_mem measurableSet_domBall)] with ζ hζ hζd
     rw [norm_mul, Complex.norm_conj, Complex.norm_real,
       Real.norm_of_nonneg (ballW_nonneg hα hζd)]
     exact mul_le_mul_of_nonneg_left (norm_eScalar_le_of_far hα hq hω hδ hs (dom_subset hζd)
@@ -390,13 +382,40 @@ theorem tendsto_integral_eScalar_mul (hα : 0 < α) (hq : q < n) (hω : nsq ω =
   calc _ ≤ ∫ ζ in {ζ | nsq (ζ - ω) < δ}ᶜ,
         ballW n α ζ * (κ * ((1 - s ^ 2) * (δ / 4) ^ (-(n + α + 1))))
           ∂(volume.restrict (dom (rhoBall n))) :=
-        integral_mono_ae (hcont s hs).norm.restrict
+        integral_mono_ae (hi s hs).norm.restrict
           ((integrableOn_ballW hα).mul_const _).restrict h0
     _ ≤ ∫ ζ in dom (rhoBall n),
         ballW n α ζ * (κ * ((1 - s ^ 2) * (δ / 4) ^ (-(n + α + 1)))) :=
         setIntegral_le_integral ((integrableOn_ballW hα).mul_const _)
-          ((ae_restrict_mem measurableSet_dom).mono fun ζ hζ ↦
+          ((ae_restrict_mem measurableSet_domBall).mono fun ζ hζ ↦
             mul_nonneg (ballW_nonneg hα hζ) hκ)
     _ = _ := integral_mul_const _ _
+
+/-- **The approximate identity**: `∫ w F ē_{sω} → F(ω)` as `s → 1`. -/
+theorem tendsto_integral_eScalar_mul (hα : 0 < α) (hq : q < n) (hω : nsq ω = 1)
+    {F : (Fin n → ℂ) → ℂ} (hF : ContinuousOn F {ζ | nsq ζ ≤ 1}) :
+    Tendsto (fun s : ℝ ↦ ∫ ζ in dom (rhoBall n),
+      (ballW n α ζ : ℂ) * conj (eScalar n α q ((s : ℂ) • ω) ζ) * F ζ) (𝓝[<] 1)
+      (𝓝 (F ω)) := by
+  obtain ⟨C, hC⟩ := exists_integral_norm_eScalar_le hα hq hω
+  obtain ⟨M, hM⟩ := isCompact_closedBall.exists_bound_of_continuousOn hF
+  have hlt : ∀ s : ℝ, 0 < s ∧ s < 1 → nsq ((s : ℂ) • ω) < 1 := fun s hs ↦
+    mem_dom_iff.1 (smul_mem_dom hs.1.le hs.2 hω.le)
+  have hcont : ∀ s : ℝ, 0 < s ∧ s < 1 →
+      IntegrableOn (fun ζ ↦ (ballW n α ζ : ℂ) * conj (eScalar n α q ((s : ℂ) • ω) ζ))
+        (dom (rhoBall n)) := fun s hs ↦
+    integrableOn_ballW_mul hα (Complex.continuous_conj.comp_continuousOn
+      (continuousOn_eScalar (hlt s hs)))
+  refine tendsto_integral_mul_of_peak (C := C) (M := M)
+    (Filter.eventually_of_mem (Ioo_mem_nhdsLT zero_lt_one) hcont)
+    hC (tendsto_integral_eScalar hα hq hω)
+    ((hF.mono dom_subset).aestronglyMeasurable measurableSet_domBall)
+    ((ae_restrict_mem measurableSet_domBall).mono fun ζ hζ ↦ hM ζ (dom_subset hζ)) fun ε hε ↦ ?_
+  obtain ⟨δ, hδ, hδF⟩ := exists_norm_sub_le_of_nsq_lt hω hF hε
+  have hNm : MeasurableSet {ζ | nsq (ζ - ω) < δ} :=
+    (isOpen_lt (continuous_nsq.comp (by fun_prop)) continuous_const).measurableSet
+  refine ⟨{ζ | nsq (ζ - ω) < δ}, hNm, (ae_restrict_mem measurableSet_domBall).mono
+    fun ζ hζ h ↦ hδF ζ (dom_subset hζ) h, ?_⟩
+  exact eventually_setIntegral_compl_norm_eScalar_le hα hq hω hδ hε
 
 end CH.Kernel

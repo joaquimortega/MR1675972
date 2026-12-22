@@ -198,7 +198,7 @@ theorem hyp_le {a γ x : ℝ} (hγ : 0 < γ) (h : γ < 2 * a) (hx : 0 ≤ x) (hx
     (by linarith) (by linarith) (by ring)
   rw [Gamma_add_nat ha, Gamma_add_nat hγ, Gamma_add_nat hb] at h6
   have hG := Real.Gamma_pos_of_pos ha
-  have hP := ascPochhammer_pos' hγ k
+  have hP := ascPochhammer_pos k _ hγ
   have h7 : (ascPochhammer ℝ k).eval a * (ascPochhammer ℝ k).eval a *
       ((ascPochhammer ℝ k).eval γ)⁻¹ ≤ Real.Gamma γ * Real.Gamma (2 * a - γ) / Real.Gamma a ^ 2 *
       (ascPochhammer ℝ k).eval (2 * a - γ) := by
@@ -244,7 +244,7 @@ theorem lintegral_rpow_mul_norm_rpow_le {β b : ℝ} (hβ : 0 < β) (h : n + β 
     exact hint.const_mul _
   have hnn : 0 ≤ᵐ[volume.restrict (dom (rhoBall n))]
       fun z ↦ (1 - nsq z) ^ (β - 1) * F z :=
-    ae_restrict_of_forall_mem measurableSet_dom fun z hz ↦
+    ae_restrict_of_forall_mem measurableSet_domBall fun z hz ↦
       mul_nonneg (Real.rpow_nonneg (by linarith [mem_dom_iff.1 hz]) _)
         (Real.rpow_nonneg (norm_nonneg _) _)
   rw [← ofReal_integral_eq_lintegral_ofReal hint' hnn]
@@ -279,7 +279,7 @@ theorem lintegral_ball_le_tsum (hn : 0 < n) {ℓ c : ℝ} (hℓ : 0 < ℓ) (hc :
   have hr0 : 0 < r := by linarith
   set a : ℕ → ℝ := fun k ↦ (ascPochhammer ℝ k).eval (n - 1 / 2 : ℝ) / k.factorial with haa
   have ha0 : ∀ k, 0 ≤ a k := fun k ↦
-    div_nonneg (ascPochhammer_pos' ha k).le (by positivity)
+    div_nonneg (ascPochhammer_pos k _ ha).le (by positivity)
   set g : ℕ → (Fin n → ℂ) → ℝ := fun k z ↦
     (1 - nsq z) ^ ((k + ℓ : ℝ) - 1) * ‖1 - bdot ζ z‖ ^ (-(2 * (k + b))) with hg
   have hgm : ∀ k, Measurable fun z ↦ ENNReal.ofReal (g k z) := fun k ↦ by
@@ -345,7 +345,7 @@ theorem lintegral_ball_le_tsum (hn : 0 < n) {ℓ c : ℝ} (hℓ : 0 < ℓ) (hc :
     · rw [hterm]
       exact mul_nonneg (mul_nonneg (ha0 k) (pow_nonneg hr0.le k))
         (mul_nonneg (Real.rpow_nonneg hs0.le _) (Real.rpow_nonneg hA0.le _))
-  refine (setLIntegral_mono' measurableSet_dom hpt).trans ?_
+  refine (setLIntegral_mono' measurableSet_domBall hpt).trans ?_
   rw [lintegral_tsum fun k ↦ ((hgm k).const_mul _).aemeasurable]
   refine _root_.tsum_le_tsum fun k ↦ ?_
   have : (0 : ℝ) ≤ k := k.cast_nonneg
@@ -386,7 +386,7 @@ theorem exists_mul_lintegral_ball_le (hn : 0 < n) (L : ℝ) {δ : ℝ} (hδ : 0 
   set t : ℕ → ℝ := fun k ↦ (ascPochhammer ℝ k).eval (n - 1 / 2 : ℝ) / k.factorial *
     (Real.Gamma k * Real.Gamma (k + L) / Real.Gamma (k + (n + L) / 2) ^ 2) with ht
   have hpoch : ∀ k : ℕ, 0 ≤ (ascPochhammer ℝ k).eval (n - 1 / 2 : ℝ) / k.factorial := fun k ↦
-    div_nonneg (ascPochhammer_pos' (by linarith) k).le (by positivity)
+    div_nonneg (ascPochhammer_pos k _ (by linarith)).le (by positivity)
   have ht0 : ∀ k, 0 ≤ t k := fun k ↦
     mul_nonneg (hpoch k) (div_nonneg (mul_nonneg
       (Real.Gamma_nonneg_of_nonneg k.cast_nonneg)

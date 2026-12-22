@@ -425,7 +425,7 @@ theorem aestronglyMeasurable_kVec {f : Form n}
     (hz : nsq z < 1) (J : Finset (Fin n)) :
     AEStronglyMeasurable (fun ζ ↦ kVec α f z ζ J) (volume.restrict (dom (rhoBall n)))
 ```
-J = univ: constant 0. Otherwise `iInt` = ballW·ballInner; `ballW` is continuous×rpow, measurable. On the ball replace conj(kernelInt α J ζ z I) by the right side of `conj_kernelInt` (a.e. equality, `ae_restrict_mem measurableSet_dom`), which is measurable in ζ: `measurable_absASq`, `measurable_bdot_left/right`, `jacobiAt` polynomial, `wedge ζ c` with c fixed a finite sum; `scalarG` is a product of a complex power (`Measurable.pow_const`) and an inverse. Then `aestronglyMeasurable_ballInner hf`.
+J = univ: constant 0. Otherwise `iInt` = ballW·ballInner; `ballW` is continuous×rpow, measurable. On the ball replace conj(kernelInt α J ζ z I) by the right side of `conj_kernelInt` (a.e. equality, `ae_restrict_mem measurableSet_domBall`), which is measurable in ζ: `measurable_absASq`, `measurable_bdot_left/right`, `jacobiAt` polynomial, `wedge ζ c` with c fixed a finite sum; `scalarG` is a product of a complex power (`Measurable.pow_const`) and an inverse. Then `aestronglyMeasurable_ballInner hf`.
 #### `opKInt_eq_integral_kVec`
 ```lean
 theorem opKInt_eq_integral_kVec (α : ℝ) (f : Form n) (z : Fin n → ℂ) (J : Finset (Fin n)) :
@@ -594,7 +594,7 @@ theorem sphereMeasure_univ {n : ℕ} (hn : 0 < n) :
 ```
 `sphereMeasure_eq`, `Measure.map_apply measurable_proj MeasurableSet.univ`, `volume_real_ball`: 2n·πⁿ/n! = 2πⁿ/(n−1)! (n ≥ 1, `Nat.mul_factorial_pred`); finiteness of the volume from `integrableOn_ballW`. In `namespace CH`.
 ### `Main.lean`
-Uses the statements of T1–T4. `estimate67`, `exists_mul_lintegral_kMaj_le` are proved: they checked that the interfaces fit. In `namespace CH` write `Kernel.nsq`, `Kernel.measurableSet_dom` in full.
+Uses the statements of T1–T4. `estimate67`, `exists_mul_lintegral_kMaj_le` are proved: they checked that the interfaces fit. In `namespace CH` write `Kernel.nsq` in full.
 #### `exists_mul_lintegral_kMaj_le`
 ```lean
 theorem exists_mul_lintegral_kMaj_le (hn : 0 < n) (hδ : 0 < δ) (α κ : ℝ) :

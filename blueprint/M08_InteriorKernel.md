@@ -117,7 +117,7 @@ z fixed, β ↦ (W_β)_J(z) − K_β(F_β)_J(z), K_β the integral operator (5.3
   `lowPart_wedge_upT`: (Z∧T) without dξ̄ = (−1)^q w z∧e_J. `topPart_wedge_upT`: ((−1)^{#I}(Z∧T)_{I∪{n+1}})_I = (−1)^qV. Direct computation, w² = 1−|z|².
 * `norm_sq_sub`: |A|² − (1−|ζ|²)(1−|z|²) = (1−|z|²)|ζ−z|² + |(ζ−z)‾·z|². Put ζ = z+d and expand. Hence `one_sub_absASq`: 1−t = ((1−|z|²)|ζ−z|²+|(ζ−z)‾·z|²)/|A|², and
   `absASq_lt_one` for |z| < 1, |ζ| ≤ 1, ζ ≠ z. a = `aPar z ζ` = √(1−|ζ|²)w/A, |a|² = t.
-* `scalarG_upPt`: at the point (ζ,√(1−|ζ|²)τ), 1−(ζ,ξ)‾·Z = A(1−aτ̄); so S_{m,p}(Z;·) = S_{m,p}(z,ζ)·conj((1−aτ̄)^{−m}(1−āτ)^{−p}). Powers of products by `mul_cpow_of_re_pos` (both factors have
+* `scalarG_upPt`: at the point (ζ,√(1−|ζ|²)τ), 1−(ζ,ξ)‾·Z = A(1−aτ̄); so S_{m,p}(Z;·) = S_{m,p}(z,ζ)·conj((1−aτ̄)^{−m}(1−āτ)^{−p}). Powers of products by `TauCeti.mul_cpow_of_re_pos` (both factors have
   positive real part, so the arguments add up to less than π).
 * H = `fibH a m p`: continuous on the closed disc as |a| < 1; `integrable_diskMeasure`. `integral_fibH`: ∫H dμ_α = ₂F₁(m,p;α;t). `integral_mul_fibH`: ∫τH dμ_α = (am/α)₂F₁(m+1,p;α+1;t).
 * `kUp α z J` = κ_Z[T] in ℂⁿ⁺¹ with weight α−1. `expM_up`, `cst_up`: m and c for (n+1,α−1) are those for (n,α).
@@ -155,8 +155,8 @@ theorem canonical_eq_opKInt (hα : 1 < α) (h : IsCanonical (rhoBall n) α f u) 
 * `numV` = N(ζ) = z∧e_J − Ā^{−1}ζ∧V. **`numV_eq`**: N = Ā^{−1}[ −(z̄·(ζ−z))z∧e_J − (ζ−z)∧V ]. Indeed z∧V = (1−|z|²)z∧e_J and Ā = (1−|z|²) − z̄·(ζ−z).
   `norm_numV_le`: |N_I| ≤ δ^{−1}(n²+n(1+n²))‖ζ−z‖ (`norm_topV_le`: |V_I| ≤ 1+n²).
 * `mul_inv_pow_le`: κd² ≤ t', |H| ≤ Cd ⇒ |t'^{−n}H| ≤ Cκ^{−n}d^{1−2n}.
-* **`integrable_sing`** (|z| < 1, n ≥ 1, ε > 0): |h| ≤ C‖ζ−z‖^{1−2n} ⇒ r^{ε−1}|h| ∈ L¹(D). ‖ζ−z‖^{1−2n} is integrable on bounded sets, 1−2n > −2n (`TauCeti.integrableOn_norm_sub_rpow_of_isBounded`),
-  and r^{ε−1} is integrable (`integrableOn_rpow`). Near z, r ≥ (1−|z|²)/2, so r^{ε−1} is bounded; away from z, ‖ζ−z‖^{1−2n} is bounded.
+* **`integrable_sing`** (|z| < 1, ε > 0): |h| ≤ C‖ζ−z‖^{1−2n} ⇒ r^{ε−1}|h| ∈ L¹(D). ‖ζ−z‖^{1−2n} is integrable on bounded sets, 1−2n > −2n (`TauCeti.integrableOn_norm_sub_rpow_of_isBounded`),
+  and r^{ε−1} is integrable (`integrableOn_rpow`). For n = 0 the ball is a point. Near z, r ≥ (1−|z|²)/2, so r^{ε−1} is bounded; away from z, ‖ζ−z‖^{1−2n} is bounded.
 
 ## 7. `Expansion.lean`: (5.3) is analytic in the weight
 * `jc M b k β` = (−1)^kC(M,k)(β+b+M+1)_k(β+k+1)_{M−k}/M!, a polynomial in β (`analyticAt_jc`). `jacobiAt_eq_sum`: P_M^{(β,b)} = Σ_{k≤M}jc M b k β t^k. `jacobiAt_prev`:
@@ -169,10 +169,10 @@ theorem canonical_eq_opKInt (hα : 1 < α) (h : IsCanonical (rhoBall n) α f u) 
 * `norm_preF_le`, `exists_norm_gYX_le`: |gY|, |gX| ≤ C‖ζ−z‖^{1−2n} on D∖{z}, if |g| ≤ M on D: |N| ≤ C‖ζ−z‖ for gY, 1−t ≤ C‖ζ−z‖ for gX, and 1−t ≥ κ‖ζ−z‖² (κ = (1−|z|²)/4).
 * Measurability: `measurable_absASq`, `measurable_preF`, `measurable_numV`, `aestronglyMeasurable_ballInner`.
 * `family_props`: §5 with r = 1−|ζ|², A = 1−ζ̄·z, h = gY_k, gX_k, by `integrable_sing`.
-* **`integrableOn_iInt`**: (5.3) converges absolutely for |z| < 1, β > 0, g bounded and measurable. **`analyticOnNhd_opKInt`**: β ↦ K_βg_J(z) is analytic on (0,∞), q < n.
+* **`integrableOn_iInt`**: (5.3) converges absolutely for |z| < 1, β > 0, g bounded and measurable. **`analyticOnNhd_opKInt`**: β ↦ K_βg_J(z) is analytic on (0,∞) (zero for J = univ).
 
 ## 8. `Box.lean`: the affine family
-* `ae_of_eqOn`, `dzbar_congr`, `dz_congr`, `dbar_congr`, `dbarStarBall_congr`: equality on the open set D passes to derivatives. `differentiableAt_smooth`.
+* `dbar_congr`, `dbarStarBall_congr`: equality on the open set D passes to derivatives. `differentiableAt_smooth`.
 * `ctr g` = z̄⌟g, `dbarStarBall_affine`: ∂̄*_βg = ∂̄*_0g + βz̄⌟g. `smoothUpTo_ctr`, `smoothUpTo_affine`.
 * `isCoclosedL2_dbarStar`: V smooth on the closed ball, β > 0 ⇒ ∂̄*_βV ⟂ 𝒦_β (`prop36`; `ip_conj_symm`).
 * **`isCanonical_of_box`**: let V,E,W,G,F be smooth on the closed ball with, on D, W = ∂̄*_βV, G = ∂̄W, F_J = G_J+(∂̄*_βE)_J for J ≠ ∅, and E_{j} = 0, F_∅ = 0. Then W is canonical for F.
@@ -180,6 +180,11 @@ theorem canonical_eq_opKInt (hα : 1 < α) (h : IsCanonical (rhoBall n) α f u) 
 * `box_proj_eq_zero`: the projection of 0 is 0 a.e. `exists_box`: `theorem52_box` for f with f_∅ = 0 gives V = v and E with E_J = 0 for #J ≤ 1, E = an extension of ∂̄v (`SmoothUpTo.exists_dbar`) for #J ≥ 2, and
   f_J = (∂̄∂̄*_αV+∂̄*_αE)_J a.e. for J ≠ ∅. (∂̄*_αE at J ≠ ∅ only sees E_{J∪j}, of size ≥ 2.)
 ```lean
+theorem eqOn_dbar_affine (β : ℝ) {W₀ W₁ G₀ G₁ : Form n} (hW₀ : SmoothUpTo (rhoBall n) W₀)
+    (hW₁ : SmoothUpTo (rhoBall n) W₁) (hG₀' : ∀ J, EqOn (dbar W₀ J) (G₀ J) (dom (rhoBall n)))
+    (hG₁' : ∀ J, EqOn (dbar W₁ J) (G₁ J) (dom (rhoBall n))) (J : Finset (Fin n)) :
+    EqOn ((G₀ + (β : ℂ) • G₁) J) (dbar (W₀ + (β : ℂ) • W₁) J) (dom (rhoBall n))
+
 theorem exists_affine_family (hα : 0 < α) (hf : SmoothUpTo (rhoBall n) f) (h0 : f ∅ = 0) :
     ∃ F₀ F₁ W₀ W₁ : Form n, SmoothUpTo (rhoBall n) F₀ ∧ SmoothUpTo (rhoBall n) F₁ ∧
       SmoothUpTo (rhoBall n) W₀ ∧ SmoothUpTo (rhoBall n) W₁ ∧
@@ -271,9 +276,6 @@ theorem integral_fibre_mul (hγ : -1 < γ) (ha : ‖a‖ < 1) (j k : ℂ) :
 ### `InteriorKernel/Jacobi.lean`
 
 ```lean
-theorem ascPochhammer_succ_left' (k : ℕ) (x : ℝ) : (ascPochhammer ℝ (k + 1)).eval x =
-    x * (ascPochhammer ℝ k).eval (x + 1)
-
 theorem jacobiAt_sub (m : ℕ) (a b t : ℝ) :
     jacobiAt (m + 1) a b t - jacobiAt (m + 1) (a - 1) b t = (1 - t) * jacobiAt m a (b + 1) t
 
@@ -366,9 +368,6 @@ theorem absASq_lt_one (hz : nsq z < 1) (hζ : nsq ζ ≤ 1) (h : ζ ≠ z) : abs
 
 theorem norm_aPar_lt_one (hz : nsq z < 1) (hζ : nsq ζ ≤ 1) (h : ζ ≠ z) : ‖aPar z ζ‖ < 1
 
-theorem mul_cpow_of_re_pos {x y : ℂ} (hx : 0 < x.re) (hy : 0 < y.re) (s : ℂ) :
-    (x * y) ^ s = x ^ s * y ^ s
-
 theorem scalarG_upPt (hz : nsq z < 1) (hζ : nsq ζ < 1) (h : ζ ≠ z) (m : ℝ) (p : ℕ) {τ : ℂ}
     (hτ : ‖τ‖ ≤ 1) :
     scalarG m p (upPt z) (Fin.snoc ζ ((√(1 - nsq ζ) : ℂ) * τ)) = scalarG m p z ζ *
@@ -416,14 +415,6 @@ theorem fibreForm_kUp (hz : nsq z < 1) (hζ : nsq ζ < 1) (h : ζ ≠ z) (J I : 
 theorem integrable_fibreForm_kUp (hα : 1 < α) (hz : nsq z < 1) (hζ : nsq ζ < 1) (h : ζ ≠ z)
     (J I : Finset (Fin n)) :
     Integrable (fun τ ↦ fibreForm (rhoBall n) (kUp α z J) ζ τ I) (diskMeasure α)
-
-theorem conj_wedge (a : Fin n → ℂ) (v : Finset (Fin n) → ℂ) (I : Finset (Fin n)) :
-    conj (wedge a v I) = wedge (fun j ↦ conj (a j)) (fun K ↦ conj (v K)) I
-
-theorem conj_contract (a : Fin n → ℂ) (v : Finset (Fin n) → ℂ) (I : Finset (Fin n)) :
-    conj (contract a v I) = contract (fun j ↦ conj (a j)) (fun K ↦ conj (v K)) I
-
-theorem conj_basisForm (J I : Finset (Fin n)) : conj (basisForm J I) = basisForm J I
 
 noncomputable def cInt (n : ℕ) (α : ℝ) (q : ℕ) : ℝ :=
   q ! * Real.Gamma α * Real.Gamma (n - q) / Real.Gamma (n + α)
@@ -516,8 +507,6 @@ theorem dlt_pos (hz : nsq z < 1) : 0 < dlt z
 
 theorem dlt_le (hζ : nsq ζ ≤ 1) : dlt z ≤ ‖1 - bdot ζ z‖
 
-theorem norm_one_sub_comm (ζ z : Fin n → ℂ) : ‖1 - bdot z ζ‖ = ‖1 - bdot ζ z‖
-
 theorem one_sub_absASq_ge (hz : nsq z < 1) (hζ : nsq ζ ≤ 1) :
     (1 - nsq z) / 4 * ‖ζ - z‖ ^ 2 ≤ 1 - absASq ζ z
 
@@ -547,7 +536,7 @@ theorem mul_inv_pow_le {κ d t C : ℝ} {H : ℂ} (hκ : 0 < κ) (hd : 0 < d) (h
     (hH : ‖H‖ ≤ C * d) (n : ℕ) :
     ‖(((t ^ n)⁻¹ : ℝ) : ℂ) * H‖ ≤ C * (κ ^ n)⁻¹ * d ^ (1 - 2 * n : ℝ)
 
-theorem integrable_sing (hz : nsq z < 1) (hn : 0 < n) {h : (Fin n → ℂ) → ℂ} {C : ℝ}
+theorem integrable_sing (hz : nsq z < 1) {h : (Fin n → ℂ) → ℂ} {C : ℝ}
     (hm : AEStronglyMeasurable h (volume.restrict (dom (rhoBall n))))
     (hC : ∀ ζ ∈ dom (rhoBall n), ζ ≠ z → ‖h ζ‖ ≤ C * ‖ζ - z‖ ^ (1 - 2 * n : ℝ)) {ε : ℝ}
     (hε : 0 < ε) :
@@ -593,6 +582,15 @@ noncomputable def iInt (β : ℝ) (g : Form n) (z : Fin n → ℂ) (J : Finset (
 theorem opKInt_eq (hJ : J ≠ Finset.univ) (β : ℝ) (g : Form n) (z : Fin n → ℂ) :
     opKInt β g J z = ∫ ζ in dom (rhoBall n), iInt β g z J ζ
 
+theorem conj_kernelInt_eq_numV (β : ℝ) (hz : nsq z < 1) (hζ : nsq ζ ≤ 1)
+    (J : Finset (Fin n)) :
+    (fun I ↦ conj (kernelInt β J ζ z I)) =
+      (cInt n β #J * (((1 - absASq ζ z) ^ n)⁻¹ : ℝ) * scalarG (expM n β #J) (#J + 1) z ζ) •
+        ((jacobiAt (n - #J - 1) β (-n) (absASq ζ z) : ℂ) • numV z J ζ +
+          (-((1 - absASq ζ z) * ∑ k ∈ range (n - #J - 1),
+            jc (n - #J - 1 - 1) (-n + 1) k β * absASq ζ z ^ k : ℝ) : ℂ) •
+              wedge z (basisForm J))
+
 theorem iInt_expand (hβ : 0 < β) (hz : nsq z < 1) (hζ : nsq ζ < 1) (hJ : #J < n) :
     iInt β g z J ζ = ∑ k ∈ range (n - #J - 1 + 1), (jc (n - #J - 1) (-n) k β : ℂ) *
         (wgt z β ζ * gY g z J k ζ) -
@@ -627,7 +625,7 @@ theorem aestronglyMeasurable_ballInner
 theorem measurable_numV (z : Fin n → ℂ) (J I : Finset (Fin n)) :
     Measurable fun ζ ↦ numV z J ζ I
 
-theorem family_props (hJ : #J < n) (k : ℕ) :
+theorem family_props (k : ℕ) :
     (∀ β : ℝ, 0 < β → IntegrableOn (fun ζ ↦ wgt z β ζ * gY g z J k ζ) (dom (rhoBall n))) ∧
     (∀ β : ℝ, 0 < β → IntegrableOn (fun ζ ↦ wgt z β ζ * gX g z J k ζ) (dom (rhoBall n))) ∧
     AnalyticOnNhd ℝ (fun β ↦ ∫ ζ in dom (rhoBall n), wgt z β ζ * gY g z J k ζ) (Ioi 0) ∧
@@ -636,22 +634,13 @@ theorem family_props (hJ : #J < n) (k : ℕ) :
 theorem integrableOn_iInt (hJ : #J < n) (hβ : 0 < β) :
     IntegrableOn (iInt β g z J) (dom (rhoBall n))
 
-theorem analyticOnNhd_opKInt (hJ : #J < n) :
+theorem analyticOnNhd_opKInt :
     AnalyticOnNhd ℝ (fun β ↦ opKInt β g J z) (Ioi 0)
 ```
 
 ### `InteriorKernel/Box.lean`
 
 ```lean
-theorem ae_of_eqOn {a b : (Fin n → ℂ) → ℂ} (hab : EqOn a b (dom (rhoBall n))) :
-    a =ᵐ[volume.restrict (dom (rhoBall n))] b
-
-theorem dzbar_congr {a b : (Fin n → ℂ) → ℂ} (j : Fin n) (hab : EqOn a b (dom (rhoBall n)))
-    (hz : z ∈ dom (rhoBall n)) : dzbar j a z = dzbar j b z
-
-theorem dz_congr {a b : (Fin n → ℂ) → ℂ} (j : Fin n) (hab : EqOn a b (dom (rhoBall n)))
-    (hz : z ∈ dom (rhoBall n)) : dz j a z = dz j b z
-
 theorem dbar_congr {J : Finset (Fin n)}
     (hab : ∀ j ∈ J, EqOn (g (J.erase j)) (h (J.erase j)) (dom (rhoBall n))) :
     EqOn (dbar g J) (dbar h J) (dom (rhoBall n))
@@ -709,7 +698,7 @@ theorem continuousOn_ball (hg : SmoothUpTo (rhoBall n) g) (J : Finset (Fin n)) :
     ContinuousOn (g J) {ζ | nsq ζ ≤ 1}
 
 theorem opKInt_affine (hβ : 0 < β) (hg : SmoothUpTo (rhoBall n) g)
-    (hh : SmoothUpTo (rhoBall n) h) (hz : nsq z < 1) (hJ : #J < n) :
+    (hh : SmoothUpTo (rhoBall n) h) (hz : nsq z < 1) :
     opKInt β (g + (β : ℂ) • h) J z = opKInt β g J z + β * opKInt β h J z
 
 theorem opKInt_congr_ae

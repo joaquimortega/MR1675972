@@ -145,7 +145,7 @@ theorem sum_norm_xi_wedge_sq_le (hζ : nsq ζ < 1) (hz : nsq z < 1) (g : Finset 
   have k2 : ‖bdot z (ζ - z)‖ ^ 2 ≤ (1 - absASq ζ z) * ‖1 - bdot ζ z‖ ^ 2 := by
     rw [e1, hc]
     exact le_add_of_nonneg_left (mul_nonneg hs0 (nsq_nonneg _))
-  rw [hξ, wedge_smul_left, wedge_add_left, wedge_smul_left, wedge_smul_left]
+  rw [hξ, smul_wedge, add_wedge, smul_wedge, smul_wedge]
   simp only [Pi.smul_apply, Pi.add_apply, smul_eq_mul]
   rw [sum_norm_mul_sq, hn]
   refine (mul_le_mul_of_nonneg_left (sum_norm_add_sq_le _ _ _) (sq_nonneg _)).trans ?_
@@ -186,7 +186,7 @@ private theorem sum_smul_basisForm (c : Finset (Fin n) → ℂ) : ∑ J, c J •
 private theorem sum_mul_wedge_basisForm (a : Fin n → ℂ) (c : Finset (Fin n) → ℂ)
     (I : Finset (Fin n)) : ∑ J, c J * wedge a (basisForm J) I = wedge a c I := by
   conv_rhs => rw [← sum_smul_basisForm c, wedge_sum_right]
-  simp only [wedge_smul_right, Finset.sum_apply, Pi.smul_apply, smul_eq_mul]
+  simp only [wedge_smul, Finset.sum_apply, Pi.smul_apply, smul_eq_mul]
 
 private theorem sum_mul_wedge_topV (z a : Fin n → ℂ) (c : Finset (Fin n) → ℂ)
     (I : Finset (Fin n)) : ∑ J, c J * wedge a (topV z J) I =
@@ -196,11 +196,11 @@ private theorem sum_mul_wedge_topV (z a : Fin n → ℂ) (c : Finset (Fin n) →
     have e : wedge z (contract (fun j ↦ conj (z j)) c) =
         ∑ J, c J • wedge z (contract (fun j ↦ conj (z j)) (basisForm J)) := by
       conv_lhs => rw [← sum_smul_basisForm c, contract_sum, wedge_sum_right]
-      simp only [contract_smul, wedge_smul_right]
+      simp only [contract_smul, wedge_smul]
     simp only [e, topV, smul_add, sum_add_distrib, smul_comm (c _), ← Finset.smul_sum,
       sum_smul_basisForm]
   rw [← h, wedge_sum_right]
-  simp only [wedge_smul_right, Finset.sum_apply, Pi.smul_apply, smul_eq_mul]
+  simp only [wedge_smul, Finset.sum_apply, Pi.smul_apply, smul_eq_mul]
 
 /-- The kernel (5.3), summed against `G_z g`, collapses to two terms. -/
 theorem sum_opG_mul_conj_kernelInt (hζ : nsq ζ < 1) (hz : nsq z < 1) {q : ℕ}
@@ -222,7 +222,7 @@ theorem sum_opG_mul_conj_kernelInt (hζ : nsq ζ < 1) (hz : nsq z < 1) {q : ℕ}
     · rw [opG_eq_zero_of_card hg hJ]
       ring
   rw [sum_congr rfl fun J _ ↦ h J, sum_sub_distrib, ← mul_sum, ← mul_sum,
-    sum_mul_wedge_basisForm, sum_mul_wedge_topV, wedge_opG, smul_opG_add_wedge, wedge_smul_right]
+    sum_mul_wedge_basisForm, sum_mul_wedge_topV, wedge_opG, smul_opG_add_wedge, wedge_smul]
   simp only [brk, Pi.sub_apply, Pi.smul_apply, smul_eq_mul, ← hP₁, ← hP₂]
   ring
 
@@ -258,16 +258,16 @@ private theorem brk_eq (q : ℕ) (g : Finset (Fin n) → ℂ) : brk α q ζ z g 
         (jacobiAt (n - q - 1) α (-n) (absASq ζ z) : ℂ)) • wedge z g +
       (jacobiAt (n - q - 1) α (-n) (absASq ζ z) : ℂ) •
         wedge (z - (((1 - nsq z : ℝ) : ℂ) * (1 - bdot z ζ)⁻¹) • ζ) g := by
-  rw [wedge_sub_left, wedge_smul_left, brk]
+  rw [wedge_sub_left, smul_wedge, brk]
   ext J
   simp only [Pi.add_apply, Pi.smul_apply, Pi.sub_apply, smul_eq_mul]
   ring
 
 private theorem wedge_brk (q : ℕ) (g : Finset (Fin n) → ℂ) : wedge ζ (brk α q ζ z g) =
     (jacobiAt (n - q - 1) (α - 1) (-n) (absASq ζ z) : ℂ) • wedge (ζ - z) (wedge z g) := by
-  rw [brk, sub_eq_add_neg, ← neg_one_smul ℂ (_ • wedge ζ g), wedge_add_right, wedge_smul_right,
-    wedge_smul_right, wedge_smul_right, wedge_wedge_self, smul_zero, smul_zero, add_zero,
-    wedge_sub_left, wedge_wedge_self, sub_zero]
+  rw [brk, sub_eq_add_neg, ← neg_one_smul ℂ (_ • wedge ζ g), wedge_add, wedge_smul,
+    wedge_smul, wedge_smul, wedge_self, smul_zero, smul_zero, add_zero,
+    wedge_sub_left, wedge_self, sub_zero]
 
 private theorem sum_norm_brk_sq_le {q : ℕ} {C : ℝ} (hζ : nsq ζ < 1) (hz : nsq z < 1)
     (hD1 : 1 - absASq ζ z ≤ 1)
@@ -460,7 +460,7 @@ private theorem nrmSq_sub_le (hζ : nsq ζ ≤ 1) (u v : Finset (Fin n) → ℂ)
       2 * ∑ J, ‖x J‖ ^ 2 + 2 * ∑ J, ‖y J‖ ^ 2 := fun x y ↦ by
     simpa only [← sub_eq_add_neg, norm_neg] using sum_norm_add_sq_le univ x (fun J ↦ -y J)
   have hw : wedge ζ (u - v) = wedge ζ u - wedge ζ v := by
-    rw [sub_eq_add_neg, ← neg_one_smul ℂ v, wedge_add_right, wedge_smul_right, neg_one_smul,
+    rw [sub_eq_add_neg, ← neg_one_smul ℂ v, wedge_add, wedge_smul, neg_one_smul,
       ← sub_eq_add_neg]
   simp only [nrmSq, hw, Pi.sub_apply]
   have h1 := mul_le_mul_of_nonneg_left (h u v) (show 0 ≤ 1 - nsq ζ by linarith)
@@ -666,7 +666,7 @@ theorem aestronglyMeasurable_kVec {f : Form n}
     unfold ballW
     fun_prop
   refine (hW.aestronglyMeasurable.mul (aestronglyMeasurable_ballInner hf hwm)).congr ?_
-  filter_upwards [ae_restrict_mem measurableSet_dom] with ζ hζ
+  filter_upwards [ae_restrict_mem measurableSet_domBall] with ζ hζ
   have e : w ζ = fun I ↦ conj (kernelInt α J ζ z I) :=
     funext fun I ↦ (conj_kernelInt α hz (mem_dom_iff.1 hζ).le J I).symm
   simp only [Pi.mul_apply, e]
@@ -691,7 +691,7 @@ theorem exists_pqNrm_opKInt_le (hn : 0 < n) (hα : 0 < α) (hκ : κ = 0 ∨ κ 
     fun I J ↦ aestronglyMeasurable_kVec (hm I) hz J).trans (lintegral_mono_ae ?_)
   have h1 : ∀ᵐ ζ ∂volume.restrict (dom (rhoBall n)), ζ ≠ z :=
     ae_restrict_of_ae (Measure.ae_ne volume z)
-  filter_upwards [ae_restrict_mem measurableSet_dom, h1] with ζ hζ hne
+  filter_upwards [ae_restrict_mem measurableSet_domBall, h1] with ζ hζ hne
   exact ENNReal.ofReal_le_ofReal (h f hf ζ z (mem_dom_iff.1 hζ) hz hne)
 
 end CH.Kernel

@@ -7,6 +7,7 @@ module
 
 public import CanonicalHomotopy.BoundaryKernel.Core
 public import CanonicalHomotopy.InteriorKernel.Jacobi
+public import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 
 /-!
 # The integration over the fibres of the boundary kernel of `ℂⁿ⁺¹`
@@ -121,18 +122,20 @@ theorem pow_card_basisForm (J I : Finset (Fin n)) :
     (-1 : ℂ) ^ #I * basisForm J I = (-1) ^ #J * basisForm J I := by
   by_cases h : I = J <;> simp [basisForm, h]
 
+/-- `Z̄ ⌟ e_{J'}`, the part without `dξ̄`. -/
+theorem lowPart_upT (z : Fin n → ℂ) (J : Finset (Fin n)) :
+    lowPart (upT z J) = ((-1) ^ #J * (√(1 - nsq z) : ℂ)) • basisForm J := by
+  ext I
+  rw [upT, lowPart_contract, topPart_basis, lowPart_basis, init_conj_upPt, contract_zero,
+    Pi.zero_apply, add_zero, Pi.smul_apply, smul_eq_mul, mul_right_comm, pow_card_basisForm]
+  simp [upPt]
+  ring
+
 /-- `Z ∧ (Z̄ ⌟ e_{J'})`, the part without `dξ̄`. -/
 theorem lowPart_wedge_upT (z : Fin n → ℂ) (J : Finset (Fin n)) :
     lowPart (wedge (upPt z) (upT z J)) =
       ((-1) ^ #J * (√(1 - nsq z) : ℂ)) • wedge z (basisForm J) := by
-  have h : lowPart (upT z J) = ((-1) ^ #J * (√(1 - nsq z) : ℂ)) • basisForm J := by
-    ext I
-    have h0 : contract (fun j ↦ conj (z j)) (0 : Finset (Fin n) → ℂ) I = 0 := by simp [contract]
-    rw [upT, lowPart_contract, topPart_basis, lowPart_basis, init_conj_upPt, h0, add_zero,
-      Pi.smul_apply, smul_eq_mul, mul_right_comm, pow_card_basisForm]
-    simp [upPt]
-    ring
-  rw [lowPart_wedge, init_upPt, h, wedge_smul_right]
+  rw [lowPart_wedge, init_upPt, lowPart_upT, wedge_smul]
 
 /-- `Z ∧ (Z̄ ⌟ e_{J'})`, the part with `dξ̄`. -/
 theorem topPart_wedge_upT {z : Fin n → ℂ} (hz : nsq z ≤ 1) (J : Finset (Fin n)) :
@@ -141,11 +144,7 @@ theorem topPart_wedge_upT {z : Fin n → ℂ} (hz : nsq z ≤ 1) (J : Finset (Fi
         wedge z (contract (fun j ↦ conj (z j)) (basisForm J))) := by
   ext I
   have h1 : lowPart (upT z J) I = (-1) ^ #J * (√(1 - nsq z) : ℂ) * basisForm J I := by
-    have h0 : contract (fun j ↦ conj (z j)) (0 : Finset (Fin n) → ℂ) I = 0 := by simp [contract]
-    rw [upT, lowPart_contract, topPart_basis, lowPart_basis, init_conj_upPt, h0, add_zero,
-      mul_right_comm, pow_card_basisForm]
-    simp [upPt]
-    ring
+    rw [lowPart_upT, Pi.smul_apply, smul_eq_mul]
   have h2 : (√(1 - nsq z) : ℂ) * √(1 - nsq z) = ((1 - nsq z : ℝ) : ℂ) := by
     exact_mod_cast Real.mul_self_sqrt (show 0 ≤ 1 - nsq z by linarith)
   have h3 : (-1 : ℂ) ^ #I * (-1) ^ #I = 1 := by rw [← mul_pow]; simp
@@ -230,13 +229,6 @@ theorem norm_aPar_lt_one (hz : nsq z < 1) (hζ : nsq ζ ≤ 1) (h : ζ ≠ z) : 
   rw [← norm_aPar_sq hz.le hζ] at h1
   exact (sq_lt_one_iff₀ (norm_nonneg _)).1 h1
 
-/-- Powers of products of numbers in the right half plane. -/
-theorem mul_cpow_of_re_pos {x y : ℂ} (hx : 0 < x.re) (hy : 0 < y.re) (s : ℂ) :
-    (x * y) ^ s = x ^ s * y ^ s := by
-  have h1 := abs_lt.1 (Complex.abs_arg_lt_pi_div_two_iff.2 (Or.inl hx))
-  have h2 := abs_lt.1 (Complex.abs_arg_lt_pi_div_two_iff.2 (Or.inl hy))
-  exact Complex.mul_cpow ⟨by linarith [h1.1, h2.1], by linarith [h1.2, h2.2]⟩ s
-
 /-- The scalar kernel on the fibre. -/
 theorem scalarG_upPt (hz : nsq z < 1) (hζ : nsq ζ < 1) (h : ζ ≠ z) (m : ℝ) (p : ℕ) {τ : ℂ}
     (hτ : ‖τ‖ ≤ 1) :
@@ -249,7 +241,8 @@ theorem scalarG_upPt (hz : nsq z < 1) (hζ : nsq ζ < 1) (h : ζ ≠ z) (m : ℝ
   have hn : ‖conj (aPar z ζ) * τ‖ < 1 := by
     rw [norm_mul, Complex.norm_conj]
     exact (mul_le_of_le_one_right (norm_nonneg _) hτ).trans_lt ha
-  have hB := re_pos_of_norm_lt hn
+  have hB : 0 < (1 - conj (aPar z ζ) * τ).re :=
+    TauCeti.re_pos_of_norm_sub_one_lt_one (by simpa using hn)
   have e1 : 1 - bdot (upPt z) (Fin.snoc ζ ((√(1 - nsq ζ) : ℂ) * τ)) =
       (1 - bdot z ζ) * (1 - conj (aPar z ζ) * τ) := by
     rw [upPt, bdot_snoc, aPar]
@@ -268,7 +261,7 @@ theorem scalarG_upPt (hz : nsq z < 1) (hζ : nsq ζ < 1) (h : ζ ≠ z) (m : ℝ
     have h2 := Complex.cpow_conj (1 - conj (aPar z ζ) * τ) (-m : ℂ) h1
     simpa only [map_sub, map_one, map_mul, map_neg, Complex.conj_ofReal, Complex.conj_conj]
       using h2.symm
-  rw [scalarG, e1, e2, mul_cpow_of_re_pos hA' hB, map_mul, e3, Complex.cpow_neg _ (p : ℂ),
+  rw [scalarG, e1, e2, TauCeti.mul_cpow_of_re_pos hA' hB, map_mul, e3, Complex.cpow_neg _ (p : ℂ),
     Complex.cpow_natCast, map_inv₀, map_pow, scalarG]
   simp only [map_sub, map_mul, map_one, Complex.conj_conj, mul_pow, mul_inv]
   ring
@@ -288,8 +281,9 @@ theorem continuousOn_fibH {a : ℂ} (ha : ‖a‖ < 1) (m : ℝ) (p : ℕ) :
     rw [norm_mul, Complex.norm_conj]
     exact (mul_le_of_le_one_right (norm_nonneg _) (by simpa using hτ)).trans_lt ha
   refine ContinuousOn.mul (ContinuousOn.cpow_const (by fun_prop) fun τ hτ ↦ Or.inl ?_)
-    (ContinuousOn.cpow_const (by fun_prop) fun τ hτ ↦ Or.inl (re_pos_of_norm_lt (h τ hτ)))
-  refine re_pos_of_norm_lt ((le_of_eq ?_).trans_lt (h τ hτ))
+    (ContinuousOn.cpow_const (by fun_prop) fun τ hτ ↦ Or.inl
+    (TauCeti.re_pos_of_norm_sub_one_lt_one (by simpa using h τ hτ)))
+  refine TauCeti.re_pos_of_norm_sub_one_lt_one (lt_of_eq_of_lt ?_ (h τ hτ))
   simp
 
 /-- Functions that are continuous on the closed disc are integrable. -/
@@ -362,7 +356,7 @@ theorem fibreForm_kUp (hz : nsq z < 1) (hζ : nsq ζ < 1) (h : ζ ≠ z) (J I : 
     simp only [hk, Pi.smul_apply, smul_eq_mul, topV]
     linear_combination G * h3
   have h4 : dbarRho (rhoBall n) ζ = ζ := dbarRho_rhoBall ζ
-  rw [fibreForm, hr, h2, h4, wedge_smul_right, hk]
+  rw [fibreForm, hr, h2, h4, wedge_smul, hk]
   simp only [lowPart, Pi.smul_apply, smul_eq_mul] at h0
   rw [show I.map Fin.castSuccEmb = lowSet I from rfl, h0, hG]
   simp only [Pi.smul_apply, smul_eq_mul, map_mul]
@@ -382,17 +376,6 @@ theorem integrable_fibreForm_kUp (hα : 1 < α) (hz : nsq z < 1) (hζ : nsq ζ <
   refine hi.congr ?_
   filter_upwards [ae_diskMeasure α] with τ hτ
   exact (fibreForm_kUp hz hζ h J I (mem_ball_zero_iff.1 hτ).le).symm
-
-theorem conj_wedge (a : Fin n → ℂ) (v : Finset (Fin n) → ℂ) (I : Finset (Fin n)) :
-    conj (wedge a v I) = wedge (fun j ↦ conj (a j)) (fun K ↦ conj (v K)) I := by
-  simp only [wedge, map_sum, map_mul, conj_sgn]
-
-theorem conj_contract (a : Fin n → ℂ) (v : Finset (Fin n) → ℂ) (I : Finset (Fin n)) :
-    conj (contract a v I) = contract (fun j ↦ conj (a j)) (fun K ↦ conj (v K)) I := by
-  simp only [contract, map_sum, map_mul, conj_sgn]
-
-theorem conj_basisForm (J I : Finset (Fin n)) : conj (basisForm J I) = basisForm J I := by
-  by_cases h : I = J <;> simp [basisForm, h]
 
 /-- The constant `q! Γ(α) Γ(n - q)/Γ(n + α)` of (5.3). -/
 noncomputable def cInt (n : ℕ) (α : ℝ) (q : ℕ) : ℝ :=
@@ -418,19 +401,15 @@ theorem conj_kernelInt (α : ℝ) (hz : nsq z < 1) (hζ : nsq ζ ≤ 1) (J I : F
     have h3 : ((n + α - #J : ℝ) : ℂ) = ((expM n α #J : ℝ) : ℂ) + 1 := by
       rw [expM]; push_cast; ring
     rw [← h2, h3, Complex.cpow_add _ _ hA0', Complex.cpow_one]
-  have e2 : conj (wedge (fun j ↦ conj (z j)) (basisForm J) I) = wedge z (basisForm J) I := by
-    simp only [conj_wedge, Complex.conj_conj, conj_basisForm]
-  have e3 : conj (wedge (fun j ↦ conj (ζ j)) (basisForm J) I) = wedge ζ (basisForm J) I := by
-    simp only [conj_wedge, Complex.conj_conj, conj_basisForm]
   have e4 : conj (wedge (fun j ↦ conj (z j)) (wedge (fun j ↦ conj (ζ j))
       (contract z (basisForm J))) I) =
       -wedge ζ (wedge z (contract (fun j ↦ conj (z j)) (basisForm J))) I := by
     simp only [conj_wedge, conj_contract, Complex.conj_conj, conj_basisForm]
-    rw [wedge_wedge_comm]
+    rw [wedge_wedge]
     rfl
-  simp only [kernelInt, Pi.smul_apply, Pi.add_apply, smul_eq_mul, map_mul, map_add, e2, e3, e4,
-    map_div₀, Complex.conj_ofReal, e1, map_pow, map_sub, map_one, conj_bdot, topV,
-    wedge_add_right, wedge_smul_right, rhoBall_eq, scalarG, Complex.cpow_neg, cInt]
+  simp only [kernelInt, Pi.smul_apply, Pi.add_apply, smul_eq_mul, map_mul, map_add,
+    conj_wedge_basisForm, e4, map_div₀, Complex.conj_ofReal, e1, map_pow, map_sub, map_one,
+    conj_bdot, topV, wedge_add, wedge_smul, rhoBall_eq, scalarG, Complex.cpow_neg, cInt]
   push_cast
   field_simp
   ring
@@ -439,7 +418,7 @@ theorem conj_kernelInt (α : ℝ) (hz : nsq z < 1) (hζ : nsq ζ ≤ 1) (J I : F
 theorem const_eq₁ {M q : ℕ} (hn : n = M + q + 1) (hα : 0 < α) :
     cst n α q * (M ! / (ascPochhammer ℝ M).eval α) = cInt n α q := by
   have h1 := Gamma_add_nat hα M
-  have h2 := (ascPochhammer_pos' hα M).ne'
+  have h2 := (ascPochhammer_pos M _ hα).ne'
   have h3 : Real.Gamma ((n : ℝ) - q) = M ! := by
     rw [← Real.Gamma_nat_eq_factorial, hn]; congr 1; push_cast; ring
   have h4 : α + n - q - 1 = α + M := by rw [hn]; push_cast; ring
@@ -450,7 +429,7 @@ theorem const_eq₁ {M q : ℕ} (hn : n = M + q + 1) (hα : 0 < α) :
 theorem const_eq₂ {M q : ℕ} (hn : n = M + q + 1) (hα : 0 < α) :
     cst n α q * (expM n α q / α) * (M ! / (ascPochhammer ℝ M).eval (α + 1)) = cInt n α q := by
   have h1 := Gamma_add_nat (show 0 < α + 1 by linarith) M
-  have h2 := (ascPochhammer_pos' (show 0 < α + 1 by linarith) M).ne'
+  have h2 := (ascPochhammer_pos M _ (show 0 < α + 1 by linarith)).ne'
   have h3 : Real.Gamma ((n : ℝ) - q) = M ! := by
     rw [← Real.Gamma_nat_eq_factorial, hn]; congr 1; push_cast; ring
   have h4 : α + n - q - 1 = α + M := by rw [hn]; push_cast; ring

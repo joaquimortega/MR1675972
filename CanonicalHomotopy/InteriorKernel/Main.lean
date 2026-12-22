@@ -37,7 +37,7 @@ theorem exists_bound (hg : SmoothUpTo (rhoBall n) g) :
 
 theorem aesm_smooth (hg : SmoothUpTo (rhoBall n) g) (J : Finset (Fin n)) :
     AEStronglyMeasurable (g J) (volume.restrict (dom (rhoBall n))) :=
-  ((hg J).continuousOn.mono subset_closure).aestronglyMeasurable measurableSet_dom
+  ((hg J).continuousOn.mono subset_closure).aestronglyMeasurable measurableSet_domBall
 
 theorem continuousOn_ball (hg : SmoothUpTo (rhoBall n) g) (J : Finset (Fin n)) :
     ContinuousOn (g J) {ζ | nsq ζ ≤ 1} :=
@@ -45,9 +45,11 @@ theorem continuousOn_ball (hg : SmoothUpTo (rhoBall n) g) (J : Finset (Fin n)) :
 
 /-- The operator (5.3) is linear on forms that are smooth on the closed ball. -/
 theorem opKInt_affine (hβ : 0 < β) (hg : SmoothUpTo (rhoBall n) g)
-    (hh : SmoothUpTo (rhoBall n) h) (hz : nsq z < 1) (hJ : #J < n) :
+    (hh : SmoothUpTo (rhoBall n) h) (hz : nsq z < 1) :
     opKInt β (g + (β : ℂ) • h) J z = opKInt β g J z + β * opKInt β h J z := by
-  have hJu : J ≠ Finset.univ := fun h ↦ by simp [h] at hJ
+  by_cases hJu : J = Finset.univ
+  · simp [opKInt, hJu]
+  have hJ : #J < n := by simpa using (card_lt_iff_ne_univ J).2 hJu
   obtain ⟨M, hM⟩ := exists_bound hg
   obtain ⟨M', hM'⟩ := exists_bound hh
   have h1 := integrableOn_iInt hz (aesm_smooth hg) hM hJ hβ
@@ -77,9 +79,6 @@ theorem affine_eq_opKInt {F₀ F₁ W₀ W₁ : Form n} (hF₀ : SmoothUpTo (rho
   by_cases hJu : J = Finset.univ
   · rw [opKInt, ite_eq_left hJu, hJu]
     exact coclosed_top hα (hc α hα).2.1 (continuousOn_ball (smoothUpTo_affine α hW₀ hW₁)) hz
-  have hJ : #J < n := by
-    have h1 := Finset.card_lt_card (Finset.ssubset_univ_iff.2 hJu)
-    rwa [Finset.card_univ, Fintype.card_fin] at h1
   obtain ⟨M, hM⟩ := exists_bound hF₀
   obtain ⟨M', hM'⟩ := exists_bound hF₁
   have hcast : ∀ β : ℝ, AnalyticAt ℝ (fun β : ℝ ↦ (β : ℂ)) β := fun β ↦
@@ -87,18 +86,18 @@ theorem affine_eq_opKInt {F₀ F₁ W₀ W₁ : Form n} (hF₀ : SmoothUpTo (rho
   have hL : AnalyticOnNhd ℝ (fun β : ℝ ↦ W₀ J z + β * W₁ J z) (Ioi 0) := fun β _ ↦
     analyticAt_const.add ((hcast β).mul analyticAt_const)
   have hR : AnalyticOnNhd ℝ (fun β : ℝ ↦ opKInt β F₀ J z + β * opKInt β F₁ J z) (Ioi 0) :=
-    fun β hβ ↦ (analyticOnNhd_opKInt hz (aesm_smooth hF₀) hM hJ β hβ).add
-      ((hcast β).mul (analyticOnNhd_opKInt hz (aesm_smooth hF₁) hM' hJ β hβ))
+    fun β hβ ↦ (analyticOnNhd_opKInt hz (aesm_smooth hF₀) hM β hβ).add
+      ((hcast β).mul (analyticOnNhd_opKInt hz (aesm_smooth hF₁) hM' β hβ))
   have h2 : (fun β : ℝ ↦ W₀ J z + β * W₁ J z) =ᶠ[𝓝 2]
       fun β : ℝ ↦ opKInt β F₀ J z + β * opKInt β F₁ J z := by
     filter_upwards [Ioi_mem_nhds (show (1 : ℝ) < 2 by norm_num)] with β hβ
     have hβ1 : 1 < β := hβ
     have hβ0 : 0 < β := by linarith
     obtain ⟨M'', hM''⟩ := exists_bound (smoothUpTo_affine β hF₀ hF₁)
-    rw [← opKInt_affine hβ0 hF₀ hF₁ hz hJ, ← canonical_eq_opKInt hβ1 (hc β hβ0) hM''
+    rw [← opKInt_affine hβ0 hF₀ hF₁ hz, ← canonical_eq_opKInt hβ1 (hc β hβ0) hM''
       (continuousOn_ball (smoothUpTo_affine β hW₀ hW₁)) hz J]
     rfl
-  rw [opKInt_affine hα hF₀ hF₁ hz hJ]
+  rw [opKInt_affine hα hF₀ hF₁ hz]
   exact hL.eqOn_of_preconnected_of_eventuallyEq hR isPreconnected_Ioi
     (Set.mem_Ioi.2 (two_pos (α := ℝ))) h2 (Set.mem_Ioi.2 hα)
 
@@ -110,7 +109,8 @@ print has `α ≥ 0`; `α > 0` is necessary (NOTEBOOK N-54). -/
 theorem theorem51_interior (hα : 0 < α) (hf : SmoothUpTo (rhoBall n) f) (h0 : f ∅ = 0) :
     IsCanonical (rhoBall n) α f (opKInt α f) := by
   obtain ⟨F₀, F₁, W₀, W₁, hF₀, hF₁, hW₀, hW₁, hc, hF⟩ := exists_affine_family hα hf h0
-  refine (hc α hα).congr_ae h0 hF fun J ↦ ae_of_eqOn fun z hz ↦ ?_
+  refine (hc α hα).congr_ae h0 hF fun J ↦
+    ae_restrict_of_forall_mem measurableSet_domBall fun z hz ↦ ?_
   rw [affine_eq_opKInt hF₀ hF₁ hW₀ hW₁ hc hα (mem_dom_iff.1 hz) J, opKInt_congr_ae hF]
 
 open Kernel in
