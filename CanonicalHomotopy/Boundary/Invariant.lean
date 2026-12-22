@@ -28,8 +28,7 @@ variable {F : Form (n + 1)}
 
 private theorem inv_measurePreserving (hρ : IsDefining ρ) {c : ℂ} (hc : ‖c‖ = 1) :
     MeasurePreserving (fun q : (Fin n → ℂ) × ℂ ↦ (q.1, c * q.2)) (fibProd ρ) (fibProd ρ) := by
-  have : IsFiniteMeasure (volume.restrict (dom ρ)) :=
-    ⟨by rw [Measure.restrict_apply_univ]; exact volume_dom_lt_top hρ⟩
+  have := isFiniteMeasure_restrict_dom hρ
   exact (MeasurePreserving.id _).prod (measurePreserving_mul_circleMeasure hc)
 
 theorem fibreForm_rotPull (c : ℂ) (F : Form (n + 1)) (z : Fin n → ℂ) (τ : ℂ) :

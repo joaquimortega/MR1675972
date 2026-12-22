@@ -62,7 +62,7 @@ the range, which is Ker ∂̄_b*. **`IsSzegoB`**: projection on Ker ∂̄_b*. **
 (`tendsto_mean_Ioo`); it is bounded by max|φ| on closure D̃; dominated convergence.
 
 **To be used by the other files**: `integral_bdryMeasure_rhoUp`, `integrable_…`, `aestronglyMeasurable_…`, `ae_bdryMeasure_rhoUp`: integrals, integrability, measurability and
-a.e. statements on ∂D̃ are those of (z,τ) ↦ F(z,√t τ) for `fibProd ρ` (integrals with the factor π). Also `ae_mem_fibProd`, `snoc_mem_frontier_dom`.
+a.e. statements on ∂D̃ are those of (z,τ) ↦ F(z,√t τ) for `fibProd ρ` (integrals with the factor π). Also `ae_mem_fibProd`, `snoc_mem_frontier_dom`, `snoc_mem_closure_dom`, `integral_zpow_circleMeasure`.
 
 ## 3. `Existence.lean`
 
@@ -289,7 +289,7 @@ the formula, for v ∈ ℂⁿ,
    d(A^κ_mc)(v) = A^κ_m(∂_vc) - dρ(v)·[A^{κ'}_{m+2}c_{ww} + 2A^{κ'}_mc_{ww̄} + A^{κ'}_{m-2}c_{w̄w̄}],  κ' = `nextMeasure κ` = image of (λ/2)dκ⊗ds under (λ,s) ↦ s²λ,   (*)
 on closure D: the derivative is a combination of means of the same kind, and one iterates.
 
-**Proved**: `integral_zpow_circleMeasure`, `integrable_prod_circle`, `snoc_mem_closure_dom`, `snoc_sqrt_mem_closure_dom`, `nextMeasure_univ`, `isFiniteMeasure_nextMeasure`, `nextMeasure_real_univ`, `discMean_of_rho_eq_zero`,
+**Proved**: `integrable_prod_circle`, `snoc_sqrt_mem_closure_dom`, `nextMeasure_univ`, `isFiniteMeasure_nextMeasure`, `nextMeasure_real_univ`, `discMean_of_rho_eq_zero`,
 `integrable_discMean`, `continuousOn_discMean`, `contDiffOn_dirWithin`, `…dwWithin`, `…dwbarWithin`, `dwbarWithin_dwWithin` (symmetry up to the boundary, `ContDiffWithinAt.isSymmSndFDerivWithinAt`), `hasDerivWithinAt_radius` (∂_xc(z,xτ) = τc_w+τ̄c_w̄),
 `hasDerivWithinAt_radius2`, `norm_radius_taylor_le`, `integral_taylor`, `eventually_norm_discMean_sub_le`, and **`hasFDerivWithinAt_discMean_frontier`**: at z ∈ ∂D only Taylor's formula in the disc over z' near z is used, which is convex and
 contained in closure D̃: A(z') = C·c(z',0)+t(z')·G+o(t(z')), G the bracket at z. No collar is needed.
@@ -471,7 +471,7 @@ theorem measurePreserving_mul_circleMeasure {c : ℂ} (hc : ‖c‖ = 1) :
     MeasurePreserving (fun τ ↦ c * τ) circleMeasure circleMeasure
 /-- Integrals over circles depend continuously on parameters. -/
 theorem continuous_integral_circleMeasure {X E : Type*} [TopologicalSpace X]
-    [FirstCountableTopology X] [NormedAddCommGroup E] [NormedSpace ℝ E] {F : X → ℂ → E}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] {F : X → ℂ → E}
     (hF : Continuous (Function.uncurry F)) : Continuous fun x ↦ ∫ τ, F x τ ∂circleMeasure
 /-- Polar coordinates with the variable `s = |w|²`. -/
 theorem integral_eq_integral_Ioi_circleMeasure {F : ℂ → ℝ} (hF : Integrable F)
@@ -505,6 +505,12 @@ theorem tendsto_shell_rhoUp (hρ : IsDefining ρ) {φ : (Fin (n + 1) → ℂ) �
     Tendsto (fun ε : ℝ ↦ ε⁻¹ * ∫ x in {x | -ε < rhoUp ρ x ∧ rhoUp ρ x < 0}, φ x) (𝓝[>] 0)
       (𝓝 (Real.pi * ∫ z in dom ρ,
         ∫ τ, φ (Fin.snoc z ((√(-ρ z) : ℂ) * τ)) ∂circleMeasure))
+theorem integral_zpow_circleMeasure (k : ℤ) :
+    ∫ τ, τ ^ k ∂circleMeasure = if k = 0 then 1 else 0
+/-- The discs `{(z, w) : |w|² ≤ -ρ(z)}` over the closure of `D` are in the closure of `D̃`. -/
+theorem snoc_mem_closure_dom (hρ : IsDefining ρ) {z : Fin n → ℂ} (hz : z ∈ closure (dom ρ))
+    {w : ℂ} (hw : ‖w‖ ^ 2 ≤ -ρ z) :
+    (Fin.snoc z w : Fin (n + 1) → ℂ) ∈ closure (dom (rhoUp ρ))
 /-- The points `(z, √(-ρ(z)) τ)`, `z ∈ D`, `|τ| = 1`, are in `∂D̃`. -/
 theorem snoc_mem_frontier_dom (hρ : IsDefining ρ) {z : Fin n → ℂ} (hz : ρ z < 0) {τ : ℂ}
     (hτ : ‖τ‖ = 1) :
@@ -864,17 +870,11 @@ theorem prop42 (hρ : IsDefining ρ) :
 ```lean
 variable {n : ℕ} {ρ : (Fin n → ℂ) → ℝ}
 variable {c : (Fin (n + 1) → ℂ) → ℂ}
-theorem integral_zpow_circleMeasure (k : ℤ) :
-    ∫ τ, τ ^ k ∂circleMeasure = if k = 0 then 1 else 0
 /-- A continuous function on `[0,1] × S¹` is integrable. -/
 theorem integrable_prod_circle {κ : Measure ℝ} [IsFiniteMeasure κ]
     (hκ : ∀ᵐ l ∂κ, l ∈ Icc (0 : ℝ) 1) {F : ℝ × ℂ → ℂ}
     (hF : ContinuousOn F (Icc (0 : ℝ) 1 ×ˢ Metric.sphere (0 : ℂ) 1)) :
     Integrable F (κ.prod circleMeasure)
-/-- The discs `{(z, w) : |w|² ≤ -ρ(z)}` over the closure of `D` are in the closure of `D̃`. -/
-theorem snoc_mem_closure_dom (hρ : IsDefining ρ) {z : Fin n → ℂ} (hz : z ∈ closure (dom ρ))
-    {w : ℂ} (hw : ‖w‖ ^ 2 ≤ -ρ z) :
-    (Fin.snoc z w : Fin (n + 1) → ℂ) ∈ closure (dom (rhoUp ρ))
 theorem snoc_sqrt_mem_closure_dom (hρ : IsDefining ρ) {z : Fin n → ℂ}
     (hz : z ∈ closure (dom ρ)) {l : ℝ} (hl : l ∈ Icc (0 : ℝ) 1) {τ : ℂ} (hτ : ‖τ‖ = 1) :
     (Fin.snoc z ((√(l * -ρ z) : ℂ) * τ) : Fin (n + 1) → ℂ) ∈ closure (dom (rhoUp ρ))
@@ -1038,17 +1038,17 @@ theorem prop42_smooth (hρ : IsDefining ρ) (f : Form n) :
 
 ### `Existence` and `Limit` (T1, T2; section 15 is unchanged)
 
-* One limit lemma serves both integrations by parts, `level_integral_mul`: continuous `k_m`, zero near `(-∞,0]`, with `0 ≤ k_m ≤ K` and `k_m → K` on `(0,∞)`. It gives
+* One limit lemma serves both integrations by parts, `integral_comp_rho_mul_of_tendsto`: continuous `k_m`, zero near `(-∞,0]`, with `0 ≤ k_m ≤ K` and `k_m → K` on `(0,∞)`. It gives
   `integral_shell_mul` (`K = ε⁻¹ 1_{(0,ε)}`, `k_m = ε⁻¹ max 0 (min 1 (min ((m+1)s-1) ((m+1)(ε-s))))`) and `integral_rpow_mul` (`K = αt^{α-1}`, `k_m = α·powCut α m`).
 * `exists_isLevelMeasure`: the case ∂D = ∅ is not separate. A compact `L ⊂ (∂D)ᶜ` is put in the interior of a compact `L' ⊂ (∂D)ᶜ` (`exists_compact_between`), and the Urysohn
   function is 1 on `L` and 0 off `L'`; no distance to ∂D is used. `σ((∂D)ᶜ) = 0` and finiteness follow from the regularity of `RealRMK.rieszMeasure`.
 * `exists_volume_shell_le`, `exists_mul_integral_rpow_le`: no case distinction; integrate `c ≤ |a|²+t` over the shell, resp. `c t^{α-1} ≤ t^{α-1}|a|² + t^α`.
 * `tendsto_mul_integral_rpow`, smooth `H`: `∫(H - Σψ_ja_j) dσ₀ = 0` follows from the level property (the shell integrals vanish for small ε), not from continuity up to ∂D.
-* Public helpers for the other files: `level_integrable_bdryMeasure`, `level_tendsto_shell` (complex `F`).
+* Public helpers for the other files: `integrable_bdryMeasure_of_continuous`, `tendsto_shell_bdryMeasure` (complex `F`).
 ## Implementation notes (`Space.lean`, `Hilbert.lean`)
 
 Sections 5 and 6 are proved as written, up to the following.
-* `MemL2B.degPart` uses `space_memL2B_iff` (`MemL2B ρ f` iff every `(∂̄ρ ∧ f)_K` is in `L²(σ₀)`),
+* `MemL2B.degPart` uses `memL2B_iff_memLp_tang` (`MemL2B ρ f` iff every `(∂̄ρ ∧ f)_K` is in `L²(σ₀)`),
   not the block decomposition of the Gram matrix.
 * `homotopyB`: instead of showing first that `p` and `s` are pure, the proof runs with
   `degPart 0 p` and `degPart (n-1) s`, which are again a `P_b` and an `S_b`, and returns by
@@ -1056,9 +1056,9 @@ Sections 5 and 6 are proved as written, up to the following.
 * `exists_projB`: Cauchy–Schwarz and the triangle inequality come from a local
   `PreInnerProductSpace.Core`; the minimization is done by hand, as Mathlib's projection theorem
   needs a normed space.
-* Public helpers, for other files: `space_aestronglyMeasurable`, `space_memLp_top`, `space_coeff`,
-  `space_densityB_eq_sum`, `space_continuousOn_coeff`, `space_exists_norm_densityB_le`,
-  `space_integrable_densityB`, `space_memL2B_iff`, `space_isAdjointDbarB_zero_iff`.
+* Public helpers, for other files: `aestronglyMeasurable_bdryMeasure_of_continuousOn`, `memLp_top_bdryMeasure`, `densityBCoeff`,
+  `densityB_eq_sum`, `continuousOn_densityBCoeff`, `exists_norm_densityB_le_norm_tang`,
+  `integrable_densityB_of_memLp`, `memL2B_iff_memLp_tang`, `isAdjointDbarB_zero_iff`.
 **Fibre, Weak** (T5, T6). The written proofs go through; no statement had to be changed.
 * `IsWeakDbar.integral_mul_eq`: no integral over `{ε < t < 2ε}`. `exists_step` bounds `|s χ'(s)|`, so the error term is at most `C ‖k‖` and tends to `0` pointwise: one dominated convergence.
 * `ipB_lift_eq_ip_opMB` takes the integrability of `density ρ 1 f (fibreForm …)` from `MemL2B.integrable_densityB` (Space).

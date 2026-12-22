@@ -38,6 +38,31 @@ theorem sum_wedge_wedge_eq_zero {V : Fin n → Fin n → Finset (Fin n) → ℂ}
   refine Finset.sum_congr rfl fun k _ ↦ ?_
   rw [wedge_wedge, hV k j]
 
+/-! ## The defining function -/
+
+/-- The coefficients of `∂̄ρ` are smooth. -/
+theorem contDiff_dbarRho (hρ : IsDefining ρ) (j : Fin n) :
+    ContDiff ℝ ∞ fun z ↦ dbarRho ρ z j :=
+  contDiff_iff_contDiffAt.2 fun _ ↦
+    contDiffAt_dbarRho (m := ∞) hρ.contDiff.contDiffAt le_rfl j
+
+/-- Lebesgue measure on `D` is finite. -/
+theorem isFiniteMeasure_restrict_dom (hρ : IsDefining ρ) :
+    IsFiniteMeasure (volume.restrict (dom ρ)) :=
+  ⟨by rw [Measure.restrict_apply_univ]; exact volume_dom_lt_top hρ⟩
+
+/-- The radius `√(-ρ(z))` of the disc over a point `z` of `D` is non-zero. -/
+theorem ofReal_sqrt_neg_rho_ne_zero {z : Fin n → ℂ} (hz : ρ z < 0) : (√(-ρ z) : ℂ) ≠ 0 := by
+  exact_mod_cast (Real.sqrt_pos.2 (neg_pos.2 hz)).ne'
+
+/-- The point `(0, c)` of `ℂⁿ × ℂ` is `c` times the last basis vector. -/
+theorem snoc_zero_eq_single (c : ℂ) :
+    (Fin.snoc (0 : Fin n → ℂ) c : Fin (n + 1) → ℂ) = Pi.single (Fin.last n) c := by
+  ext i
+  refine Fin.lastCases ?_ (fun j ↦ ?_) i
+  · simp
+  · simp [Fin.castSucc_ne_last]
+
 /-! ## The circle -/
 
 theorem measurable_exp_mul_I : Measurable fun θ : ℝ ↦ Complex.exp (θ * Complex.I) := by
@@ -105,7 +130,7 @@ theorem measurePreserving_mul_circleMeasure {c : ℂ} (hc : ‖c‖ = 1) :
 
 /-- Integrals over circles depend continuously on parameters. -/
 theorem continuous_integral_circleMeasure {X E : Type*} [TopologicalSpace X]
-    [FirstCountableTopology X] [NormedAddCommGroup E] [NormedSpace ℝ E] {F : X → ℂ → E}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] {F : X → ℂ → E}
     (hF : Continuous (Function.uncurry F)) : Continuous fun x ↦ ∫ τ, F x τ ∂circleMeasure := by
   have h (x) : ∫ τ, F x τ ∂circleMeasure = (1 / (2 * Real.pi)) •
       ∫ θ in (-Real.pi)..Real.pi, F x (Complex.exp (θ * Complex.I)) := by
@@ -149,6 +174,36 @@ theorem integral_eq_integral_Ioi_circleMeasure {F : ℂ → ℝ} (hF : Integrabl
   field_simp
   simp only [mul_comm]
 
+/-- A continuous function is integrable on the circle. -/
+theorem integrable_circleMeasure {E : Type*} [NormedAddCommGroup E] {g : ℂ → E}
+    (hg : Continuous g) : Integrable g circleMeasure := by
+  obtain ⟨C, hC⟩ := (isCompact_sphere (0 : ℂ) 1).exists_bound_of_continuousOn hg.continuousOn
+  have hm : AEStronglyMeasurable g circleMeasure := by
+    have h : AEStronglyMeasurable g (circleMeasure.restrict (Metric.sphere (0 : ℂ) 1)) :=
+      hg.continuousOn.aestronglyMeasurable_of_isCompact (isCompact_sphere _ _)
+        Metric.isClosed_sphere.measurableSet
+    rwa [Measure.restrict_eq_self_of_ae_mem
+      (ae_norm_circleMeasure.mono fun τ hτ ↦ by simpa using hτ)] at h
+  exact Integrable.of_bound hm C (ae_norm_circleMeasure.mono fun τ hτ ↦ hC τ (by simpa using hτ))
+
+/-- The moments of the circle. -/
+theorem integral_zpow_circleMeasure (k : ℤ) :
+    ∫ τ, τ ^ k ∂circleMeasure = if k = 0 then 1 else 0 := by
+  split_ifs with hk
+  · simp [hk]
+  · set c : ℂ := Complex.exp ((Real.pi / k : ℝ) * Complex.I) with hc
+    have hck : c ^ k = -1 := by
+      rw [hc, ← Complex.exp_intCast_mul]
+      have hk' : (k : ℂ) ≠ 0 := by exact_mod_cast hk
+      rw [show (k : ℂ) * (((Real.pi / k : ℝ) : ℂ) * Complex.I) = Real.pi * Complex.I by
+        push_cast; field_simp, Complex.exp_pi_mul_I]
+    have hinj : MeasurableEmbedding fun τ : ℂ ↦ c * τ :=
+      (measurableEmbedding_mulLeft₀ (Complex.exp_ne_zero _))
+    have h := (measurePreserving_mul_circleMeasure (c := c)
+      (Complex.norm_exp_ofReal_mul_I _)).integral_comp hinj fun τ ↦ τ ^ k
+    simp_rw [mul_zpow, hck, neg_one_mul, integral_neg] at h
+    exact self_eq_neg.1 h.symm
+
 /-! ## Generalities on `bdryMeasure` -/
 
 theorem IsLevelMeasure.unique {σ σ' : Measure (Fin n → ℂ)} (h : IsLevelMeasure ρ σ)
@@ -189,8 +244,7 @@ def fibProd (ρ : (Fin n → ℂ) → ℝ) : Measure ((Fin n → ℂ) × ℂ) :=
   (volume.restrict (dom ρ)).prod circleMeasure
 
 theorem isFiniteMeasure_fibProd (hρ : IsDefining ρ) : IsFiniteMeasure (fibProd ρ) := by
-  have : IsFiniteMeasure (volume.restrict (dom ρ)) :=
-    ⟨by rw [Measure.restrict_apply_univ]; exact volume_dom_lt_top hρ⟩
+  have := isFiniteMeasure_restrict_dom hρ
   unfold fibProd
   infer_instance
 
@@ -303,8 +357,7 @@ theorem tendsto_shell_rhoUp (hρ : IsDefining ρ) {φ : (Fin (n + 1) → ℂ) �
         Real.norm_of_nonneg (Real.sqrt_nonneg s), Real.sq_sqrt hs.le]
       linarith
     simpa using norm_integral_le_of_norm_le_const this
-  have hfin : IsFiniteMeasure (volume.restrict (dom ρ)) :=
-    ⟨by rw [Measure.restrict_apply_univ]; exact volume_dom_lt_top hρ⟩
+  have hfin := isFiniteMeasure_restrict_dom hρ
   have key : Tendsto (fun ε : ℝ ↦ ∫ z in dom ρ, ε⁻¹ * ∫ s in Ioo (max 0 (-ρ z - ε)) (-ρ z), A z s)
       (𝓝[>] 0) (𝓝 (∫ z in dom ρ, A z (-ρ z))) := by
     refine tendsto_integral_filter_of_dominated_convergence (fun _ ↦ C) ?_ ?_
@@ -336,22 +389,38 @@ theorem tendsto_shell_rhoUp (hρ : IsDefining ρ) {φ : (Fin (n + 1) → ℂ) �
   rw [setIntegral_shell_rhoUp hρ hφ, integral_const_mul]
   ring
 
-/-- The points `(z, √(-ρ(z)) τ)`, `z ∈ D`, `|τ| = 1`, are in `∂D̃`. -/
-theorem snoc_mem_frontier_dom (hρ : IsDefining ρ) {z : Fin n → ℂ} (hz : ρ z < 0) {τ : ℂ}
-    (hτ : ‖τ‖ = 1) :
-    (Fin.snoc z ((√(-ρ z) : ℂ) * τ) : Fin (n + 1) → ℂ) ∈ frontier (dom (rhoUp ρ)) := by
-  rw [(isOpen_dom hρ.rhoUp).frontier_eq]
-  refine ⟨?_, ?_⟩
-  · have hc : Continuous fun r : ℝ ↦
-        (Fin.snoc z ((√(-ρ z) : ℂ) * ((r : ℂ) * τ)) : Fin (n + 1) → ℂ) := by fun_prop
+/-- The discs `{(z, w) : |w|² ≤ -ρ(z)}` over the closure of `D` are in the closure of `D̃`. -/
+theorem snoc_mem_closure_dom (hρ : IsDefining ρ) {z : Fin n → ℂ} (hz : z ∈ closure (dom ρ))
+    {w : ℂ} (hw : ‖w‖ ^ 2 ≤ -ρ z) :
+    (Fin.snoc z w : Fin (n + 1) → ℂ) ∈ closure (dom (rhoUp ρ)) := by
+  rcases (rho_nonpos hρ hz).lt_or_eq with h | h
+  · have hc : Continuous fun r : ℝ ↦ (Fin.snoc z ((r : ℂ) * w) : Fin (n + 1) → ℂ) := by fun_prop
     have h1 : (1 : ℝ) ∈ closure (Ioo (0 : ℝ) 1) := by
       rw [closure_Ioo zero_ne_one]; simp
     have h2 := hc.continuousWithinAt.mem_closure h1 (t := dom (rhoUp ρ)) fun r hr ↦ ?_
     · simpa using h2
     · change rhoUp ρ _ < 0
-      rw [rhoUp_snoc_sqrt hz, norm_mul, hτ, mul_one, Complex.norm_real,
-        Real.norm_of_nonneg hr.1.le]
-      exact mul_neg_of_neg_of_pos hz (by nlinarith [hr.1, hr.2])
+      simp only [rhoUp, Fin.init_snoc, Fin.snoc_last, norm_mul, Complex.norm_real,
+        Real.norm_of_nonneg hr.1.le, mul_pow]
+      have h3 : r ^ 2 < 1 := by nlinarith [hr.1, hr.2]
+      nlinarith [mul_le_mul_of_nonneg_left hw (sq_nonneg r), hr.1]
+  · have hw0 : w = 0 := by
+      rw [h, neg_zero] at hw
+      exact norm_eq_zero.1 (pow_eq_zero_iff two_ne_zero |>.1 (le_antisymm hw (sq_nonneg _)))
+    have hc : Continuous fun y : Fin n → ℂ ↦ (Fin.snoc y (0 : ℂ) : Fin (n + 1) → ℂ) := by fun_prop
+    rw [hw0]
+    refine hc.continuousWithinAt.mem_closure hz fun y hy ↦ ?_
+    change rhoUp ρ _ < 0
+    simpa [rhoUp] using (show ρ y < 0 from hy)
+
+/-- The points `(z, √(-ρ(z)) τ)`, `z ∈ D`, `|τ| = 1`, are in `∂D̃`. -/
+theorem snoc_mem_frontier_dom (hρ : IsDefining ρ) {z : Fin n → ℂ} (hz : ρ z < 0) {τ : ℂ}
+    (hτ : ‖τ‖ = 1) :
+    (Fin.snoc z ((√(-ρ z) : ℂ) * τ) : Fin (n + 1) → ℂ) ∈ frontier (dom (rhoUp ρ)) := by
+  rw [(isOpen_dom hρ.rhoUp).frontier_eq]
+  refine ⟨snoc_mem_closure_dom hρ (subset_closure hz) ?_, ?_⟩
+  · rw [norm_mul, hτ, mul_one, Complex.norm_real, Real.norm_of_nonneg (Real.sqrt_nonneg _),
+      Real.sq_sqrt (neg_nonneg.2 hz.le)]
   · change ¬ rhoUp ρ _ < 0
     rw [rhoUp_snoc_sqrt hz, hτ]
     simp

@@ -79,10 +79,7 @@ theorem isCanonicalB_lift (hρ : IsDefining ρ) (h : IsCanonical ρ 1 f u) :
   refine ⟨(prop41_i_mem_one hρ).2 hf, (prop41_iv_one hρ).2 hu, lift (f - p), ?_, ?_⟩
   · have hsc := (prop41_iv_one hρ).2 hfp
     refine ⟨hsc.1, MemL2B.zero, fun U V hU hV hUV ↦ ?_⟩
-    have h0 : ipB (rhoUp ρ) U 0 = 0 := by
-      rw [← ipB_conj_symm hρ.rhoUp]
-      simpa using ipB_smul_left (ρ := rhoUp ρ) (0 : ℂ) (0 : Form (n + 1)) U
-    rw [h0, ← ipB_conj_symm hρ.rhoUp,
+    rw [ipB_zero_right hρ.rhoUp, ← ipB_conj_symm hρ.rhoUp,
       hsc.2 V ⟨hV, IsWeakDbarB.isWeakDbarB_zero hρ.rhoUp hU hV hUV⟩, map_zero]
   · rw [hs]
     exact (prop41_ii_one hρ hu.1 hp.1).2 hup

@@ -51,13 +51,6 @@ theorem fibre_wedge_sign (a : Fin n → ℂ) (g : Finset (Fin n) → ℂ) (I : F
   rw [h]
   ring
 
-private theorem fibre_sqrt_ne_zero {z : Fin n → ℂ} (hz : ρ z < 0) : (√(-ρ z) : ℂ) ≠ 0 := by
-  exact_mod_cast (Real.sqrt_pos.2 (neg_pos.2 hz)).ne'
-
-private theorem fibre_conj_mul_self {τ : ℂ} (hτ : ‖τ‖ = 1) : conj τ * τ = 1 := by
-  rw [mul_comm, Complex.mul_conj, Complex.normSq_eq_norm_sq, hτ]
-  simp
-
 theorem lowPart_tang_rhoUp (hρ : IsDefining ρ) (F : Form (n + 1)) (z : Fin n → ℂ) (τ : ℂ) :
     lowPart (tang (rhoUp ρ) F (Fin.snoc z ((√(-ρ z) : ℂ) * τ))) =
       wedge (dbarRho ρ z) (fibreForm ρ F z τ) := by
@@ -81,9 +74,10 @@ theorem topPart_tang_rhoUp (hρ : IsDefining ρ) (F : Form (n + 1)) {z : Fin n �
   have hinit : (Fin.init x : Fin n → ℂ) = z := Fin.init_snoc _ _
   have hlast : x (Fin.last n) = (√(-ρ z) : ℂ) * τ := Fin.snoc_last _ _
   have h1 : (√(-ρ z) : ℂ) * τ * (conj τ / (√(-ρ z) : ℂ)) = 1 := by
-    have := fibre_sqrt_ne_zero hz
+    have := ofReal_sqrt_neg_rho_ne_zero hz
     field_simp
-    linear_combination fibre_conj_mul_self hτ
+    rw [Complex.mul_conj', hτ]
+    simp
   rw [tang, topPart_wedge, dbarRho_rhoUp_last hρ, init_dbarRho_rhoUp hρ, hinit, hlast, htop,
     fibre_wedge_sign, hm]
   linear_combination (((-1) ^ #I) * wedge (dbarRho ρ z) b I) * h1
@@ -101,8 +95,9 @@ theorem densityB_rhoUp (hρ : IsDefining ρ) (F G : Form (n + 1)) {z : Fin n →
   have hw : ((√(-ρ z) : ℂ) * τ) * conj ((√(-ρ z) : ℂ) * τ) = (-ρ z : ℂ) := by
     have h2 : (√(-ρ z) : ℂ) * √(-ρ z) = (-ρ z : ℂ) := by
       exact_mod_cast Real.mul_self_sqrt (neg_nonneg.2 hz.le)
+    have h3 : conj τ * τ = 1 := by rw [Complex.conj_mul', hτ]; simp
     rw [map_mul, Complex.conj_ofReal]
-    linear_combination (τ * conj τ) * h2 + (-ρ z : ℂ) * fibre_conj_mul_self hτ
+    linear_combination (τ * conj τ) * h2 + (-ρ z : ℂ) * h3
   have hz' : z ∈ dom ρ := hz
   rw [densityB, betaMatrix_rhoUp_inv hρ (by rwa [hinit]), betaMatrix_rhoUp hρ, blockUp_det,
     hinit, formInner_blockUp, lowPart_tang_rhoUp hρ, lowPart_tang_rhoUp hρ, htop, htop,
@@ -118,7 +113,7 @@ private theorem fibre_tang_eq_iff (hρ : IsDefining ρ) (F G : Form (n + 1)) {z 
         tang (rhoUp ρ) G (Fin.snoc z ((√(-ρ z) : ℂ) * τ)) ↔
       fibreForm ρ F z τ = fibreForm ρ G z τ := by
   have hw : (√(-ρ z) : ℂ) * τ ≠ 0 :=
-    mul_ne_zero (fibre_sqrt_ne_zero hz) (norm_ne_zero_iff.1 (by simp [hτ]))
+    mul_ne_zero (ofReal_sqrt_neg_rho_ne_zero hz) (norm_ne_zero_iff.1 (by simp [hτ]))
   refine ⟨fun h ↦ funext fun I ↦ ?_, fun h ↦ funext fun J ↦ ?_⟩
   · have h1 := congrArg (fun v ↦ topPart v I) h
     simp only [topPart_tang_rhoUp hρ _ hz hτ] at h1
@@ -130,11 +125,6 @@ private theorem fibre_tang_eq_iff (hρ : IsDefining ρ) (F G : Form (n + 1)) {z 
     · exact (topPart_tang_rhoUp hρ F hz hτ I).trans
         ((congrArg (fun v ↦ (-1) ^ #I * ((√(-ρ z) : ℂ) * τ) * v I) h).trans
           (topPart_tang_rhoUp hρ G hz hτ I).symm)
-
-private theorem fibre_continuous_dbarRho (hρ : IsDefining ρ) (j : Fin n) :
-    Continuous fun z ↦ dbarRho ρ z j :=
-  continuous_iff_continuousAt.2 fun _ ↦
-    (contDiffAt_dbarRho (m := ∞) hρ.contDiff.contDiffAt le_rfl j).continuousAt
 
 theorem tangEq_rhoUp_iff (hρ : IsDefining ρ) : TangEq (rhoUp ρ) F G ↔
     ∀ᵐ q ∂fibProd ρ, fibreForm ρ F q.1 q.2 = fibreForm ρ G q.1 q.2 := by
@@ -158,7 +148,7 @@ theorem memL2B_rhoUp_iff (hρ : IsDefining ρ) : MemL2B (rhoUp ρ) F ↔
     Complex.measurable_ofReal.comp (hc.measurable.neg.sqrt.comp measurable_fst)
   have ha (j : Fin n) : AEStronglyMeasurable (fun q : (Fin n → ℂ) × ℂ ↦ dbarRho ρ q.1 j)
       (fibProd ρ) :=
-    ((fibre_continuous_dbarRho hρ j).comp continuous_fst).aestronglyMeasurable
+    ((contDiff_dbarRho hρ j).continuous.comp continuous_fst).aestronglyMeasurable
   have hmeas : (∀ K, AEStronglyMeasurable (fun x ↦ tang (rhoUp ρ) F x K)
       (bdryMeasure (rhoUp ρ))) ↔
       ∀ J, AEStronglyMeasurable (fun q ↦ fibreForm ρ F q.1 q.2 J) (fibProd ρ) := by
@@ -173,11 +163,12 @@ theorem memL2B_rhoUp_iff (hρ : IsDefining ρ) : MemL2B (rhoUp ρ) F ↔
       have h1 := topPart_tang_rhoUp hρ F hq.1 hq.2 J
       rw [topPart] at h1
       have h2 : ((-1 : ℂ) ^ #J) * (-1) ^ #J = 1 := by rw [← mul_pow]; simp
-      have h3 := fibre_sqrt_ne_zero hq.1
+      have h3 := ofReal_sqrt_neg_rho_ne_zero hq.1
+      have h4 : conj q.2 * q.2 = 1 := by rw [Complex.conj_mul', hq.2]; simp
       rw [Pi.mul_apply, h1]
       field_simp
       linear_combination fibreForm ρ F q.1 q.2 J * h2 +
-        ((-1 : ℂ) ^ #J) ^ 2 * fibreForm ρ F q.1 q.2 J * fibre_conj_mul_self hq.2
+        ((-1 : ℂ) ^ #J) ^ 2 * fibreForm ρ F q.1 q.2 J * h4
     · obtain ⟨I, rfl | rfl⟩ := finset_up_cases K
       · have h1 : AEStronglyMeasurable (fun q ↦
             wedge (dbarRho ρ q.1) (fibreForm ρ F q.1 q.2) I) (fibProd ρ) := by
