@@ -60,11 +60,7 @@ of degree `0`. -/
 theorem opK_ae_eq_opKInt {α : ℝ} {f : PQForm n} (hα : 0 < α) (hf : PQSmooth f)
     (I J : Finset (Fin n)) :
     opK α f I J =ᵐ[volume.restrict (dom (rhoBall n))] opKInt α (mask (f I)) J := by
-  have hs : SmoothUpTo (rhoBall n) (mask (f I)) := fun J ↦ by
-    by_cases hJ : J = ∅
-    · simp only [mask, hJ, ite_true]
-      exact contDiffOn_const (c := (0 : ℂ))
-    · simpa [mask, hJ] using hf I J
+  have hs : SmoothUpTo (rhoBall n) (mask (f I)) := SmoothUpTo.mask (hf I)
   exact (isCanonical_opK hα hf.pqBall I).ae_eq (isDefining_rhoBall n) hα
     (theorem51_interior hα hs (mask_empty _)) J
 

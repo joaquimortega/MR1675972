@@ -434,7 +434,7 @@ theorem opKInt_eq_integral_kVec (α : ℝ) (f : Form n) (z : Fin n → ℂ) (J :
 Done in the scaffold.
 #### `exists_pqNrm_opKInt_le`
 ```lean
-theorem exists_pqNrm_opKInt_le (hα : 0 < α) (hκ : κ = 0 ∨ κ = 1 / 2) :
+theorem exists_pqNrm_opKInt_le (hn : 0 < n) (hα : 0 < α) (hκ : κ = 0 ∨ κ = 1 / 2) :
     ∃ C, 0 ≤ C ∧ ∀ f : PQForm n, (κ = 0 → ∀ I, I ≠ ∅ → f I = 0) →
       (∀ I J, AEStronglyMeasurable (f I J) (volume.restrict (dom (rhoBall n)))) →
       ∀ z, nsq z < 1 → ENNReal.ofReal (pqNrm (fun I ↦ opKInt α (f I)) z) ≤
@@ -597,7 +597,7 @@ theorem sphereMeasure_univ {n : ℕ} (hn : 0 < n) :
 Uses the statements of T1–T4. `estimate67`, `exists_mul_lintegral_kMaj_le` are proved: they checked that the interfaces fit. In `namespace CH` write `Kernel.nsq`, `Kernel.measurableSet_dom` in full.
 #### `exists_mul_lintegral_kMaj_le`
 ```lean
-theorem exists_mul_lintegral_kMaj_le (hn : 0 < n) (hδ : 0 < δ) (α κ : ℝ) :
+theorem exists_mul_lintegral_kMaj_le (hδ : 0 < δ) (α κ : ℝ) :
     ∃ C, 0 ≤ C ∧ ∀ ℓ, 0 < ℓ → ℓ + 1 / 2 + κ + δ ≤ α → ∀ ζ : Fin n → ℂ, nsq ζ < 1 →
       ENNReal.ofReal ℓ * ∫⁻ z in dom (rhoBall n),
         ENNReal.ofReal ((1 - nsq z) ^ (ℓ - 1) * kMaj n α κ ζ z) ≤
@@ -606,7 +606,7 @@ theorem exists_mul_lintegral_kMaj_le (hn : 0 < n) (hδ : 0 < δ) (α κ : ℝ) :
 Done in the scaffold.
 #### `estimate66_kernel_uniform`
 ```lean
-theorem estimate66_kernel_uniform (hn : 0 < n) (hα : 0 < α) (hκ : κ = 0 ∨ κ = 1 / 2)
+theorem estimate66_kernel_uniform (hn : 0 < n) (hκ : κ = 0 ∨ κ = 1 / 2)
     (hδ : 0 < δ) :
     ∃ C, 0 ≤ C ∧ ∀ ℓ, 0 < ℓ → ℓ + 1 / 2 + κ + δ ≤ α → ∀ f : PQForm n,
       (κ = 0 → ∀ I, I ≠ ∅ → f I = 0) →
@@ -625,7 +625,7 @@ theorem opK_ae_eq_opKInt (hα : 0 < α) (hf : PQSmooth f) (I J : Finset (Fin n))
 mask (f I) is `SmoothUpTo` (0 at ∅, f I J otherwise, as in the proof of `isCanonical_opK`) and `mask_empty`. `theorem51_interior hα` gives IsCanonical … (mask (f I)) (opKInt α (mask (f I))); `isCanonical_opK hα hf.pqBall I` gives it for opK α f I. `IsCanonical.ae_eq (isDefining_rhoBall n) hα`.
 #### `estimate66_uniform`
 ```lean
-theorem estimate66_uniform (hn : 0 < n) (hα : 0 < α) (hδ : 0 < δ) (p : ℕ) :
+theorem estimate66_uniform (hn : 0 < n) (hδ : 0 < δ) (p : ℕ) :
     ∃ C, 0 ≤ C ∧ ∀ ℓ, 0 < ℓ → ℓ + 1 / 2 + δ ≤ α → (p = 0 ∨ ℓ + 1 + δ ≤ α) →
       ∀ (q : ℕ) (f : PQForm n), PQSmooth f → IsBidegree p q f →
       ℓ * ∫ z in dom (rhoBall n), (-rhoBall n z) ^ (ℓ - 1) * pqNrm (opK α f) z ≤

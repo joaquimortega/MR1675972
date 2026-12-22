@@ -157,7 +157,7 @@ theorem proposition64_boundary_printed (hq : 1 ≤ q) (hqn : q ≤ n) (hα : 1 /
   rw [e', ← integral_const_mul]
   refine setIntegral_mono_on i0 (i1.const_mul _) Kernel.measurableSet_dom fun z hz ↦ ?_
   have hz0 : 0 < -rhoBall n z := neg_pos.2 hz
-  have hz1 : -rhoBall n z ≤ 1 := by rw [neg_rhoBall]; linarith [Kernel.nsq_nonneg z]
+  have hz1 : -rhoBall n z ≤ 1 := (le_max_left _ _).trans (rp_le_one z)
   have h1 : (1 : ℝ) ≤ (-rhoBall n z) ^ (0 - 1 : ℝ) := by
     have h := Real.rpow_le_rpow_of_exponent_ge hz0 hz1 (show (0 - 1 : ℝ) ≤ 0 by norm_num)
     rwa [Real.rpow_zero] at h
