@@ -56,3 +56,32 @@ So the printed (6.6) is not the natural estimate for the Euclidean norm either.
 ### (a.6) Not claimed
 * Sharpness of the α-ranges as a theorem; for M_α with q ≥ 2 I do not know whether ℓ+1 can be replaced by ℓ+1/2.
 * (6.7′), (6.9′) for forms that are not smooth up to ∂𝔹: the boundary value then needs a definition the paper does not give. See (c.9) for what follows for smooth θ in the open ball.
+
+## (b) Tests
+Scripts in `scratch/E13/` (gitignored): `lib.py`, `t1_identities.py` (4 s), `t2_thresholds.py` (40 s), `t3_M.py` (45 s).
+
+**(b.1) Scaling by hand.** Take f supported in {d(·,ζ) < ½}, r = r(ζ). There s ~ |A| ~ r, volume (dm) ~ r^{n+1}, and the kernel, as an operator from |·|_ζ to |·|_z, is
+~ r^{α−1}·r^{1/2−n−α}d^{1−2n}. Hence |K_αf| ~ r^{−n−1/2}‖f‖_{L¹(dm)} on a set of measure r^{n+1}, and ∫s^{ℓ−1}|K_αf|dm ~ r^{ℓ−1}r^{1/2}‖f‖: gain 1/2, i.e. ℓ−1 → ℓ−1/2.
+On ∂𝔹 a cap of measure rⁿ instead of r^{n+1}: ∫|K_αf|dσ ~ r^{−1/2}‖f‖. Two steps: ℓ−1 → ℓ for M_α, and (6.9): −1/2+1/2 = 0, i.e. ∫|θ|dm.
+
+**(b.2) (6.6′), (6.7′).** For p,q fixed the best constant is the supremum over point masses f = f₀δ_ζ. Ratio left/right for 1−|ζ|² = 10^{−2},…,10^{−6}, multiscale importance sampling
+(relative error ≤ 1%); "growth" is the exponent of 1/r between the last two values, "predicted" is (threshold−α)₊.
+
+| case (n = 2) | α | growth | predicted |
+|---|---|---|---|
+| (0,1), f₀ = dz̄₂, ℓ = 1, threshold 3/2 | 1.0 / 1.2 / 1.4 / 1.7 / 2 / 3 | .498 / .296 / .145 / .015 / .003 / −.003 | .5 / .3 / .1 / 0 / 0 / 0 |
+| same, ℓ = 1/2, threshold 1 | .7 / .9 / 1.2 / 2 | .306 / .145 / .019 / −.001 | .3 / .1 / 0 / 0 |
+| (1,1), dz₁∧dz̄₂, ℓ = 1, threshold 2 | 1.2 / 1.6 / 1.8 / 2.2 / 3 | .800 / .412 / .213 / .021 / .002 | .8 / .4 / .2 / 0 / 0 |
+| (6.7′), dz̄₂, threshold 1/2 | .2 / .35 / .7 / 1.2 / 2 | .307 / .182 / .022 / .001 / −.001 | .3 / .15 / 0 / 0 / 0 |
+| (6.7′), dz₁∧dz̄₂, threshold 1 | .4 / .8 / 1.2 / 2 | .603 / .224 / .023 / .001 | .6 / .2 / 0 / 0 |
+
+(near a threshold the convergence is slow, as expected.) With α = 2, ℓ = 1, n = 3 the ratios for J = {2}, {2,3}, {1} are bounded (7.8, 5.2, 4.6). With the printed exponent ℓ−1/2 the ratio would tend to 0 like r.
+The first script `t66.py` used a sampler that does not see the region far from ζ; its rows near a threshold are noise and are superseded by `t2_thresholds.py`.
+
+**(b.3) (6.8′), (6.9′), n = 1**, θ a point mass: the kernel of M_α is iRe∫k_α(w,z)·conj k_{α+1}(ζ,w)dm(w). For r = 10^{−1},…,10^{−5}, (α,ℓ) = (1,¼), (2,1), (3,1), (.8,¼):
+∫_{∂𝔹}|Mθ|dσ/∫|θ|dm = 1.9–2.3 in all cases, and ∫s^{ℓ−1}|Mθ|dm/∫r^ℓ|θ|dm stays in 3.9–4.6, .89–.97, .49–.78, 3.9–4.6 (Monte Carlo noise, no trend).
+M_α for n ≥ 2 was not computed directly; there (6.8′), (6.9′) rest on the composition of the tested (6.6′), (6.7′).
+
+**(b.4) Lemmas of (c)**, n = 1,2,3, 40000 pairs with r, s down to 10^{−6}, near and far from the diagonal: the identities (c.1) hold to 10^{−15};
+sup |h|²/(d²|A|) = 2; sup |ξ∧g|_e/(d|g|_z) = 1; sup |g|_z/((|A|/r)^{1/2}|g|_ζ) = 1.4; the kernel constant of (c.3) is finite (between .06 and 4.7 for α = .3, 1, 2.5).
+Integral lemma (c.5): r^cI(r) for r → 0 against the constant: 10.2/10.4, 41.0/40.7, 54.0/79.3 (c = 0.2, slow convergence), 52.9/52.6 (Monte Carlo error ~1%).
