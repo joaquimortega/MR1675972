@@ -288,7 +288,8 @@ theorem remark2_sharp_finset (hα0 : 0 < α) (hα1 : α < 1) (hQ : Q.Nonempty) :
   · exact hne (h.2 _ ⟨hf, huf.isWeakDbar_zero⟩)
   · exact hne ((h.2.2 _ _ hu hf huf).symm.trans (h0 _))
 
-/-- **Remark 2**, sharpness of the hypothesis `1 ≤ α` of Proposition 3.4. -/
+/-- **Remark 2**, sharpness of the hypothesis `1 ≤ α` of Proposition 3.4. This holds for all
+`1 ≤ q ≤ n`, so the guess (3.7) of the paper is false (NOTEBOOK N-37). -/
 theorem remark2_sharp (hα0 : 0 < α) (hα1 : α < 1) {q : ℕ} (hq : 1 ≤ q) (hqn : q ≤ n) :
     ∃ f : Form n, IsDegree q f ∧ IsClosedL2 (rhoBall n) α f ∧
       (∀ φ : Form n, (∀ J, IsTest (dom (rhoBall n)) (φ J)) →

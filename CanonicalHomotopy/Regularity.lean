@@ -310,7 +310,7 @@ theorem isProj_of_decomp {q r : Form n} (hα : 0 < α) (hf : SmoothUpTo (rhoBall
 
 /-! ### Theorem 5.2 -/
 
-/-- **Theorem 5.2** for `K_α`. -/
+/-- **Theorem 5.2** for `K_α`. The print has `α ≥ 0`; `α > 0` is necessary (NOTEBOOK N-62). -/
 theorem theorem52_canonical (hα : 0 < α) (hf : SmoothUpTo (rhoBall n) f) (h0 : f ∅ = 0) :
     ∃ u, SmoothUpTo (rhoBall n) u ∧ IsCanonical (rhoBall n) α f u := by
   obtain ⟨v, u, w, q, r, h, hv, hu, hw, hq, -, -, eu, -, -, eq, er, ef, -, -, h2, -⟩ :=
@@ -353,7 +353,8 @@ theorem theorem52_adjoint (hα : 0 < α) (hf : SmoothUpTo (rhoBall n) f) :
   rw [e1, ip_add_right hD hu'.1 hp.2.1.1 (mem hr), hu'.2 _ hp.2.1, zero_add,
     ip_eq_of_eqB hα hw er hu'.1 hπ.2.1.1 hwk, e2]
 
-/-- **Theorem 5.2** for the equation `□_α v = f - P_α f`. -/
+/-- **Theorem 5.2** for the equation `□_α v = f - P_α f`: it has a solution smooth up to the
+boundary. The operator `E_α` of the paper gives the solution `v - P_α v`. -/
 theorem theorem52_box (hα : 0 < α) (hf : SmoothUpTo (rhoBall n) f) : ∃ v p,
     SmoothUpTo (rhoBall n) v ∧ IsProj (rhoBall n) α (fun J ↦ if J = ∅ then f ∅ else 0) p ∧
       ∀ J, EqOn (dbar (dbarStarBall α v) J + dbarStarBall α (dbar v) J) (f J - p J)

@@ -6,15 +6,19 @@ pages 2–28). TeX preprint `literature/mats2.tex` differs from the print (secti
 ## 1. Scope
 | Paper | Status here |
 |---|---|
-| Lemma 2.1; Props 3.1–3.7; Prop 4.1 (α>1); Thm 4.3 (α>1); Prop 5.4 | general strictly pseudoconvex D = {ρ<0} |
-| Thm 2.2 | cited in the paper. General D: its weak form is the *hypothesis* `Solvable ρ α` (never an axiom). Ball: `solvable_ball`, **proved** for all α>0 |
+| Lemma 2.1; Props 3.1, 3.2, 3.4, 3.6 (contains 3.3), 3.7, (3.6); Prop 4.1 (α>1); Thm 4.3 (α>1); Prop 5.4 | general strictly pseudoconvex D = {ρ<0} |
+| Thm 2.2 | cited in the paper. General D: its weak form is the *hypothesis* `Solvable ρ α` (never an axiom). Ball: `solvable_ball`, **proved** for all α>0. The estimate (2.3) is not proved, not even in the ball |
+| Lemma 3.5 | false as printed (N-26), not formalized; Prop 3.4 is proved without it |
 | Thm 5.1, 5.2, 6.1, Prop 6.2, Thm 6.3 | ball, all α>0, **unconditional**: the paper's "well-known" input (5.5) is not used |
 | boundary complex (K_b, α = 1 in Prop 4.1/Thm 4.3), Prop 4.2 | second wave (M12), nothing depends on it |
 | Prop 6.4, (6.6)–(6.9) | only sketched/cited in the paper; second wave (M13) |
 | Remarks 2, 4 | explicit claims, M11, in corrected form (NOTEBOOK N-37: the guess (3.7) is false for 0<α<1; N-66: the kernel for n = 1) |
+| (1.4), Remark 1 with (2.4), last sentence of Thm 4.3, density and surjectivity of ∂̄ for α ≥ 1 (Remark 2) | not formalized; the first two are quoted in the paper |
+| Lemma 5.3, (5.5)–(5.7), (5.9), Remarks 5 and 6, kernels p_b, s_b | not stated; not needed for the proofs here (N-91) |
+| pp. 267–268: orthogonality of Π_α, M_α for real forms, other operators K̄_αK_β | not stated |
 α = 0 in Thms 5.1, 5.2 is not meaningful as printed (Γ(α), pole at q = n-1): stated for α > 0.
 §§2–5: (0,q)-forms, all degrees together (`Form n`); (p,q)-forms only in §6, `K_α` acting on coefficients of dζ^I.
-Definitions: `Defs.lean` (frozen). Main statements: `Statements.lean` (each moves verbatim to its module). Namespace `CH`.
+Definitions: `Defs.lean` (frozen). Main statements: `comparator/statements.lean` (generated from the modules). Namespace `CH`.
 
 ## 2. Route
 Notation: r = 1-|z|², E = Σ z_k∂_k, ε_j = dz̄_j∧, ι_j its contraction, ι = Σ z̄_j ι_j, q = degree.
