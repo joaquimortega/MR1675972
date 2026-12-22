@@ -319,10 +319,11 @@ theorem isCompact_closure_domBall : IsCompact (closure (dom (rhoBall n))) :=
   isCompact_cball.of_isClosed_subset isClosed_closure
     (closure_minimal ball_subset isCompact_cball.isClosed)
 
-theorem exists_limit {u : ℕ → (Fin n → ℂ) → ℂ} (cu : ∀ k, ContDiff ℝ ∞ (u k))
-    (hu : AllNull (L2Null atTop) fun p : ℕ × ℕ ↦ fun z ↦ u p.1 z - u p.2 z) :
-    ∃ v, ContDiffOn ℝ ∞ v (closure (dom (rhoBall n))) ∧
-      AllNull (L2Null atTop) fun k z ↦ u k z - v z := by
+/-- The limit of `L ∘ u k` for a real functional `L`, through `EuclideanSpace`. -/
+private theorem exists_limit_clm {u : ℕ → (Fin n → ℂ) → ℂ} (cu : ∀ k, ContDiff ℝ ∞ (u k))
+    (hu : AllNull (L2Null atTop) fun p : ℕ × ℕ ↦ fun z ↦ u p.1 z - u p.2 z) (L : ℂ →L[ℝ] ℝ) :
+    ∃ g : (Fin n → ℂ) → ℝ, ContDiffOn ℝ ∞ g (closure (dom (rhoBall n))) ∧
+      ∀ i, JetNull atTop volume (dom (rhoBall n)) i fun k z ↦ L (u k z) - g z := by
   let _ : InnerProductSpace ℝ (EuclideanSpace ℂ (Fin n)) := InnerProductSpace.complexToReal
   let e : EuclideanSpace ℂ (Fin n) ≃L[ℝ] (Fin n → ℂ) :=
     PiLp.continuousLinearEquiv 2 ℝ fun _ : Fin n ↦ ℂ
@@ -346,27 +347,29 @@ theorem exists_limit {u : ℕ → (Fin n → ℂ) → ℂ} (cu : ∀ k, ContDiff
   have sd (p : ℕ × ℕ) : ContDiffOn ℝ ∞ (fun x ↦ u p.1 (e x) - u p.2 (e x))
       (Ω : Set (EuclideanSpace ℂ (Fin n))) :=
     (((cu p.1).comp e.contDiff).sub ((cu p.2).comp e.contDiff)).contDiffOn
-  -- the limit of `L ∘ u k` for a real functional `L`
-  have hL (L : ℂ →L[ℝ] ℝ) : ∃ g : (Fin n → ℂ) → ℝ, ContDiffOn ℝ ∞ g (closure (dom (rhoBall n))) ∧
-      ∀ i, JetNull atTop volume (dom (rhoBall n)) i fun k z ↦ L (u k z) - g z := by
-    obtain ⟨g, hg, hg'⟩ := exists_limit_euclid (Ω := Ω) hcv hcp
-      (u := fun k x ↦ L (u k (e x))) (fun k ↦ L.contDiff.comp ((cu k).comp e.contDiff)) fun i ↦ by
-        have := (hj i).clm Ω.isOpen sd L
-        simpa only [map_sub] using this
-    have hg2 : ContDiffOn ℝ ∞ (fun z ↦ g (e.symm z)) (closure (dom (rhoBall n))) :=
-      hg.comp e.symm.contDiff.contDiffOn fun z hz ↦ by
-        rw [hcl]; simpa using hz
-    refine ⟨fun z ↦ g (e.symm z), hg2, fun i ↦ ?_⟩
-    have h' := (hg' i).smul_measure c'
-    rw [← hc'] at h'
-    have := h'.comp e.symm hμ' Ω.isOpen fun k ↦
-      (L.contDiff.comp ((cu k).comp e.contDiff)).contDiffOn.sub (hg.mono subset_closure)
-    have hpre : e.symm ⁻¹' (Ω : Set (EuclideanSpace ℂ (Fin n))) = dom (rhoBall n) := by
-      ext z; simp [Ω]
-    rw [hpre] at this
-    simpa using this
-  obtain ⟨a, ha, ha'⟩ := hL Complex.reCLM
-  obtain ⟨b, hb, hb'⟩ := hL Complex.imCLM
+  obtain ⟨g, hg, hg'⟩ := exists_limit_euclid (Ω := Ω) hcv hcp
+    (u := fun k x ↦ L (u k (e x))) (fun k ↦ L.contDiff.comp ((cu k).comp e.contDiff)) fun i ↦ by
+      have := (hj i).clm Ω.isOpen sd L
+      simpa only [map_sub] using this
+  have hg2 : ContDiffOn ℝ ∞ (fun z ↦ g (e.symm z)) (closure (dom (rhoBall n))) :=
+    hg.comp e.symm.contDiff.contDiffOn fun z hz ↦ by
+      rw [hcl]; simpa using hz
+  refine ⟨fun z ↦ g (e.symm z), hg2, fun i ↦ ?_⟩
+  have h' := (hg' i).smul_measure c'
+  rw [← hc'] at h'
+  have := h'.comp e.symm hμ' Ω.isOpen fun k ↦
+    (L.contDiff.comp ((cu k).comp e.contDiff)).contDiffOn.sub (hg.mono subset_closure)
+  have hpre : e.symm ⁻¹' (Ω : Set (EuclideanSpace ℂ (Fin n))) = dom (rhoBall n) := by
+    ext z; simp [Ω]
+  rw [hpre] at this
+  simpa using this
+
+theorem exists_limit {u : ℕ → (Fin n → ℂ) → ℂ} (cu : ∀ k, ContDiff ℝ ∞ (u k))
+    (hu : AllNull (L2Null atTop) fun p : ℕ × ℕ ↦ fun z ↦ u p.1 z - u p.2 z) :
+    ∃ v, ContDiffOn ℝ ∞ v (closure (dom (rhoBall n))) ∧
+      AllNull (L2Null atTop) fun k z ↦ u k z - v z := by
+  obtain ⟨a, ha, ha'⟩ := exists_limit_clm cu hu Complex.reCLM
+  obtain ⟨b, hb, hb'⟩ := exists_limit_clm cu hu Complex.imCLM
   have cv : ContDiffOn ℝ ∞ (fun z ↦ (a z : ℂ) + b z * Complex.I) (closure (dom (rhoBall n))) :=
     (Complex.ofRealCLM.contDiff.comp_contDiffOn ha).add
       ((Complex.ofRealCLM.contDiff.comp_contDiffOn hb).mul contDiffOn_const)

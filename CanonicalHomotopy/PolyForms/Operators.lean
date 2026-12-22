@@ -770,15 +770,9 @@ theorem polyK_trunc_ne_zero (hα : 0 < α) (hf : IsPoly f) :
     ext J z
     simp [trunc, polyK]
 
-/-- `K_α f(z)` is a real-analytic function of `α > 0` (it is even rational). -/
-theorem analyticOnNhd_polyK (hf : IsPoly f) (J : Finset (Fin n))
-    (z : Fin n → ℂ) : AnalyticOnNhd ℝ (fun α : ℝ ↦ polyK α f J z) (Ioi 0) := by
-  -- reduce to a form without component of degree `0`
-  suffices H : ∀ g : Form n, IsPoly g → g ∅ = 0 →
-      AnalyticOnNhd ℝ (fun α : ℝ ↦ polyK α g J z) (Ioi 0) by
-    refine (H _ (hf.trunc (· ≠ 0)) (by simp [trunc])).congr isOpen_Ioi fun α hα ↦ ?_
-    exact congrFun (congrFun (polyK_trunc_ne_zero hα hf) J) z
-  intro f hf h0
+private theorem analyticOnNhd_polyK_of_apply_empty (hf : IsPoly f) (h0 : f ∅ = 0)
+    (J : Finset (Fin n)) (z : Fin n → ℂ) :
+    AnalyticOnNhd ℝ (fun α : ℝ ↦ polyK α f J z) (Ioi 0) := by
   classical
   intro t ht
   obtain ⟨F, rfl⟩ := hf
@@ -828,5 +822,13 @@ theorem analyticOnNhd_polyK (hf : IsPoly f) (J : Finset (Fin n))
     · exact fun i ↦ IsPoly.const_smul _ ⟨_, rfl⟩
   exact AnalyticAt.congr (Finset.analyticAt_fun_sum _ fun i _ ↦
     (hx i).mul (analyticAt_dbarStarBall _ J z t)) h2
+
+/-- `K_α f(z)` is a real-analytic function of `α > 0` (it is even rational). -/
+theorem analyticOnNhd_polyK (hf : IsPoly f) (J : Finset (Fin n))
+    (z : Fin n → ℂ) : AnalyticOnNhd ℝ (fun α : ℝ ↦ polyK α f J z) (Ioi 0) := by
+  -- reduce to a form without component of degree `0`
+  refine (analyticOnNhd_polyK_of_apply_empty (hf.trunc (· ≠ 0)) (by simp [trunc]) J z).congr
+    isOpen_Ioi fun α hα ↦ ?_
+  exact congrFun (congrFun (polyK_trunc_ne_zero hα hf) J) z
 
 end CH

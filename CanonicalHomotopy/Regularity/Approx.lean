@@ -233,32 +233,38 @@ theorem tendsto_landau {m : (Fin n → ℂ) → ℝ} (hm : Continuous m) :
   · exact subset_closure (mem_interior.2 ⟨{u | nsq u < 9}, fun u (hu : nsq u < 9) ↦
       show nsq u ≤ 9 from hu.le, ho, by change nsq 0 < 9; rw [h0]; norm_num⟩)
 
+/-- A modulus of continuity that is quadratic in the translation. -/
+private theorem exists_norm_translate_sub_le {G : (Fin n → ℂ) → ℂ} (cG : Continuous G)
+    (hG : HasCompactSupport G) {η : ℝ} (hη : 0 < η) :
+    ∃ C : ℝ, ∀ z u : Fin n → ℂ, ‖G (z - u) - G z‖ ≤ η + C * nsq u := by
+  obtain ⟨M, hM⟩ := hG.exists_bound_of_continuous cG
+  have hM0 : 0 ≤ M := (norm_nonneg _).trans (hM 0)
+  have huc := hG.uniformContinuous_of_continuous cG
+  obtain ⟨δ, hδ, hd⟩ := Metric.uniformContinuous_iff.1 huc η hη
+  refine ⟨2 * M / δ ^ 2, fun z u ↦ ?_⟩
+  have h0 := nsq_nonneg u
+  by_cases hu : ‖u‖ < δ
+  · have := hd (a := z - u) (b := z) (by simpa [dist_eq_norm] using hu)
+    rw [dist_eq_norm] at this
+    have : 0 ≤ 2 * M / δ ^ 2 * nsq u := by positivity
+    linarith
+  · have h1 : δ ^ 2 ≤ nsq u :=
+      (pow_le_pow_left₀ hδ.le (not_lt.1 hu) 2).trans (norm_sq_le_nsq u)
+    have h2 : 2 * M ≤ 2 * M / δ ^ 2 * nsq u := by
+      rw [div_mul_eq_mul_div, le_div_iff₀ (by positivity)]
+      exact mul_le_mul_of_nonneg_left h1 (by positivity)
+    have h3 := (norm_sub_le (G (z - u)) (G z)).trans (add_le_add (hM _) (hM _))
+    linarith
+
 /-- Uniform convergence on the ball for continuous functions supported in `|z| < 2`. -/
 theorem unifNull_conv_landau {G : (Fin n → ℂ) → ℂ} (cG : Continuous G) (hG : HasCompactSupport G)
     (hs : tsupport G ⊆ {z | nsq z < 4}) :
     UnifNull atTop fun k z ↦ conv G (landau k) z - G z := by
-  obtain ⟨M, hM⟩ := hG.exists_bound_of_continuous cG
-  have hM0 : 0 ≤ M := (norm_nonneg _).trans (hM 0)
-  have huc := hG.uniformContinuous_of_continuous cG
   intro ε hε
-  obtain ⟨δ, hδ, hd⟩ := Metric.uniformContinuous_iff.1 huc (ε / 2) (by positivity)
-  set m : (Fin n → ℂ) → ℝ := fun u ↦ ε / 2 + 2 * M / δ ^ 2 * nsq u with hm
+  obtain ⟨C, hmb⟩ := exists_norm_translate_sub_le cG hG (half_pos hε)
+  set m : (Fin n → ℂ) → ℝ := fun u ↦ ε / 2 + C * nsq u with hm
   have cm : Continuous m :=
     continuous_const.add (continuous_const.mul (contDiff_nsq (m := 0)).continuous)
-  have hmb (z u : Fin n → ℂ) : ‖G (z - u) - G z‖ ≤ m u := by
-    have h0 := nsq_nonneg u
-    by_cases hu : ‖u‖ < δ
-    · have := hd (a := z - u) (b := z) (by simpa [dist_eq_norm] using hu)
-      rw [dist_eq_norm] at this
-      have : 0 ≤ 2 * M / δ ^ 2 * nsq u := by positivity
-      simp only [hm]; linarith
-    · have h1 : δ ^ 2 ≤ nsq u :=
-        (pow_le_pow_left₀ hδ.le (not_lt.1 hu) 2).trans (norm_sq_le_nsq u)
-      have h2 : 2 * M ≤ 2 * M / δ ^ 2 * nsq u := by
-        rw [div_mul_eq_mul_div, le_div_iff₀ (by positivity)]
-        exact mul_le_mul_of_nonneg_left h1 (by positivity)
-      have h3 := (norm_sub_le (G (z - u)) (G z)).trans (add_le_add (hM _) (hM _))
-      simp only [hm]; linarith
   have hlim := tendsto_landau cm
   have h0 : m 0 < ε := by simp [hm, nsq]; linarith
   filter_upwards [hlim.eventually_lt_const h0] with k hk z hz
