@@ -84,12 +84,33 @@ theorem exists_sqrt_pqNrmSq_kVec_le (n : ℕ) (hα : 0 < α) (hκ : κ = 0 ∨ �
         √(pqNrmSq z fun I ↦ kVec α (f I) z ζ) ≤ C * kMaj n α κ ζ z * pqNrm f ζ := by
   sorry
 
+theorem aestronglyMeasurable_kVec {f : Form n}
+    (hf : ∀ J, AEStronglyMeasurable (f J) (volume.restrict (dom (rhoBall n))))
+    (hz : nsq z < 1) (J : Finset (Fin n)) :
+    AEStronglyMeasurable (fun ζ ↦ kVec α f z ζ J) (volume.restrict (dom (rhoBall n))) := by
+  sorry
+
+theorem opKInt_eq_integral_kVec (α : ℝ) (f : Form n) (z : Fin n → ℂ) (J : Finset (Fin n)) :
+    opKInt α f J z = ∫ ζ in dom (rhoBall n), kVec α f z ζ J := by
+  by_cases hJ : J = Finset.univ
+  · simp [opKInt, kVec, hJ]
+  · simp [opKInt_eq hJ, kVec, hJ]
+
 /-- The kernel estimate (2) for `(p,q)`-forms. -/
 theorem exists_pqNrm_opKInt_le (hn : 0 < n) (hα : 0 < α) (hκ : κ = 0 ∨ κ = 1 / 2) :
     ∃ C, 0 ≤ C ∧ ∀ f : PQForm n, (κ = 0 → ∀ I, I ≠ ∅ → f I = 0) →
       (∀ I J, AEStronglyMeasurable (f I J) (volume.restrict (dom (rhoBall n)))) →
       ∀ z, nsq z < 1 → ENNReal.ofReal (pqNrm (fun I ↦ opKInt α (f I)) z) ≤
         ∫⁻ ζ in dom (rhoBall n), ENNReal.ofReal (C * kMaj n α κ ζ z * pqNrm f ζ) := by
-  sorry
+  obtain ⟨C, hC, h⟩ := exists_sqrt_pqNrmSq_kVec_le n hα hκ
+  refine ⟨C, hC, fun f hf hm z hz ↦ ?_⟩
+  have : Nonempty (Fin n) := ⟨⟨0, hn⟩⟩
+  simp only [pqNrm, opKInt_eq_integral_kVec]
+  refine (ofReal_sqrt_pqNrmSq_integral_le hz (W := fun ζ I J ↦ kVec α (f I) z ζ J)
+    fun I J ↦ aestronglyMeasurable_kVec (hm I) hz J).trans (lintegral_mono_ae ?_)
+  have h1 : ∀ᵐ ζ ∂volume.restrict (dom (rhoBall n)), ζ ≠ z :=
+    ae_restrict_of_ae (Measure.ae_ne volume z)
+  filter_upwards [ae_restrict_mem measurableSet_dom, h1] with ζ hζ hne
+  exact ENNReal.ofReal_le_ofReal (h f hf ζ z (mem_dom_iff.1 hζ) hz hne)
 
 end CH.Kernel
