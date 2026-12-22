@@ -279,7 +279,7 @@ theorem comp_upEquiv_ae {E : Type*} (hρ : Measurable ρ) (F : (Fin (n + 1) → 
   exact congrArg F (upEquiv_of_neg hρ hp.1 p.2)
 
 /-- Measurability on `D̃` is read on `D × 𝔻`. -/
-theorem aestronglyMeasurable_domUp {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+theorem aestronglyMeasurable_domUp {E : Type*} [NormedAddCommGroup E]
     (hρ : Measurable ρ) {α : ℝ} (hα : 1 < α) (F : (Fin (n + 1) → ℂ) → E) :
     AEStronglyMeasurable F (volume.restrict (dom (rhoUp ρ))) ↔
       AEStronglyMeasurable (fun p ↦ F (Fin.snoc p.1 ((√(-ρ p.1) : ℂ) * p.2))) (upProd ρ α) := by
