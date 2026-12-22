@@ -303,6 +303,18 @@ private theorem exists_top_component {F : PForm n} (hF : F ≠ 0) :
       omega
     · rfl
 
+/-- Without variables every component has bidegree `(0, 0)`. -/
+private theorem snd_eq_zero_of_proj_ne_zero (hn : n = 0) (k : ℤ × ℤ × ℤ) {F : PForm n}
+    (hG : proj k F ≠ 0) : k.2.2 = 0 := by
+  subst hn
+  obtain ⟨J, hJ⟩ := Function.ne_iff.1 hG
+  obtain ⟨m, hm⟩ := MvPolynomial.support_nonempty.2 hJ
+  rw [mem_support_iff, coeff_proj] at hm
+  split_ifs at hm with h
+  · subst h
+    simp [weight_wt]
+  · exact absurd rfl hm
+
 /-- The two possible eigenvalues, from the quadratic relation for `ι∂̄`. -/
 private theorem eq_or_eq_of_contrZ_dbarP {α l : ℝ} (k : ℤ × ℤ × ℤ) {F : PForm n}
     (hG : proj k F ≠ 0) (h1 : contrZ (dbarP (proj k F)) =
@@ -356,19 +368,7 @@ theorem eigenvalue_boxP {α : ℝ} (hα : 0 < α) {F : PForm n} (hF : F ≠ 0) {
     have h8 : (q : ℝ) = n := by exact_mod_cast hqn1
     rcases Nat.eq_zero_or_pos n with h0 | h0
     · -- `n = 0`: `b = 0`
-      have hb0 : b = 0 := by
-        by_contra hb1
-        subst h0
-        obtain ⟨J, hJ⟩ := Function.ne_iff.1 hG
-        obtain ⟨m, hm⟩ := MvPolynomial.support_nonempty.2 hJ
-        have h9 := coeff_proj (q, a, b) F J m
-        rw [← hGdef] at h9
-        rw [mem_support_iff, h9] at hm
-        split_ifs at hm with h10
-        · simp only [weight_wt, Prod.mk.injEq] at h10
-          simp at h10
-          omega
-        · exact hm rfl
+      have hb0 : b = 0 := snd_eq_zero_of_proj_ne_zero h0 (q, a, b) hG
       left; rw [h7, h8, hb0, h0]; simp
     · right
       have h9 : (1 : ℝ) ≤ n := by exact_mod_cast h0
