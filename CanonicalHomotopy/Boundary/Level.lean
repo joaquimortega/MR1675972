@@ -244,8 +244,7 @@ def fibProd (ρ : (Fin n → ℂ) → ℝ) : Measure ((Fin n → ℂ) × ℂ) :=
   (volume.restrict (dom ρ)).prod circleMeasure
 
 theorem isFiniteMeasure_fibProd (hρ : IsDefining ρ) : IsFiniteMeasure (fibProd ρ) := by
-  have : IsFiniteMeasure (volume.restrict (dom ρ)) :=
-    ⟨by rw [Measure.restrict_apply_univ]; exact volume_dom_lt_top hρ⟩
+  have := isFiniteMeasure_restrict_dom hρ
   unfold fibProd
   infer_instance
 
@@ -358,8 +357,7 @@ theorem tendsto_shell_rhoUp (hρ : IsDefining ρ) {φ : (Fin (n + 1) → ℂ) �
         Real.norm_of_nonneg (Real.sqrt_nonneg s), Real.sq_sqrt hs.le]
       linarith
     simpa using norm_integral_le_of_norm_le_const this
-  have hfin : IsFiniteMeasure (volume.restrict (dom ρ)) :=
-    ⟨by rw [Measure.restrict_apply_univ]; exact volume_dom_lt_top hρ⟩
+  have hfin := isFiniteMeasure_restrict_dom hρ
   have key : Tendsto (fun ε : ℝ ↦ ∫ z in dom ρ, ε⁻¹ * ∫ s in Ioo (max 0 (-ρ z - ε)) (-ρ z), A z s)
       (𝓝[>] 0) (𝓝 (∫ z in dom ρ, A z (-ρ z))) := by
     refine tendsto_integral_filter_of_dominated_convergence (fun _ ↦ C) ?_ ?_

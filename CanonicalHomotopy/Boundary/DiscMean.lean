@@ -26,7 +26,7 @@ variable {n : ℕ} {ρ : (Fin n → ℂ) → ℝ}
 
 /-! ## Integrability on `[0,1] × S¹` -/
 
-private theorem discMean_ae_mem {κ : Measure ℝ} [IsFiniteMeasure κ]
+private theorem discMean_ae_mem {κ : Measure ℝ}
     (hκ : ∀ᵐ l ∂κ, l ∈ Icc (0 : ℝ) 1) :
     ∀ᵐ q ∂κ.prod circleMeasure, q ∈ Icc (0 : ℝ) 1 ×ˢ Metric.sphere (0 : ℂ) 1 := by
   filter_upwards [Measure.quasiMeasurePreserving_fst.ae hκ,
