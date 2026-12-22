@@ -51,6 +51,7 @@ theorem isFiniteMeasure_restrict_dom (hρ : IsDefining ρ) :
     IsFiniteMeasure (volume.restrict (dom ρ)) :=
   ⟨by rw [Measure.restrict_apply_univ]; exact volume_dom_lt_top hρ⟩
 
+/-- The radius `√(-ρ(z))` of the disc over a point `z` of `D` is non-zero. -/
 theorem ofReal_sqrt_neg_rho_ne_zero {z : Fin n → ℂ} (hz : ρ z < 0) : (√(-ρ z) : ℂ) ≠ 0 := by
   exact_mod_cast (Real.sqrt_pos.2 (neg_pos.2 hz)).ne'
 
@@ -390,22 +391,38 @@ theorem tendsto_shell_rhoUp (hρ : IsDefining ρ) {φ : (Fin (n + 1) → ℂ) �
   rw [setIntegral_shell_rhoUp hρ hφ, integral_const_mul]
   ring
 
-/-- The points `(z, √(-ρ(z)) τ)`, `z ∈ D`, `|τ| = 1`, are in `∂D̃`. -/
-theorem snoc_mem_frontier_dom (hρ : IsDefining ρ) {z : Fin n → ℂ} (hz : ρ z < 0) {τ : ℂ}
-    (hτ : ‖τ‖ = 1) :
-    (Fin.snoc z ((√(-ρ z) : ℂ) * τ) : Fin (n + 1) → ℂ) ∈ frontier (dom (rhoUp ρ)) := by
-  rw [(isOpen_dom hρ.rhoUp).frontier_eq]
-  refine ⟨?_, ?_⟩
-  · have hc : Continuous fun r : ℝ ↦
-        (Fin.snoc z ((√(-ρ z) : ℂ) * ((r : ℂ) * τ)) : Fin (n + 1) → ℂ) := by fun_prop
+/-- The discs `{(z, w) : |w|² ≤ -ρ(z)}` over the closure of `D` are in the closure of `D̃`. -/
+theorem snoc_mem_closure_dom (hρ : IsDefining ρ) {z : Fin n → ℂ} (hz : z ∈ closure (dom ρ))
+    {w : ℂ} (hw : ‖w‖ ^ 2 ≤ -ρ z) :
+    (Fin.snoc z w : Fin (n + 1) → ℂ) ∈ closure (dom (rhoUp ρ)) := by
+  rcases (rho_nonpos hρ hz).lt_or_eq with h | h
+  · have hc : Continuous fun r : ℝ ↦ (Fin.snoc z ((r : ℂ) * w) : Fin (n + 1) → ℂ) := by fun_prop
     have h1 : (1 : ℝ) ∈ closure (Ioo (0 : ℝ) 1) := by
       rw [closure_Ioo zero_ne_one]; simp
     have h2 := hc.continuousWithinAt.mem_closure h1 (t := dom (rhoUp ρ)) fun r hr ↦ ?_
     · simpa using h2
     · change rhoUp ρ _ < 0
-      rw [rhoUp_snoc_sqrt hz, norm_mul, hτ, mul_one, Complex.norm_real,
-        Real.norm_of_nonneg hr.1.le]
-      exact mul_neg_of_neg_of_pos hz (by nlinarith [hr.1, hr.2])
+      simp only [rhoUp, Fin.init_snoc, Fin.snoc_last, norm_mul, Complex.norm_real,
+        Real.norm_of_nonneg hr.1.le, mul_pow]
+      have h3 : r ^ 2 < 1 := by nlinarith [hr.1, hr.2]
+      nlinarith [mul_le_mul_of_nonneg_left hw (sq_nonneg r), hr.1]
+  · have hw0 : w = 0 := by
+      rw [h, neg_zero] at hw
+      exact norm_eq_zero.1 (pow_eq_zero_iff two_ne_zero |>.1 (le_antisymm hw (sq_nonneg _)))
+    have hc : Continuous fun y : Fin n → ℂ ↦ (Fin.snoc y (0 : ℂ) : Fin (n + 1) → ℂ) := by fun_prop
+    rw [hw0]
+    refine hc.continuousWithinAt.mem_closure hz fun y hy ↦ ?_
+    change rhoUp ρ _ < 0
+    simpa [rhoUp] using (show ρ y < 0 from hy)
+
+/-- The points `(z, √(-ρ(z)) τ)`, `z ∈ D`, `|τ| = 1`, are in `∂D̃`. -/
+theorem snoc_mem_frontier_dom (hρ : IsDefining ρ) {z : Fin n → ℂ} (hz : ρ z < 0) {τ : ℂ}
+    (hτ : ‖τ‖ = 1) :
+    (Fin.snoc z ((√(-ρ z) : ℂ) * τ) : Fin (n + 1) → ℂ) ∈ frontier (dom (rhoUp ρ)) := by
+  rw [(isOpen_dom hρ.rhoUp).frontier_eq]
+  refine ⟨snoc_mem_closure_dom hρ (subset_closure hz) ?_, ?_⟩
+  · rw [norm_mul, hτ, mul_one, Complex.norm_real, Real.norm_of_nonneg (Real.sqrt_nonneg _),
+      Real.sq_sqrt (neg_nonneg.2 hz.le)]
   · change ¬ rhoUp ρ _ < 0
     rw [rhoUp_snoc_sqrt hz, hτ]
     simp

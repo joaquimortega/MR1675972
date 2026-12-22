@@ -62,7 +62,7 @@ the range, which is Ker ∂̄_b*. **`IsSzegoB`**: projection on Ker ∂̄_b*. **
 (`tendsto_mean_Ioo`); it is bounded by max|φ| on closure D̃; dominated convergence.
 
 **To be used by the other files**: `integral_bdryMeasure_rhoUp`, `integrable_…`, `aestronglyMeasurable_…`, `ae_bdryMeasure_rhoUp`: integrals, integrability, measurability and
-a.e. statements on ∂D̃ are those of (z,τ) ↦ F(z,√t τ) for `fibProd ρ` (integrals with the factor π). Also `ae_mem_fibProd`, `snoc_mem_frontier_dom`.
+a.e. statements on ∂D̃ are those of (z,τ) ↦ F(z,√t τ) for `fibProd ρ` (integrals with the factor π). Also `ae_mem_fibProd`, `snoc_mem_frontier_dom`, `snoc_mem_closure_dom`, `integral_zpow_circleMeasure`.
 
 ## 3. `Existence.lean`
 
@@ -289,7 +289,7 @@ the formula, for v ∈ ℂⁿ,
    d(A^κ_mc)(v) = A^κ_m(∂_vc) - dρ(v)·[A^{κ'}_{m+2}c_{ww} + 2A^{κ'}_mc_{ww̄} + A^{κ'}_{m-2}c_{w̄w̄}],  κ' = `nextMeasure κ` = image of (λ/2)dκ⊗ds under (λ,s) ↦ s²λ,   (*)
 on closure D: the derivative is a combination of means of the same kind, and one iterates.
 
-**Proved**: `integral_zpow_circleMeasure`, `integrable_prod_circle`, `snoc_mem_closure_dom`, `snoc_sqrt_mem_closure_dom`, `nextMeasure_univ`, `isFiniteMeasure_nextMeasure`, `nextMeasure_real_univ`, `discMean_of_rho_eq_zero`,
+**Proved**: `integrable_prod_circle`, `snoc_sqrt_mem_closure_dom`, `nextMeasure_univ`, `isFiniteMeasure_nextMeasure`, `nextMeasure_real_univ`, `discMean_of_rho_eq_zero`,
 `integrable_discMean`, `continuousOn_discMean`, `contDiffOn_dirWithin`, `…dwWithin`, `…dwbarWithin`, `dwbarWithin_dwWithin` (symmetry up to the boundary, `ContDiffWithinAt.isSymmSndFDerivWithinAt`), `hasDerivWithinAt_radius` (∂_xc(z,xτ) = τc_w+τ̄c_w̄),
 `hasDerivWithinAt_radius2`, `norm_radius_taylor_le`, `integral_taylor`, `eventually_norm_discMean_sub_le`, and **`hasFDerivWithinAt_discMean_frontier`**: at z ∈ ∂D only Taylor's formula in the disc over z' near z is used, which is convex and
 contained in closure D̃: A(z') = C·c(z',0)+t(z')·G+o(t(z')), G the bracket at z. No collar is needed.
@@ -471,7 +471,7 @@ theorem measurePreserving_mul_circleMeasure {c : ℂ} (hc : ‖c‖ = 1) :
     MeasurePreserving (fun τ ↦ c * τ) circleMeasure circleMeasure
 /-- Integrals over circles depend continuously on parameters. -/
 theorem continuous_integral_circleMeasure {X E : Type*} [TopologicalSpace X]
-    [FirstCountableTopology X] [NormedAddCommGroup E] [NormedSpace ℝ E] {F : X → ℂ → E}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] {F : X → ℂ → E}
     (hF : Continuous (Function.uncurry F)) : Continuous fun x ↦ ∫ τ, F x τ ∂circleMeasure
 /-- Polar coordinates with the variable `s = |w|²`. -/
 theorem integral_eq_integral_Ioi_circleMeasure {F : ℂ → ℝ} (hF : Integrable F)
@@ -505,6 +505,12 @@ theorem tendsto_shell_rhoUp (hρ : IsDefining ρ) {φ : (Fin (n + 1) → ℂ) �
     Tendsto (fun ε : ℝ ↦ ε⁻¹ * ∫ x in {x | -ε < rhoUp ρ x ∧ rhoUp ρ x < 0}, φ x) (𝓝[>] 0)
       (𝓝 (Real.pi * ∫ z in dom ρ,
         ∫ τ, φ (Fin.snoc z ((√(-ρ z) : ℂ) * τ)) ∂circleMeasure))
+theorem integral_zpow_circleMeasure (k : ℤ) :
+    ∫ τ, τ ^ k ∂circleMeasure = if k = 0 then 1 else 0
+/-- The discs `{(z, w) : |w|² ≤ -ρ(z)}` over the closure of `D` are in the closure of `D̃`. -/
+theorem snoc_mem_closure_dom (hρ : IsDefining ρ) {z : Fin n → ℂ} (hz : z ∈ closure (dom ρ))
+    {w : ℂ} (hw : ‖w‖ ^ 2 ≤ -ρ z) :
+    (Fin.snoc z w : Fin (n + 1) → ℂ) ∈ closure (dom (rhoUp ρ))
 /-- The points `(z, √(-ρ(z)) τ)`, `z ∈ D`, `|τ| = 1`, are in `∂D̃`. -/
 theorem snoc_mem_frontier_dom (hρ : IsDefining ρ) {z : Fin n → ℂ} (hz : ρ z < 0) {τ : ℂ}
     (hτ : ‖τ‖ = 1) :
@@ -864,17 +870,11 @@ theorem prop42 (hρ : IsDefining ρ) :
 ```lean
 variable {n : ℕ} {ρ : (Fin n → ℂ) → ℝ}
 variable {c : (Fin (n + 1) → ℂ) → ℂ}
-theorem integral_zpow_circleMeasure (k : ℤ) :
-    ∫ τ, τ ^ k ∂circleMeasure = if k = 0 then 1 else 0
 /-- A continuous function on `[0,1] × S¹` is integrable. -/
 theorem integrable_prod_circle {κ : Measure ℝ} [IsFiniteMeasure κ]
     (hκ : ∀ᵐ l ∂κ, l ∈ Icc (0 : ℝ) 1) {F : ℝ × ℂ → ℂ}
     (hF : ContinuousOn F (Icc (0 : ℝ) 1 ×ˢ Metric.sphere (0 : ℂ) 1)) :
     Integrable F (κ.prod circleMeasure)
-/-- The discs `{(z, w) : |w|² ≤ -ρ(z)}` over the closure of `D` are in the closure of `D̃`. -/
-theorem snoc_mem_closure_dom (hρ : IsDefining ρ) {z : Fin n → ℂ} (hz : z ∈ closure (dom ρ))
-    {w : ℂ} (hw : ‖w‖ ^ 2 ≤ -ρ z) :
-    (Fin.snoc z w : Fin (n + 1) → ℂ) ∈ closure (dom (rhoUp ρ))
 theorem snoc_sqrt_mem_closure_dom (hρ : IsDefining ρ) {z : Fin n → ℂ}
     (hz : z ∈ closure (dom ρ)) {l : ℝ} (hl : l ∈ Icc (0 : ℝ) 1) {τ : ℂ} (hτ : ‖τ‖ = 1) :
     (Fin.snoc z ((√(l * -ρ z) : ℂ) * τ) : Fin (n + 1) → ℂ) ∈ closure (dom (rhoUp ρ))

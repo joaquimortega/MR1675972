@@ -45,30 +45,6 @@ theorem integrable_prod_circle {κ : Measure ℝ} [IsFiniteMeasure κ]
 
 /-! ## The discs in the closure of `D̃` -/
 
-/-- The discs `{(z, w) : |w|² ≤ -ρ(z)}` over the closure of `D` are in the closure of `D̃`. -/
-theorem snoc_mem_closure_dom (hρ : IsDefining ρ) {z : Fin n → ℂ} (hz : z ∈ closure (dom ρ))
-    {w : ℂ} (hw : ‖w‖ ^ 2 ≤ -ρ z) :
-    (Fin.snoc z w : Fin (n + 1) → ℂ) ∈ closure (dom (rhoUp ρ)) := by
-  rcases (rho_nonpos hρ hz).lt_or_eq with h | h
-  · have hc : Continuous fun r : ℝ ↦ (Fin.snoc z ((r : ℂ) * w) : Fin (n + 1) → ℂ) := by fun_prop
-    have h1 : (1 : ℝ) ∈ closure (Ioo (0 : ℝ) 1) := by
-      rw [closure_Ioo zero_ne_one]; simp
-    have h2 := hc.continuousWithinAt.mem_closure h1 (t := dom (rhoUp ρ)) fun r hr ↦ ?_
-    · simpa using h2
-    · change rhoUp ρ _ < 0
-      simp only [rhoUp, Fin.init_snoc, Fin.snoc_last, norm_mul, Complex.norm_real,
-        Real.norm_of_nonneg hr.1.le, mul_pow]
-      have h3 : r ^ 2 < 1 := by nlinarith [hr.1, hr.2]
-      nlinarith [mul_le_mul_of_nonneg_left hw (sq_nonneg r), hr.1]
-  · have hw0 : w = 0 := by
-      rw [h, neg_zero] at hw
-      exact norm_eq_zero.1 (pow_eq_zero_iff two_ne_zero |>.1 (le_antisymm hw (sq_nonneg _)))
-    have hc : Continuous fun y : Fin n → ℂ ↦ (Fin.snoc y (0 : ℂ) : Fin (n + 1) → ℂ) := by fun_prop
-    rw [hw0]
-    refine hc.continuousWithinAt.mem_closure hz fun y hy ↦ ?_
-    change rhoUp ρ _ < 0
-    simpa [rhoUp] using (show ρ y < 0 from hy)
-
 theorem snoc_sqrt_mem_closure_dom (hρ : IsDefining ρ) {z : Fin n → ℂ}
     (hz : z ∈ closure (dom ρ)) {l : ℝ} (hl : l ∈ Icc (0 : ℝ) 1) {τ : ℂ} (hτ : ‖τ‖ = 1) :
     (Fin.snoc z ((√(l * -ρ z) : ℂ) * τ) : Fin (n + 1) → ℂ) ∈ closure (dom (rhoUp ρ)) := by
@@ -78,6 +54,7 @@ theorem snoc_sqrt_mem_closure_dom (hρ : IsDefining ρ) {z : Fin n → ℂ}
     Real.sq_sqrt (mul_nonneg hl.1 hz')]
   exact mul_le_of_le_one_left hz' hl.2
 
+/-- The point `(z, xτ)` with `0 ≤ x ≤ √(-ρ(z))` and `|τ| = 1` lies in `D̃‾`. -/
 theorem snoc_ofReal_mul_mem_closure_dom (hρ : IsDefining ρ) {z : Fin n → ℂ}
     (hz : z ∈ closure (dom ρ)) {τ : ℂ} (hτ : ‖τ‖ = 1) {x : ℝ} (hx : x ∈ Icc 0 √(-ρ z)) :
     (Fin.snoc z ((x : ℂ) * τ) : Fin (n + 1) → ℂ) ∈ closure (dom (rhoUp ρ)) := by
