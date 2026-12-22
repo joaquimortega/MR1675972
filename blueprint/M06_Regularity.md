@@ -415,8 +415,7 @@ pairs `(d c, g)` and `(c, d g)`. The empty word is the axiom `mul` of the null c
 
 ```lean
 def IsPolyFun (g : (Fin n → ℂ) → ℂ) : Prop :=
-  ∃ p : MvPolynomial (Fin n ⊕ Fin n) ℂ,
-    (fun z ↦ MvPolynomial.eval (Sum.elim z fun j ↦ conj (z j)) p) = g
+  ∃ p : MvPolynomial (Fin n ⊕ Fin n) ℂ, pev p = g
 ```
 
 `isPoly_iff` says that `IsPoly f` (M04) means that every coefficient is a polynomial function.

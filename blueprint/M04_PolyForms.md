@@ -843,7 +843,7 @@ theorem lieDz_boxBall (hf : IsPoly f) (j : Fin n) :
     lieDz j (boxBall α f) = boxBall (α + 1) (lieDz j f)
 
 theorem ip_dbar_left (hα : 0 < α) (hf : IsPoly f) (hg : IsPoly g) :
-    ip (rhoBall n) α (dbar f) g = ip (rhoBall n) α f (dbarStarBall α g)
+    ip (rhoBall n) α (CH.dbar f) g = ip (rhoBall n) α f (CH.dbarStarBall α g)
 
 theorem isHodgeForm (hα : 0 < α) : PForm.IsHodgeForm (n := n) α
     fun F G ↦ ip (rhoBall n) α (toForm F) (toForm G)

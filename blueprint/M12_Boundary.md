@@ -334,12 +334,11 @@ Not covered: ∂̄*_b as Prop. 3.1 at α = 0 (p. 251), the boundary analogues of
 
 ## 15. Lean statements
 
-Proofs, and the variables of each file, are omitted. Dependencies are those cited in the section of the file above.
+The public statements, copied from the source files by a script; proofs and private lemmas are omitted.
 
 ### Defs.lean
 ```lean
 variable {n : ℕ}
-/-! ## The measure on `∂D` -/
 
 /-- `σ` is the measure on `∂D` with `dm = dσ dt`, `t = -ρ`: the limit of the normalized Lebesgue
 measures of the shells `{0 < -ρ < ε}`. -/
@@ -349,13 +348,10 @@ structure IsLevelMeasure (ρ : (Fin n → ℂ) → ℝ) (σ : Measure (Fin n →
   tendsto : ∀ φ : (Fin n → ℂ) → ℝ, Continuous φ →
     Tendsto (fun ε : ℝ ↦ ε⁻¹ * ∫ z in {z | -ε < ρ z ∧ ρ z < 0}, φ z) (𝓝[>] 0) (𝓝 (∫ x, φ x ∂σ))
 
-open scoped Classical in
 /-- The measure `σ₀ = dS/|∇ρ|` on `∂D`. It exists for every defining function:
 `exists_isLevelMeasure`. -/
 def bdryMeasure (ρ : (Fin n → ℂ) → ℝ) : Measure (Fin n → ℂ) :=
   if h : ∃ σ, IsLevelMeasure ρ σ then h.choose else 0
-
-/-! ## Complex tangential forms -/
 
 /-- The covector `∂̄ρ ∧ f` at `x`, which determines `f|_b`. -/
 def tang (ρ : (Fin n → ℂ) → ℝ) (f : Form n) (x : Fin n → ℂ) : Finset (Fin n) → ℂ :=
@@ -384,8 +380,6 @@ def IsSmoothB (ρ : (Fin n → ℂ) → ℝ) (f : Form n) : Prop :=
   ∀ K, ∃ G : (Fin n → ℂ) → ℂ, ContDiffOn ℝ ∞ G (closure (dom ρ)) ∧
     ∀ x ∈ frontier (dom ρ), tang ρ f x K = G x
 
-/-! ## The operator `∂̄_b` and its adjoint -/
-
 /-- `∂̄_b u = f` in the sense of distributions on `∂D`:
 `∫ (∂̄ρ ∧ f) φ dσ₀ = ∫ ∂̄φ ∧ (∂̄ρ ∧ u) dσ₀` for all smooth functions `φ`. -/
 def IsWeakDbarB (ρ : (Fin n → ℂ) → ℝ) (u f : Form n) : Prop :=
@@ -404,8 +398,6 @@ def IsCoclosedB (ρ : (Fin n → ℂ) → ℝ) (f : Form n) : Prop :=
 def IsAdjointDbarB (ρ : (Fin n → ℂ) → ℝ) (f g : Form n) : Prop :=
   MemL2B ρ f ∧ MemL2B ρ g ∧ ∀ u v, MemL2B ρ u → MemL2B ρ v →
     IsWeakDbarB ρ u v → ipB ρ u g = ipB ρ v f
-
-/-! ## The operators `P_b`, `S_b`, `K_b` -/
 
 /-- `p` is the orthogonal projection of `f` on `𝒦_b`; on functions it is `P_b f`. -/
 def IsProjB (ρ : (Fin n → ℂ) → ℝ) (f p : Form n) : Prop :=
@@ -427,8 +419,6 @@ def SolvableB (ρ : (Fin n → ℂ) → ℝ) : Prop :=
     ∃ u, MemL2B ρ u ∧ IsWeakDbarB ρ u f) ∧
   ∀ q, 1 ≤ q → q + 2 ≤ n → ∀ f, IsDegree q f → IsClosedB ρ f →
     ∃ u, MemL2B ρ u ∧ IsWeakDbarB ρ u f
-
-/-! ## Forms on `∂D̃` -/
 
 /-- The uniform probability measure on the unit circle of `ℂ`. -/
 def circleMeasure : Measure ℂ :=
@@ -455,87 +445,126 @@ def IsRotInvariant (ρ : (Fin n → ℂ) → ℝ) (g : Form (n + 1)) : Prop :=
 ### Level.lean
 ```lean
 variable {n : ℕ} {ρ : (Fin n → ℂ) → ℝ}
+
 /-- `∑ dz̄_j ∧ dz̄_k ∧ V_{jk} = 0` for symmetric `V`: the algebra behind `∂̄² = 0`. -/
 theorem sum_wedge_wedge_eq_zero {V : Fin n → Fin n → Finset (Fin n) → ℂ}
     (hV : ∀ j k, V j k = V k j) :
     ∑ j, ∑ k, wedge (Pi.single j 1) (wedge (Pi.single k 1) (V j k)) = 0
+
+/-- Lebesgue measure on `D` is finite. -/
+theorem isFiniteMeasure_restrict_dom (hρ : IsDefining ρ) :
+    IsFiniteMeasure (volume.restrict (dom ρ))
+
+/-- The radius `√(-ρ(z))` of the disc over a point `z` of `D` is non-zero. -/
+theorem ofReal_sqrt_neg_rho_ne_zero {z : Fin n → ℂ} (hz : ρ z < 0) : (√(-ρ z) : ℂ) ≠ 0
+
+/-- The point `(0, c)` of `ℂⁿ × ℂ` is `c` times the last basis vector. -/
+theorem snoc_zero_eq_single (c : ℂ) :
+    (Fin.snoc (0 : Fin n → ℂ) c : Fin (n + 1) → ℂ) = Pi.single (Fin.last n) c
+
 theorem measurable_exp_mul_I : Measurable fun θ : ℝ ↦ Complex.exp (θ * Complex.I)
-instance isProbabilityMeasure_circleMeasure : IsProbabilityMeasure circleMeasure
+
 theorem ae_norm_circleMeasure : ∀ᵐ τ ∂circleMeasure, ‖τ‖ = 1
+
 /-- Integrals over the circle. -/
 theorem integral_circleMeasure {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {F : ℂ → E}
     (hF : AEStronglyMeasurable F circleMeasure) :
     ∫ τ, F τ ∂circleMeasure = (1 / (2 * Real.pi)) •
       ∫ θ in Ioc (-Real.pi) Real.pi, F (Complex.exp (θ * Complex.I))
+
 theorem measurePreserving_mul_circleMeasure {c : ℂ} (hc : ‖c‖ = 1) :
     MeasurePreserving (fun τ ↦ c * τ) circleMeasure circleMeasure
+
 /-- Integrals over circles depend continuously on parameters. -/
 theorem continuous_integral_circleMeasure {X E : Type*} [TopologicalSpace X]
     [NormedAddCommGroup E] [NormedSpace ℝ E] {F : X → ℂ → E}
     (hF : Continuous (Function.uncurry F)) : Continuous fun x ↦ ∫ τ, F x τ ∂circleMeasure
+
 /-- Polar coordinates with the variable `s = |w|²`. -/
 theorem integral_eq_integral_Ioi_circleMeasure {F : ℂ → ℝ} (hF : Integrable F)
     (hFm : Measurable F) :
     ∫ w, F w = Real.pi * ∫ s in Ioi (0 : ℝ), ∫ τ, F ((√s : ℂ) * τ) ∂circleMeasure
+
+/-- A continuous function is integrable on the circle. -/
+theorem integrable_circleMeasure {E : Type*} [NormedAddCommGroup E] {g : ℂ → E}
+    (hg : Continuous g) : Integrable g circleMeasure
+
+/-- The moments of the circle. -/
+theorem integral_zpow_circleMeasure (k : ℤ) :
+    ∫ τ, τ ^ k ∂circleMeasure = if k = 0 then 1 else 0
+
 theorem IsLevelMeasure.unique {σ σ' : Measure (Fin n → ℂ)} (h : IsLevelMeasure ρ σ)
     (h' : IsLevelMeasure ρ σ') : σ = σ'
+
 theorem IsLevelMeasure.bdryMeasure_eq {σ : Measure (Fin n → ℂ)} (h : IsLevelMeasure ρ σ) :
     bdryMeasure ρ = σ
-instance isFiniteMeasure_bdryMeasure (ρ : (Fin n → ℂ) → ℝ) :
-    IsFiniteMeasure (bdryMeasure ρ)
+
 theorem ae_mem_frontier (ρ : (Fin n → ℂ) → ℝ) :
     ∀ᵐ x ∂bdryMeasure ρ, x ∈ frontier (dom ρ)
+
 /-- The product `dz ⊗ dθ/2π` on `D × S¹`. -/
 def fibProd (ρ : (Fin n → ℂ) → ℝ) : Measure ((Fin n → ℂ) × ℂ) :=
   (volume.restrict (dom ρ)).prod circleMeasure
+
 theorem isFiniteMeasure_fibProd (hρ : IsDefining ρ) : IsFiniteMeasure (fibProd ρ)
+
 theorem ae_mem_fibProd (hρ : IsDefining ρ) : ∀ᵐ q ∂fibProd ρ, ρ q.1 < 0 ∧ ‖q.2‖ = 1
+
 /-- The integral over a shell of `D̃`, in the coordinates `(z, s = |w|², τ = w/|w|)`. -/
 theorem setIntegral_shell_rhoUp (hρ : IsDefining ρ) {φ : (Fin (n + 1) → ℂ) → ℝ}
     (hφ : Continuous φ) (ε : ℝ) :
     ∫ x in {x | -ε < rhoUp ρ x ∧ rhoUp ρ x < 0}, φ x =
       Real.pi * ∫ z in dom ρ, ∫ s in Ioo (max 0 (-ρ z - ε)) (-ρ z),
         ∫ τ, φ (Fin.snoc z ((√s : ℂ) * τ)) ∂circleMeasure
+
 /-- The mean of a continuous function over `(t - ε, t)`. -/
 theorem tendsto_mean_Ioo {A : ℝ → ℝ} (hA : Continuous A) {t : ℝ} (ht : 0 < t) :
     Tendsto (fun ε : ℝ ↦ ε⁻¹ * ∫ s in Ioo (max 0 (t - ε)) t, A s) (𝓝[>] 0) (𝓝 (A t))
+
 /-- The limit of the integrals over the shells of `D̃`. -/
 theorem tendsto_shell_rhoUp (hρ : IsDefining ρ) {φ : (Fin (n + 1) → ℂ) → ℝ}
     (hφ : Continuous φ) :
     Tendsto (fun ε : ℝ ↦ ε⁻¹ * ∫ x in {x | -ε < rhoUp ρ x ∧ rhoUp ρ x < 0}, φ x) (𝓝[>] 0)
       (𝓝 (Real.pi * ∫ z in dom ρ,
         ∫ τ, φ (Fin.snoc z ((√(-ρ z) : ℂ) * τ)) ∂circleMeasure))
-theorem integral_zpow_circleMeasure (k : ℤ) :
-    ∫ τ, τ ^ k ∂circleMeasure = if k = 0 then 1 else 0
+
 /-- The discs `{(z, w) : |w|² ≤ -ρ(z)}` over the closure of `D` are in the closure of `D̃`. -/
 theorem snoc_mem_closure_dom (hρ : IsDefining ρ) {z : Fin n → ℂ} (hz : z ∈ closure (dom ρ))
     {w : ℂ} (hw : ‖w‖ ^ 2 ≤ -ρ z) :
     (Fin.snoc z w : Fin (n + 1) → ℂ) ∈ closure (dom (rhoUp ρ))
+
 /-- The points `(z, √(-ρ(z)) τ)`, `z ∈ D`, `|τ| = 1`, are in `∂D̃`. -/
 theorem snoc_mem_frontier_dom (hρ : IsDefining ρ) {z : Fin n → ℂ} (hz : ρ z < 0) {τ : ℂ}
     (hτ : ‖τ‖ = 1) :
     (Fin.snoc z ((√(-ρ z) : ℂ) * τ) : Fin (n + 1) → ℂ) ∈ frontier (dom (rhoUp ρ))
+
 theorem upEquiv_ae (hρ : IsDefining ρ) : ∀ᵐ q ∂fibProd ρ,
     upEquiv hρ.contDiff.continuous.measurable q = Fin.snoc q.1 ((√(-ρ q.1) : ℂ) * q.2)
+
 /-- The measure `σ₀` of `∂D̃` is the image of `π dz ⊗ dθ/2π`. -/
 theorem isLevelMeasure_rhoUp (hρ : IsDefining ρ) :
     IsLevelMeasure (rhoUp ρ) (ENNReal.ofReal Real.pi •
       (fibProd ρ).map (upEquiv hρ.contDiff.continuous.measurable))
+
 theorem bdryMeasure_rhoUp (hρ : IsDefining ρ) :
     bdryMeasure (rhoUp ρ) = ENNReal.ofReal Real.pi •
       (fibProd ρ).map (upEquiv hρ.contDiff.continuous.measurable)
+
 theorem integral_bdryMeasure_rhoUp {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     (hρ : IsDefining ρ) (F : (Fin (n + 1) → ℂ) → E) :
     ∫ x, F x ∂bdryMeasure (rhoUp ρ) =
       Real.pi • ∫ q, F (Fin.snoc q.1 ((√(-ρ q.1) : ℂ) * q.2)) ∂fibProd ρ
+
 theorem integrable_bdryMeasure_rhoUp {E : Type*} [NormedAddCommGroup E]
     (hρ : IsDefining ρ) (F : (Fin (n + 1) → ℂ) → E) :
     Integrable F (bdryMeasure (rhoUp ρ)) ↔
       Integrable (fun q ↦ F (Fin.snoc q.1 ((√(-ρ q.1) : ℂ) * q.2))) (fibProd ρ)
+
 theorem aestronglyMeasurable_bdryMeasure_rhoUp {E : Type*} [NormedAddCommGroup E]
     (hρ : IsDefining ρ) (F : (Fin (n + 1) → ℂ) → E) :
     AEStronglyMeasurable F (bdryMeasure (rhoUp ρ)) ↔
       AEStronglyMeasurable (fun q ↦ F (Fin.snoc q.1 ((√(-ρ q.1) : ℂ) * q.2))) (fibProd ρ)
+
 theorem ae_bdryMeasure_rhoUp (hρ : IsDefining ρ) (P : (Fin (n + 1) → ℂ) → Prop) :
     (∀ᵐ x ∂bdryMeasure (rhoUp ρ), P x) ↔
       ∀ᵐ q ∂fibProd ρ, P (Fin.snoc q.1 ((√(-ρ q.1) : ℂ) * q.2))
@@ -544,35 +573,73 @@ theorem ae_bdryMeasure_rhoUp (hρ : IsDefining ρ) (P : (Fin (n + 1) → ℂ) �
 ### Existence.lean
 ```lean
 variable {n : ℕ} {ρ : (Fin n → ℂ) → ℝ}
+
+/-- `∑ ∂ψ_j/∂z̄_j` is continuous for smooth `ψ_j`. -/
+theorem continuous_sum_dzbar {ψ : Fin n → (Fin n → ℂ) → ℂ} (hψ : ∀ j, ContDiff ℝ ∞ (ψ j)) :
+    Continuous fun z ↦ ∑ j, dzbar j (ψ j) z
+
+/-- `∑ ψ_j ∂ρ/∂z̄_j` is continuous for smooth `ψ_j`. -/
+theorem continuous_sum_mul_dbarRho (hρ : IsDefining ρ) {ψ : Fin n → (Fin n → ℂ) → ℂ}
+    (hψ : ∀ j, ContDiff ℝ ∞ (ψ j)) : Continuous fun z ↦ ∑ j, ψ j z * dbarRho ρ z j
+
 /-- Integration by parts in the direction of `∂̄ρ`: for `h' = k`, `h = 0` near `(-∞, 0]`. -/
 theorem integral_comp_rho_mul (hρ : IsDefining ρ) {h k : ℝ → ℝ} (hh : ∀ t, HasDerivAt h (k t) t)
     (hk : Continuous k) {δ : ℝ} (hδ : 0 < δ) (h0 : ∀ t ≤ δ, h t = 0)
     {ψ : Fin n → (Fin n → ℂ) → ℂ} (hψ : ∀ j, ContDiff ℝ ∞ (ψ j)) :
     ∫ z in dom ρ, (k (-ρ z) : ℂ) * ∑ j, ψ j z * dbarRho ρ z j =
       ∫ z in dom ρ, (h (-ρ z) : ℂ) * ∑ j, dzbar j (ψ j) z
+
+/-- The formula of `integral_comp_rho_mul` in the limit: `h(t) = ∫₀ᵗ K`, where `K` is the limit of
+continuous functions `k m` that vanish near `(-∞, 0]`. -/
+theorem integral_comp_rho_mul_of_tendsto (hρ : IsDefining ρ) {k : ℕ → ℝ → ℝ} {K : ℝ → ℝ}
+    (hk : ∀ m, Continuous (k m)) (h0 : ∀ m, ∃ δ, 0 < δ ∧ ∀ t ≤ δ, k m t = 0)
+    (hk0 : ∀ m t, 0 < t → 0 ≤ k m t) (hkK : ∀ m t, 0 < t → k m t ≤ K t)
+    (hlim : ∀ t, 0 < t → Tendsto (fun m ↦ k m t) atTop (𝓝 (K t)))
+    (hKi : ∀ T, 0 ≤ T → IntervalIntegrable K volume 0 T)
+    (hKD : IntegrableOn (fun z ↦ K (-ρ z)) (dom ρ))
+    {ψ : Fin n → (Fin n → ℂ) → ℂ} (hψ : ∀ j, ContDiff ℝ ∞ (ψ j)) :
+    ∫ z in dom ρ, (K (-ρ z) : ℂ) * ∑ j, ψ j z * dbarRho ρ z j =
+      ∫ z in dom ρ, ((∫ s in 0..-ρ z, K s : ℝ) : ℂ) * ∑ j, dzbar j (ψ j) z
+
 /-- The same formula for the shells: `h = min(t/ε, 1)`, `k = ε⁻¹ 1_{(0,ε)}`. -/
 theorem integral_shell_mul (hρ : IsDefining ρ) {ψ : Fin n → (Fin n → ℂ) → ℂ}
     (hψ : ∀ j, ContDiff ℝ ∞ (ψ j)) {ε : ℝ} (hε : 0 < ε) :
     (ε : ℂ)⁻¹ * ∫ z in {z | -ε < ρ z ∧ ρ z < 0}, ∑ j, ψ j z * dbarRho ρ z j =
       ∫ z in dom ρ, ((min (-ρ z / ε) 1 : ℝ) : ℂ) * ∑ j, dzbar j (ψ j) z
+
 /-- The divergence theorem for shells: the limit exists. -/
 theorem tendsto_shell_mul (hρ : IsDefining ρ) {ψ : Fin n → (Fin n → ℂ) → ℂ}
     (hψ : ∀ j, ContDiff ℝ ∞ (ψ j)) :
     Tendsto (fun ε : ℝ ↦ (ε : ℂ)⁻¹ *
       ∫ z in {z | -ε < ρ z ∧ ρ z < 0}, ∑ j, ψ j z * dbarRho ρ z j) (𝓝[>] 0)
       (𝓝 (∫ z in dom ρ, ∑ j, dzbar j (ψ j) z))
+
 /-- A smooth function is `∑ ψ_j ∂ρ/∂z̄_j` near `∂D`. -/
 theorem exists_eq_sum_mul_dbarRho (hρ : IsDefining ρ) {φ : (Fin n → ℂ) → ℂ}
     (hφ : ContDiff ℝ ∞ φ) : ∃ ψ : Fin n → (Fin n → ℂ) → ℂ, (∀ j, ContDiff ℝ ∞ (ψ j)) ∧
       ∃ δ, 0 < δ ∧ ∀ z, -δ < ρ z → ρ z < 0 → φ z = ∑ j, ψ j z * dbarRho ρ z j
+
 /-- The volume of the shells is `O(ε)`. -/
 theorem exists_volume_shell_le (hρ : IsDefining ρ) :
     ∃ C, ∀ ε, 0 < ε → volume.real {z | -ε < ρ z ∧ ρ z < 0} ≤ C * ε
+
 theorem exists_tendsto_shell (hρ : IsDefining ρ) {φ : (Fin n → ℂ) → ℝ} (hφ : Continuous φ) :
     ∃ l, Tendsto (fun ε : ℝ ↦ ε⁻¹ * ∫ z in {z | -ε < ρ z ∧ ρ z < 0}, φ z) (𝓝[>] 0) (𝓝 l)
+
 /-- The measure `σ₀` exists for every defining function. -/
 theorem exists_isLevelMeasure (hρ : IsDefining ρ) : ∃ σ, IsLevelMeasure ρ σ
+
 theorem isLevelMeasure_bdryMeasure (hρ : IsDefining ρ) : IsLevelMeasure ρ (bdryMeasure ρ)
+
+/-- Continuous functions are integrable for `σ₀`. -/
+theorem integrable_bdryMeasure_of_continuous {E : Type*} [NormedAddCommGroup E] (hρ : IsDefining ρ)
+    {F : (Fin n → ℂ) → E} (hF : Continuous F) : Integrable F (bdryMeasure ρ)
+
+/-- The shell integrals of a continuous complex function converge to its integral for `σ₀`. -/
+theorem tendsto_shell_bdryMeasure (hρ : IsDefining ρ) {F : (Fin n → ℂ) → ℂ} (hF : Continuous F) :
+    Tendsto (fun ε : ℝ ↦ (ε : ℂ)⁻¹ * ∫ z in {z | -ε < ρ z ∧ ρ z < 0}, F z) (𝓝[>] 0)
+      (𝓝 (∫ x, F x ∂bdryMeasure ρ))
+
 /-- The divergence theorem on `D`: `∫_{∂D} ∑ ψ_j ∂ρ/∂z̄_j dσ₀ = ∫_D ∑ ∂ψ_j/∂z̄_j dm`. -/
 theorem integral_bdryMeasure_mul_dbarRho (hρ : IsDefining ρ) {ψ : Fin n → (Fin n → ℂ) → ℂ}
     (hψ : ∀ j, ContDiff ℝ ∞ (ψ j)) :
@@ -582,31 +649,38 @@ theorem integral_bdryMeasure_mul_dbarRho (hρ : IsDefining ρ) {ψ : Fin n → (
 ### Limit.lean
 ```lean
 variable {n : ℕ} {ρ : (Fin n → ℂ) → ℝ} {f g h u v p : Form n}
+
 /-- Integration by parts with `h(t) = t^α`. -/
 theorem integral_rpow_mul (hρ : IsDefining ρ) {α : ℝ} (hα : 0 < α)
     {ψ : Fin n → (Fin n → ℂ) → ℂ} (hψ : ∀ j, ContDiff ℝ ∞ (ψ j)) :
     (α : ℂ) * ∫ z in dom ρ, (((-ρ z) ^ (α - 1) : ℝ) : ℂ) * ∑ j, ψ j z * dbarRho ρ z j =
       ∫ z in dom ρ, (((-ρ z) ^ α : ℝ) : ℂ) * ∑ j, dzbar j (ψ j) z
+
 theorem exists_mul_integral_rpow_le (hρ : IsDefining ρ) :
     ∃ C, ∀ α, 0 < α → α ≤ 1 → α * ∫ z in dom ρ, (-ρ z) ^ (α - 1) ≤ C
+
 /-- `α ∫_D t^{α-1} H dm → ∫_{∂D} H dσ₀`, `t = -ρ`. -/
 theorem tendsto_mul_integral_rpow (hρ : IsDefining ρ) {H : (Fin n → ℂ) → ℝ} (hH : Continuous H) :
     Tendsto (fun α : ℝ ↦ α * ∫ z in dom ρ, (-ρ z) ^ (α - 1) * H z) (𝓝[>] 0)
       (𝓝 (∫ x, H x ∂bdryMeasure ρ))
+
 /-- The density of `(f, g)_α` is `t^{α-1}` times a function which is continuous on the closure of
 `D` and equal to `densityB` on `∂D`. -/
 theorem exists_density_eq (hρ : IsDefining ρ) (hf : ∀ J, ContinuousOn (f J) (closure (dom ρ)))
     (hg : ∀ J, ContinuousOn (g J) (closure (dom ρ))) :
     ∃ H : (Fin n → ℂ) → ℂ, Continuous H ∧ (∀ x ∈ frontier (dom ρ), H x = densityB ρ f g x) ∧
       ∀ α : ℝ, ∀ z ∈ dom ρ, density ρ α f g z = ((-ρ z) ^ (α - 1) : ℝ) * H z
+
 /-- The corrected formula of p. 250: `(f, g)_α → (f, g)_b` as `α → 0`. -/
 theorem tendsto_ip_ipB (hρ : IsDefining ρ) (hn : n ≠ 0)
     (hf : ∀ J, ContinuousOn (f J) (closure (dom ρ)))
     (hg : ∀ J, ContinuousOn (g J) (closure (dom ρ))) :
     Tendsto (fun α : ℝ ↦ ip ρ α f g) (𝓝[>] 0) (𝓝 (ipB ρ f g))
+
 /-- Stokes' formula on `∂D`: `∫ ∂̄ρ ∧ ∂̄V dσ₀ = 0`. -/
 theorem integral_tang_dbar (hρ : IsDefining ρ) (hu : ∀ J, ContDiff ℝ ∞ (u J))
     (K : Finset (Fin n)) : ∫ x, tang ρ (dbar u) x K ∂bdryMeasure ρ = 0
+
 /-- For smooth forms `∂̄_b(u|_b) = (∂̄u)|_b` in the sense of distributions. -/
 theorem isWeakDbarB_dbar (hρ : IsDefining ρ) (hu : ∀ J, ContDiff ℝ ∞ (u J)) :
     IsWeakDbarB ρ u (dbar u)
@@ -615,83 +689,198 @@ theorem isWeakDbarB_dbar (hρ : IsDefining ρ) (hu : ∀ J, ContDiff ℝ ∞ (u 
 ### Space.lean
 ```lean
 variable {n : ℕ} {ρ : (Fin n → ℂ) → ℝ} {f g h u v p : Form n}
+
 theorem tang_add (f g : Form n) (x : Fin n → ℂ) :
     tang ρ (f + g) x = tang ρ f x + tang ρ g x
+
 theorem tang_smul (c : ℂ) (f : Form n) (x : Fin n → ℂ) :
     tang ρ (c • f) x = c • tang ρ f x
+
 theorem tang_sub (f g : Form n) (x : Fin n → ℂ) :
     tang ρ (f - g) x = tang ρ f x - tang ρ g x
+
+@[simp]
+theorem tang_zero (x : Fin n → ℂ) : tang ρ (0 : Form n) x = 0
+
 /-- The components of `∂̄ρ ∧ f`. -/
 theorem tang_degPart (q : ℕ) (f : Form n) (x : Fin n → ℂ) (K : Finset (Fin n)) :
     tang ρ (degPart q f) x K = if #K = q + 1 then tang ρ f x K else 0
+
 theorem TangEq.densityB {f' g' : Form n} (hf : TangEq ρ f f') (hg : TangEq ρ g g') :
     CH.densityB ρ f g =ᵐ[bdryMeasure ρ] CH.densityB ρ f' g'
+
 theorem TangEq.ipB {f' g' : Form n} (hf : TangEq ρ f f') (hg : TangEq ρ g g') :
     CH.ipB ρ f g = CH.ipB ρ f' g'
+
 theorem TangEq.memL2B (h : TangEq ρ f g) (hf : MemL2B ρ f) : MemL2B ρ g
+
 theorem TangEq.isWeakDbarB {u' f' : Form n} (hu : TangEq ρ u u') (hf : TangEq ρ f f')
     (h : IsWeakDbarB ρ u f) : IsWeakDbarB ρ u' f'
+
+/-- A function continuous on the closure of `D` is measurable for `σ₀`. -/
+theorem aestronglyMeasurable_bdryMeasure_of_continuousOn {E : Type*} [TopologicalSpace E]
+    [TopologicalSpace.PseudoMetrizableSpace E] {G : (Fin n → ℂ) → E}
+    (hG : ContinuousOn G (closure (dom ρ))) : AEStronglyMeasurable G (bdryMeasure ρ)
+
+/-- A function continuous on the closure of `D` is in `L^∞(σ₀)`. -/
+theorem memLp_top_bdryMeasure (hρ : IsDefining ρ) {G : (Fin n → ℂ) → ℂ}
+    (hG : ContinuousOn G (closure (dom ρ))) : MemLp G ⊤ (bdryMeasure ρ)
+
+/-- The coefficients of the integrand of `(f, g)_b`. -/
+def densityBCoeff (ρ : (Fin n → ℂ) → ℝ) (I J : Finset (Fin n)) (x : Fin n → ℂ) : ℂ :=
+  gramMatrix (betaMatrix ρ x)⁻¹ I J * (2 ^ n * (betaMatrix ρ x).det)
+
+/-- The integrand of `(f, g)_b` as a sum over the coefficients of `∂̄ρ ∧ f` and `∂̄ρ ∧ g`. -/
+theorem densityB_eq_sum (ρ : (Fin n → ℂ) → ℝ) (f g : Form n) (x : Fin n → ℂ) :
+    densityB ρ f g x =
+      ∑ I, ∑ J, densityBCoeff ρ I J x * (tang ρ f x I * conj (tang ρ g x J))
+
+/-- The coefficients of the integrand are continuous up to the boundary. -/
+theorem continuousOn_densityBCoeff (hρ : IsDefining ρ) (I J : Finset (Fin n)) :
+    ContinuousOn (densityBCoeff ρ I J) (closure (dom ρ))
+
+/-- The integrand of `(f, g)_b` is bounded by the Euclidean norms of `∂̄ρ ∧ f` and `∂̄ρ ∧ g`. -/
+theorem exists_norm_densityB_le_norm_tang (hρ : IsDefining ρ) :
+    ∃ C, 0 ≤ C ∧ ∀ x ∈ closure (dom ρ), ∀ f g : Form n,
+      ‖densityB ρ f g x‖ ≤ C * (‖tang ρ f x‖ * ‖tang ρ g x‖)
+
 /-- The integrand of `(f, g)_b` is controlled by those of the norms. -/
 theorem norm_densityB_le (hρ : IsDefining ρ) (f g : Form n) {x : Fin n → ℂ}
     (hx : x ∈ closure (dom ρ)) :
     ‖densityB ρ f g x‖ ≤ ‖densityB ρ f f x‖ + ‖densityB ρ g g x‖
+
+/-- The form `⟨v, v⟩_β 2ⁿ det β` dominates the Euclidean norm of `v` on the closure of `D`. -/
+theorem exists_sq_norm_le_formInner (hρ : IsDefining ρ) : ∃ C : ℝ, ∀ x ∈ closure (dom ρ),
+    ∀ (v : Finset (Fin n) → ℂ) (K : Finset (Fin n)), ‖v K‖ ^ 2 ≤
+      C * ‖formInner (betaMatrix ρ x)⁻¹ v v * (2 ^ n * (betaMatrix ρ x).det)‖
+
 /-- On `∂D` the integrand of the norm is comparable with `|∂̄ρ ∧ f|²`. -/
 theorem exists_sq_norm_tang_le (hρ : IsDefining ρ) :
     ∃ C, ∀ x ∈ closure (dom ρ), ∀ f : Form n, ∀ K,
       ‖tang ρ f x K‖ ^ 2 ≤ C * ‖densityB ρ f f x‖
+
+/-- Integrability of the integrand, from the square integrability of `∂̄ρ ∧ f` and `∂̄ρ ∧ g`. -/
+theorem integrable_densityB_of_memLp (hρ : IsDefining ρ)
+    (hf : ∀ K, MemLp (fun x ↦ tang ρ f x K) 2 (bdryMeasure ρ))
+    (hg : ∀ K, MemLp (fun x ↦ tang ρ g x K) 2 (bdryMeasure ρ)) :
+    Integrable (densityB ρ f g) (bdryMeasure ρ)
+
+/-- `f ∈ L²_b` iff the coefficients of `∂̄ρ ∧ f` are square integrable. -/
+theorem memL2B_iff_memLp_tang (hρ : IsDefining ρ) :
+    MemL2B ρ f ↔ ∀ K, MemLp (fun x ↦ tang ρ f x K) 2 (bdryMeasure ρ)
+
 theorem MemL2B.integrable_densityB (hρ : IsDefining ρ) (hf : MemL2B ρ f) (hg : MemL2B ρ g) :
     Integrable (densityB ρ f g) (bdryMeasure ρ)
+
 theorem MemL2B.memLp_tang (hρ : IsDefining ρ) (hf : MemL2B ρ f) (K : Finset (Fin n)) :
     MemLp (fun x ↦ tang ρ f x K) 2 (bdryMeasure ρ)
+
 theorem MemL2B.integrable_tang (hρ : IsDefining ρ) (hf : MemL2B ρ f) (K : Finset (Fin n)) :
     Integrable (fun x ↦ tang ρ f x K) (bdryMeasure ρ)
+
 theorem MemL2B.zero : MemL2B ρ (0 : Form n)
+
 theorem MemL2B.const_smul (hf : MemL2B ρ f) (c : ℂ) : MemL2B ρ (c • f)
+
 theorem MemL2B.add (hρ : IsDefining ρ) (hf : MemL2B ρ f) (hg : MemL2B ρ g) :
     MemL2B ρ (f + g)
+
 theorem MemL2B.sub (hρ : IsDefining ρ) (hf : MemL2B ρ f) (hg : MemL2B ρ g) :
     MemL2B ρ (f - g)
+
 theorem MemL2B.degPart (hρ : IsDefining ρ) (hf : MemL2B ρ f) (q : ℕ) :
     MemL2B ρ (degPart q f)
+
 theorem ipB_conj_symm (hρ : IsDefining ρ) (f g : Form n) : conj (ipB ρ f g) = ipB ρ g f
+
 theorem ipB_smul_left (c : ℂ) (f g : Form n) : ipB ρ (c • f) g = c * ipB ρ f g
+
 theorem ipB_add_left (hρ : IsDefining ρ) (hf : MemL2B ρ f) (hg : MemL2B ρ g)
     (hh : MemL2B ρ h) : ipB ρ (f + g) h = ipB ρ f h + ipB ρ g h
+
 theorem ipB_sub_left (hρ : IsDefining ρ) (hf : MemL2B ρ f) (hg : MemL2B ρ g)
     (hh : MemL2B ρ h) : ipB ρ (f - g) h = ipB ρ f h - ipB ρ g h
+
 theorem ipB_sub_right (hρ : IsDefining ρ) (hf : MemL2B ρ f) (hg : MemL2B ρ g)
     (hh : MemL2B ρ h) : ipB ρ f (g - h) = ipB ρ f g - ipB ρ f h
+
+theorem ipB_add_right (hρ : IsDefining ρ) (hf : MemL2B ρ f) (hg : MemL2B ρ g)
+    (hh : MemL2B ρ h) : ipB ρ f (g + h) = ipB ρ f g + ipB ρ f h
+
+theorem ipB_smul_right (hρ : IsDefining ρ) (c : ℂ) (f g : Form n) :
+    ipB ρ f (c • g) = conj c * ipB ρ f g
+
+theorem ipB_zero_left (g : Form n) : ipB ρ 0 g = 0
+
+theorem ipB_zero_right (hρ : IsDefining ρ) (f : Form n) : ipB ρ f 0 = 0
+
+/-- The constant in front of the integral in `(f, g)_b` is positive. -/
+theorem ipB_const_pos (n : ℕ) :
+    (0 : ℝ) < ((n - 1).factorial : ℝ) / (2 ^ n * Real.pi ^ n)
+
+/-- The integrand of `(f, f)_b` is nonnegative on `∂D`. -/
+theorem densityB_self_ae_eq_norm (hρ : IsDefining ρ) (f : Form n) :
+    densityB ρ f f =ᵐ[bdryMeasure ρ] fun x ↦ ((‖densityB ρ f f x‖ : ℝ) : ℂ)
+
 theorem ipB_degPart_left (q : ℕ) (f g : Form n) :
     ipB ρ (degPart q f) g = ipB ρ f (degPart q g)
+
 theorem tangEq_zero_of_ipB_self (hρ : IsDefining ρ) (hf : MemL2B ρ f) (h : ipB ρ f f = 0) :
     TangEq ρ f 0
+
+/-- The right hand side of the weak equation is integrable. -/
+theorem integrable_wedge_dzbar_tang (hρ : IsDefining ρ) (hu : MemL2B ρ u)
+    {φ : (Fin n → ℂ) → ℂ} (hφ : ContDiff ℝ ∞ φ) (K : Finset (Fin n)) :
+    Integrable (fun x ↦ wedge (fun j ↦ dzbar j φ x) (tang ρ u x) K) (bdryMeasure ρ)
+
+theorem isWeakDbarB_zero_zero : IsWeakDbarB ρ (0 : Form n) 0
+
+theorem IsWeakDbarB.smul (h : IsWeakDbarB ρ u f) (c : ℂ) :
+    IsWeakDbarB ρ (c • u) (c • f)
+
 theorem IsWeakDbarB.sub (hρ : IsDefining ρ) {f' u' : Form n} (h : IsWeakDbarB ρ u f)
     (h' : IsWeakDbarB ρ u' f') (hu : MemL2B ρ u) (hf : MemL2B ρ f) (hu' : MemL2B ρ u')
     (hf' : MemL2B ρ f') : IsWeakDbarB ρ (u - u') (f - f')
+
 /-- `∂̄_b² = 0`. -/
 theorem IsWeakDbarB.isWeakDbarB_zero (hρ : IsDefining ρ) (hu : MemL2B ρ u) (hf : MemL2B ρ f)
     (h : IsWeakDbarB ρ u f) : IsWeakDbarB ρ f 0
+
 theorem IsWeakDbarB.degPart (h : IsWeakDbarB ρ u f) (q : ℕ) :
     IsWeakDbarB ρ (degPart q u) (degPart (q + 1) f)
+
 /-- `∂̄_b u` has no component of degree `0`. -/
 theorem IsWeakDbarB.tangEq_degPart_zero (hρ : IsDefining ρ) (hf : MemL2B ρ f)
     (h : IsWeakDbarB ρ u f) : TangEq ρ (CH.degPart 0 f) 0
+
 /-- Every form of degree `≥ n - 1` is `∂̄_b`-closed. -/
 theorem isWeakDbarB_zero_of_isDegree {q : ℕ} (hq : n ≤ q + 1) (hf : IsDegree q f) :
     IsWeakDbarB ρ f 0
+
+/-- Membership in `Ker ∂̄*_b`. -/
+theorem isAdjointDbarB_zero_iff (hρ : IsDefining ρ) {s : Form n} :
+    IsAdjointDbarB ρ s 0 ↔ MemL2B ρ s ∧ ∀ u v, MemL2B ρ u → MemL2B ρ v →
+      IsWeakDbarB ρ u v → ipB ρ v s = 0
+
 theorem tangEq_zero_of_isClosedB_of_isCoclosedB (hρ : IsDefining ρ) (h : IsClosedB ρ f)
     (h' : IsCoclosedB ρ f) : TangEq ρ f 0
+
 theorem IsProjB.tangEq (hρ : IsDefining ρ) {p' : Form n} (h : IsProjB ρ f p)
     (h' : IsProjB ρ f p') : TangEq ρ p p'
+
 theorem IsSzegoB.tangEq (hρ : IsDefining ρ) {s s' : Form n} (h : IsSzegoB ρ f s)
     (h' : IsSzegoB ρ f s') : TangEq ρ s s'
+
 theorem IsCanonicalB.tangEq (hρ : IsDefining ρ) {u' : Form n} (h : IsCanonicalB ρ f u)
     (h' : IsCanonicalB ρ f u') : TangEq ρ u u'
+
 /-- `K_b f = 0` if `∂̄*_b f = 0`. -/
 theorem isCanonicalB_zero (hf : IsAdjointDbarB ρ f 0) : IsCanonicalB ρ f 0
+
 /-- `∂̄_b K_b ∂̄_b f = ∂̄_b f`. -/
 theorem IsCanonicalB.isWeakDbarB (hρ : IsDefining ρ) (hf : MemL2B ρ f)
     (hfg : IsWeakDbarB ρ f g) (hv : IsCanonicalB ρ g v) : IsWeakDbarB ρ v g
+
 /-- The homotopy relation of p. 251, `∂̄_b K_b f + K_b ∂̄_b f = f - P_b f - S_b f`, for `n ≥ 2`.
 Here `P_b` acts on the component of degree `0` and `S_b` on that of degree `n - 1`. -/
 theorem homotopyB (hρ : IsDefining ρ) (hn : 2 ≤ n) (hs : SolvableB ρ) {s w : Form n}
@@ -704,18 +893,26 @@ theorem homotopyB (hρ : IsDefining ρ) (hn : 2 ≤ n) (hs : SolvableB ρ) {s w 
 ### Hilbert.lean
 ```lean
 variable {n : ℕ} {ρ : (Fin n → ℂ) → ℝ} {f g h u v p : Form n}
+
 /-- `L²_b` is complete: a Cauchy sequence for `(,)_b` converges. -/
 theorem exists_tendsto_ipB (hρ : IsDefining ρ) {F : ℕ → Form n} (hF : ∀ k, MemL2B ρ (F k))
     (hc : ∀ ε > 0, ∃ N, ∀ k ≥ N, ∀ l ≥ N, (ipB ρ (F k - F l) (F k - F l)).re < ε) :
     ∃ f, MemL2B ρ f ∧ Tendsto (fun k ↦ (ipB ρ (F k - f) (F k - f)).re) atTop (𝓝 0)
+
 /-- Orthogonal projection on a closed subspace of `L²_b`, given by a predicate. -/
 theorem exists_projB (hρ : IsDefining ρ) {P : Form n → Prop} (hP : ∀ f, P f → MemL2B ρ f)
     (h0 : P 0) (hadd : ∀ f g, P f → P g → P (f + g)) (hsmul : ∀ (c : ℂ) f, P f → P (c • f))
     (hcl : ∀ (F : ℕ → Form n) f, (∀ k, P (F k)) → MemL2B ρ f →
       Tendsto (fun k ↦ (ipB ρ (F k - f) (F k - f)).re) atTop (𝓝 0) → P f)
     (hf : MemL2B ρ f) : ∃ p, P p ∧ ∀ g, P g → ipB ρ (f - p) g = 0
+
+/-- The boundary Bergman projection `P_b f` exists for every `f ∈ L²_b`: it is the orthogonal
+projection onto the `∂̄_b`-closed forms (p. 251). -/
 theorem exists_isProjB (hρ : IsDefining ρ) (hf : MemL2B ρ f) : ∃ p, IsProjB ρ f p
+
+/-- The projection `S_b f` onto `Ker ∂̄*_b` exists for every `f ∈ L²_b` (p. 251). -/
 theorem exists_isSzegoB (hρ : IsDefining ρ) (hf : MemL2B ρ f) : ∃ s, IsSzegoB ρ f s
+
 /-- The operator `K_b` is defined on `L²_b`, if the range of `∂̄_b` is `(Ker ∂̄*_b)^⊥`. -/
 theorem exists_isCanonicalB (hρ : IsDefining ρ) (hs : SolvableB ρ) (hf : MemL2B ρ f) :
     ∃ u, IsCanonicalB ρ f u
@@ -724,45 +921,60 @@ theorem exists_isCanonicalB (hρ : IsDefining ρ) (hs : SolvableB ρ) (hf : MemL
 ### Fibre.lean
 ```lean
 variable {n : ℕ} {ρ : (Fin n → ℂ) → ℝ} {f g h u v p : Form n}
+
 variable {F G : Form (n + 1)}
+
 theorem lowPart_tang_rhoUp (hρ : IsDefining ρ) (F : Form (n + 1)) (z : Fin n → ℂ) (τ : ℂ) :
     lowPart (tang (rhoUp ρ) F (Fin.snoc z ((√(-ρ z) : ℂ) * τ))) =
       wedge (dbarRho ρ z) (fibreForm ρ F z τ)
+
 theorem topPart_tang_rhoUp (hρ : IsDefining ρ) (F : Form (n + 1)) {z : Fin n → ℂ} (hz : ρ z < 0)
     {τ : ℂ} (hτ : ‖τ‖ = 1) (I : Finset (Fin n)) :
     topPart (tang (rhoUp ρ) F (Fin.snoc z ((√(-ρ z) : ℂ) * τ))) I =
       (-1) ^ #I * ((√(-ρ z) : ℂ) * τ) * fibreForm ρ F z τ I
+
 theorem densityB_rhoUp (hρ : IsDefining ρ) (F G : Form (n + 1)) {z : Fin n → ℂ} (hz : ρ z < 0)
     {τ : ℂ} (hτ : ‖τ‖ = 1) :
     densityB (rhoUp ρ) F G (Fin.snoc z ((√(-ρ z) : ℂ) * τ)) =
       2 * density ρ 1 (fun J _ ↦ fibreForm ρ F z τ J) (fun J _ ↦ fibreForm ρ G z τ J) z
+
 theorem tangEq_rhoUp_iff (hρ : IsDefining ρ) : TangEq (rhoUp ρ) F G ↔
     ∀ᵐ q ∂fibProd ρ, fibreForm ρ F q.1 q.2 = fibreForm ρ G q.1 q.2
+
 theorem memL2B_rhoUp_iff (hρ : IsDefining ρ) : MemL2B (rhoUp ρ) F ↔
     (∀ J, AEStronglyMeasurable (fun q ↦ fibreForm ρ F q.1 q.2 J) (fibProd ρ)) ∧
       Integrable (fun q ↦ density ρ 1 (fun J _ ↦ fibreForm ρ F q.1 q.2 J)
         (fun J _ ↦ fibreForm ρ F q.1 q.2 J) q.1) (fibProd ρ)
+
 theorem ipB_rhoUp (hρ : IsDefining ρ) (F G : Form (n + 1)) : ipB (rhoUp ρ) F G =
     ipConst n 1 * ∫ q, density ρ 1 (fun J _ ↦ fibreForm ρ F q.1 q.2 J)
       (fun J _ ↦ fibreForm ρ G q.1 q.2 J) q.1 ∂fibProd ρ
+
 /-- `f̃|_b` determines `f` (p. 255). -/
 theorem tangEq_lift_iff (hρ : IsDefining ρ) : TangEq (rhoUp ρ) (lift f) (lift g) ↔
     ∀ J, f J =ᵐ[volume.restrict (dom ρ)] g J
+
 /-- **Proposition 4.1 (i)** for `α = 1`, the membership. -/
 theorem prop41_i_mem_one (hρ : IsDefining ρ) : MemL2B (rhoUp ρ) (lift f) ↔ MemL2 ρ 1 f
+
 /-- **Proposition 4.1 (i)** for `α = 1`: `(f, g)_1 = (f̃, g̃)_b`. -/
 theorem prop41_i_one (hρ : IsDefining ρ) (f g : Form n) :
     ipB (rhoUp ρ) (lift f) (lift g) = ip ρ 1 f g
+
 theorem opMB_eq (ρ : (Fin n → ℂ) → ℝ) (F : Form (n + 1)) (J : Finset (Fin n)) (z : Fin n → ℂ) :
     opMB ρ F J z = ∫ τ, fibreForm ρ F z τ J ∂circleMeasure
+
 theorem opMB_lift (ρ : (Fin n → ℂ) → ℝ) (f : Form n) : opMB ρ (lift f) = f
+
 /-- Almost every fibre: the mean exists, and its norm is at most the mean of the norms. -/
 theorem opMB_ae (hρ : IsDefining ρ) (hF : MemL2B (rhoUp ρ) F) :
     ∀ᵐ z ∂volume.restrict (dom ρ), (∀ J, Integrable (fun τ ↦ fibreForm ρ F z τ J)
       circleMeasure) ∧ ‖density ρ 1 (opMB ρ F) (opMB ρ F) z‖ ≤
         ∫ τ, ‖density ρ 1 (fun J _ ↦ fibreForm ρ F z τ J)
           (fun J _ ↦ fibreForm ρ F z τ J) z‖ ∂circleMeasure
+
 theorem memL2_opMB (hρ : IsDefining ρ) (hF : MemL2B (rhoUp ρ) F) : MemL2 ρ 1 (opMB ρ F)
+
 /-- **Proposition 5.4** for `α = 1`. -/
 theorem ipB_lift_eq_ip_opMB (hρ : IsDefining ρ) (hf : MemL2 ρ 1 f) (hF : MemL2B (rhoUp ρ) F) :
     ipB (rhoUp ρ) (lift f) F = ip ρ 1 f (opMB ρ F)
@@ -771,15 +983,19 @@ theorem ipB_lift_eq_ip_opMB (hρ : IsDefining ρ) (hf : MemL2 ρ 1 f) (hF : MemL
 ### Weak.lean
 ```lean
 variable {n : ℕ} {ρ : (Fin n → ℂ) → ℝ} {f g h u v p : Form n}
+
 variable {F G : Form (n + 1)} {φ : (Fin (n + 1) → ℂ) → ℂ}
+
 /-- `-ρ |f|² + |∂̄ρ ∧ f|²` is controlled by the integrand of the norm of `L²_1`. -/
 theorem exists_sq_norm_le_density (hρ : IsDefining ρ) :
     ∃ C, ∀ z ∈ dom ρ, ∀ (f : Form n) (J : Finset (Fin n)),
       -ρ z * ‖f J z‖ ^ 2 + ‖tang ρ f z J‖ ^ 2 ≤ C * ‖density ρ 1 f f z‖
+
 /-- `∂̄(∂̄ρ ∧ u) = -∂̄ρ ∧ ∂̄u`. -/
 theorem isWeakDbar_wedge_dbarRho (hρ : IsDefining ρ) (h : IsWeakDbar (dom ρ) u v)
     (hu : ∀ J, LocallyIntegrableOn (u J) (dom ρ)) (hv : ∀ J, LocallyIntegrableOn (v J) (dom ρ)) :
     IsWeakDbar (dom ρ) (fun J z ↦ tang ρ u z J) (fun J z ↦ -tang ρ v z J)
+
 /-- `∂̄u = v` can be tested with a function `Φ`, smooth in `D`, without compact support, provided
 that `(∂̄ρ ∧ u) Φ = O(-ρ)` in `L¹`. -/
 theorem IsWeakDbar.integral_mul_eq (hρ : IsDefining ρ) (h : IsWeakDbar (dom ρ) u v)
@@ -791,32 +1007,41 @@ theorem IsWeakDbar.integral_mul_eq (hρ : IsDefining ρ) (h : IsWeakDbar (dom ρ
     (h3 : ∀ z ∈ dom ρ, ‖tang ρ u z J * Φ z‖ ≤ -ρ z * k z) :
     ∫ z in dom ρ, v J z * Φ z =
       -∫ z in dom ρ, wedge (fun j ↦ dzbar j Φ z) (u · z) J
+
 /-- The integral of `φ` over the circle `{(z, w) : |w|² = -ρ(z)}`, with respect to `dθ/2`. -/
 def circPush (ρ : (Fin n → ℂ) → ℝ) (φ : (Fin (n + 1) → ℂ) → ℂ) (z : Fin n → ℂ) : ℂ :=
   Real.pi * ∫ τ, φ (Fin.snoc z ((√(-ρ z) : ℂ) * τ)) ∂circleMeasure
+
 theorem contDiffOn_circPush (hρ : IsDefining ρ) (hφ : ContDiff ℝ ∞ φ) :
     ContDiffOn ℝ ∞ (circPush ρ φ) (dom ρ)
+
 theorem exists_norm_circPush_le (hρ : IsDefining ρ) (hφ : Continuous φ) :
     ∃ C, ∀ z ∈ dom ρ, ‖circPush ρ φ z‖ ≤ C
+
 /-- `∫ w φ dθ/2 = O(-ρ)`. -/
 theorem exists_norm_circPush_mul_last_le (hρ : IsDefining ρ) (hφ : ContDiff ℝ ∞ φ) :
     ∃ C, ∀ z ∈ dom ρ, ‖circPush ρ (fun x ↦ x (Fin.last n) * φ x) z‖ ≤ C * -ρ z
+
 /-- `∂̄ ∫ φ dθ/2 = ∫ ∂̄_z φ dθ/2` modulo `∂̄ρ`. -/
 theorem exists_dzbar_circPush (hρ : IsDefining ρ) (hφ : ContDiff ℝ ∞ φ) {z : Fin n → ℂ}
     (hz : z ∈ dom ρ) : ∃ R : ℂ, ∀ j, dzbar j (circPush ρ φ) z =
       circPush ρ (dzbar (Fin.castSucc j) φ) z - R * dbarRho ρ z j
+
 /-- `∂̄ ∫ w φ dθ/2 = ∫ w ∂̄_z φ dθ/2 - ∂̄ρ ∫ ∂φ/∂w̄ dθ/2`. -/
 theorem dzbar_circPush_mul_last (hρ : IsDefining ρ) (hφ : ContDiff ℝ ∞ φ) (j : Fin n)
     {z : Fin n → ℂ} (hz : z ∈ dom ρ) :
     dzbar j (circPush ρ fun x ↦ x (Fin.last n) * φ x) z =
       circPush ρ (fun x ↦ x (Fin.last n) * dzbar (Fin.castSucc j) φ x) z -
         dbarRho ρ z j * circPush ρ (dzbar (Fin.last n) φ) z
+
 /-- `∂̄f = g` in `D` implies `∂̄_b f̃|_b = g̃|_b`. -/
 theorem isWeakDbarB_lift (hρ : IsDefining ρ) (hf : MemL2 ρ 1 f) (hg : MemL2 ρ 1 g)
     (h : IsWeakDbar (dom ρ) f g) : IsWeakDbarB (rhoUp ρ) (lift f) (lift g)
+
 /-- `∂̄_b F = G` implies `∂̄MF = MG`. -/
 theorem isWeakDbar_opMB (hρ : IsDefining ρ) (hF : MemL2B (rhoUp ρ) F) (hG : MemL2B (rhoUp ρ) G)
     (h : IsWeakDbarB (rhoUp ρ) F G) : IsWeakDbar (dom ρ) (opMB ρ F) (opMB ρ G)
+
 /-- **Proposition 4.1 (ii)** for the boundary. -/
 theorem prop41_ii_one (hρ : IsDefining ρ) (hf : MemL2 ρ 1 f) (hg : MemL2 ρ 1 g) :
     IsWeakDbarB (rhoUp ρ) (lift f) (lift g) ↔ IsWeakDbar (dom ρ) f g
@@ -825,25 +1050,33 @@ theorem prop41_ii_one (hρ : IsDefining ρ) (hf : MemL2 ρ 1 f) (hg : MemL2 ρ 1
 ### Theorem43.lean
 ```lean
 variable {n : ℕ} {ρ : (Fin n → ℂ) → ℝ} {f g h u v p : Form n}
+
 theorem isClosedB_lift_iff (hρ : IsDefining ρ) :
     IsClosedB (rhoUp ρ) (lift f) ↔ IsClosedL2 ρ 1 f
+
 theorem isClosedL2_opMB (hρ : IsDefining ρ) {F : Form (n + 1)} (hF : IsClosedB (rhoUp ρ) F) :
     IsClosedL2 ρ 1 (opMB ρ F)
+
 /-- `f ∈ Dom ∂̄*_1`, `∂̄*_1 f = g` if and only if `f̃|_b ∈ Dom ∂̄*_b`, `∂̄*_b f̃|_b = g̃|_b`. -/
 theorem isAdjointDbarB_lift_iff (hρ : IsDefining ρ) :
     IsAdjointDbarB (rhoUp ρ) (lift f) (lift g) ↔ IsAdjointDbar ρ 1 f g
+
 /-- **Proposition 4.1 (iii)** for `α = 1`: `(∂̄*_1 f)~|_b = ∂̄*_b f̃|_b` for `f ∈ 𝓔_*`. -/
 theorem prop41_iii_one (hρ : IsDefining ρ) (hf : SmoothUpTo ρ f) :
     IsAdjointDbarB (rhoUp ρ) (lift f) (lift (dbarStar ρ 1 f))
+
 /-- **Proposition 4.1 (iv)** for `α = 1`. -/
 theorem prop41_iv_one (hρ : IsDefining ρ) :
     IsCoclosedB (rhoUp ρ) (lift f) ↔ IsCoclosedL2 ρ 1 f
+
 /-- **Proposition 4.1 (v)** and **Theorem 4.3** for `P_1`, `α = 1`. -/
 theorem theorem43_proj_one (hρ : IsDefining ρ) :
     IsProjB (rhoUp ρ) (lift f) (lift u) ↔ IsProj ρ 1 f u
+
 /-- `(K_1 f)~|_b = K_b f̃|_b`; no hypothesis of solvability is needed in this direction. -/
 theorem isCanonicalB_lift (hρ : IsDefining ρ) (h : IsCanonical ρ 1 f u) :
     IsCanonicalB (rhoUp ρ) (lift f) (lift u)
+
 /-- **Theorem 4.3** for `α = 1`, formula (4.3): `(K_1 f)~|_b = K_b f̃|_b`. -/
 theorem theorem43_canonical_one (hρ : IsDefining ρ) (hs : Solvable ρ 1) (h0 : f ∅ = 0) :
     IsCanonicalB (rhoUp ρ) (lift f) (lift u) ↔ IsCanonical ρ 1 f u
@@ -852,13 +1085,18 @@ theorem theorem43_canonical_one (hρ : IsDefining ρ) (hs : Solvable ρ 1) (h0 :
 ### Invariant.lean
 ```lean
 variable {n : ℕ} {ρ : (Fin n → ℂ) → ℝ} {f g h u v p : Form n}
+
 variable {F : Form (n + 1)}
+
 theorem fibreForm_rotPull (c : ℂ) (F : Form (n + 1)) (z : Fin n → ℂ) (τ : ℂ) :
     fibreForm ρ (rotPull c F) z τ = fibreForm ρ F z (c * τ)
+
 theorem isRotInvariant_lift (ρ : (Fin n → ℂ) → ℝ) (f : Form n) : IsRotInvariant ρ (lift f)
+
 /-- An invariant form is `f̃|_b` with `f = MF`. -/
 theorem IsRotInvariant.tangEq (hρ : IsDefining ρ) (hF : MemL2B (rhoUp ρ) F)
     (h : IsRotInvariant ρ F) : TangEq (rhoUp ρ) F (lift (opMB ρ F))
+
 /-- **Proposition 4.2**, the correspondence: `f ↦ f̃|_b` is a bijection of `L²_1(D)` onto the
 invariant forms of `L²_b(∂D̃)`. Uniqueness of `f` is `tangEq_lift_iff`. -/
 theorem prop42 (hρ : IsDefining ρ) :
@@ -869,36 +1107,49 @@ theorem prop42 (hρ : IsDefining ρ) :
 ### DiscMean.lean
 ```lean
 variable {n : ℕ} {ρ : (Fin n → ℂ) → ℝ}
-variable {c : (Fin (n + 1) → ℂ) → ℂ}
+
 /-- A continuous function on `[0,1] × S¹` is integrable. -/
 theorem integrable_prod_circle {κ : Measure ℝ} [IsFiniteMeasure κ]
     (hκ : ∀ᵐ l ∂κ, l ∈ Icc (0 : ℝ) 1) {F : ℝ × ℂ → ℂ}
     (hF : ContinuousOn F (Icc (0 : ℝ) 1 ×ˢ Metric.sphere (0 : ℂ) 1)) :
     Integrable F (κ.prod circleMeasure)
+
 theorem snoc_sqrt_mem_closure_dom (hρ : IsDefining ρ) {z : Fin n → ℂ}
     (hz : z ∈ closure (dom ρ)) {l : ℝ} (hl : l ∈ Icc (0 : ℝ) 1) {τ : ℂ} (hτ : ‖τ‖ = 1) :
     (Fin.snoc z ((√(l * -ρ z) : ℂ) * τ) : Fin (n + 1) → ℂ) ∈ closure (dom (rhoUp ρ))
+
+/-- The point `(z, xτ)` with `0 ≤ x ≤ √(-ρ(z))` and `|τ| = 1` lies in `D̃‾`. -/
+theorem snoc_ofReal_mul_mem_closure_dom (hρ : IsDefining ρ) {z : Fin n → ℂ}
+    (hz : z ∈ closure (dom ρ)) {τ : ℂ} (hτ : ‖τ‖ = 1) {x : ℝ} (hx : x ∈ Icc 0 √(-ρ z)) :
+    (Fin.snoc z ((x : ℂ) * τ) : Fin (n + 1) → ℂ) ∈ closure (dom (rhoUp ρ))
+
 /-- The means `∫∫ τ^m c(z, √(λ(-ρ(z))) τ) dθ/2π dκ(λ)`, `m ∈ ℤ`; for `m < 0`, `τ^m = τ̄^{-m}` on the
 circle. -/
 def discMean (ρ : (Fin n → ℂ) → ℝ) (κ : Measure ℝ) (m : ℤ) (c : (Fin (n + 1) → ℂ) → ℂ)
     (z : Fin n → ℂ) : ℂ :=
   ∫ q : ℝ × ℂ, q.2 ^ m * c (Fin.snoc z ((√(q.1 * -ρ z) : ℂ) * q.2)) ∂κ.prod circleMeasure
+
 /-- The measure that appears in the derivative with respect to `-ρ`: the image of
 `(λ/2) dκ(λ) ⊗ ds` under `(λ, s) ↦ s² λ`. -/
 def nextMeasure (κ : Measure ℝ) : Measure ℝ :=
   ((κ.withDensity fun l ↦ ENNReal.ofReal (l / 2)).prod (volume.restrict (Ioc (0 : ℝ) 1))).map
     fun q ↦ q.2 ^ 2 * q.1
+
 theorem nextMeasure_univ {κ : Measure ℝ} :
     nextMeasure κ univ = ∫⁻ l, ENNReal.ofReal (l / 2) ∂κ
+
 theorem isFiniteMeasure_nextMeasure {κ : Measure ℝ} [IsFiniteMeasure κ]
     (hκ : ∀ᵐ l ∂κ, l ∈ Icc (0 : ℝ) 1) :
     IsFiniteMeasure (nextMeasure κ) ∧ ∀ᵐ l ∂nextMeasure κ, l ∈ Icc (0 : ℝ) 1
+
 theorem nextMeasure_real_univ {κ : Measure ℝ} (hκ : ∀ᵐ l ∂κ, l ∈ Icc (0 : ℝ) 1) :
     (nextMeasure κ).real univ = ∫ l, l / 2 ∂κ
+
 /-- The mean at a point of `∂D`. -/
 theorem discMean_of_rho_eq_zero {κ : Measure ℝ} [IsFiniteMeasure κ] (m : ℤ)
     (g : (Fin (n + 1) → ℂ) → ℂ) {z : Fin n → ℂ} (hz : ρ z = 0) :
     discMean ρ κ m g z = κ.real univ * (if m = 0 then 1 else 0) * g (Fin.snoc z 0)
+
 /-- The integrand of `discMean` is continuous. -/
 theorem integrable_discMean (hρ : IsDefining ρ) {κ : Measure ℝ} [IsFiniteMeasure κ]
     (hκ : ∀ᵐ l ∂κ, l ∈ Icc (0 : ℝ) 1) (m : ℤ) {c : (Fin (n + 1) → ℂ) → ℂ}
@@ -906,41 +1157,54 @@ theorem integrable_discMean (hρ : IsDefining ρ) {κ : Measure ℝ} [IsFiniteMe
     (hz : z ∈ closure (dom ρ)) :
     Integrable (fun q : ℝ × ℂ ↦ q.2 ^ m * c (Fin.snoc z ((√(q.1 * -ρ z) : ℂ) * q.2)))
       (κ.prod circleMeasure)
+
 theorem continuousOn_discMean (hρ : IsDefining ρ) {κ : Measure ℝ} [IsFiniteMeasure κ]
     (hκ : ∀ᵐ l ∂κ, l ∈ Icc (0 : ℝ) 1) (m : ℤ) {c : (Fin (n + 1) → ℂ) → ℂ}
     (hc : ContinuousOn c (closure (dom (rhoUp ρ)))) :
     ContinuousOn (discMean ρ κ m c) (closure (dom ρ))
+
 /-- The derivative within the closure of `D̃` in the direction `v`. -/
 def dirWithin (ρ : (Fin n → ℂ) → ℝ) (v : Fin (n + 1) → ℂ) (c : (Fin (n + 1) → ℂ) → ℂ)
     (x : Fin (n + 1) → ℂ) : ℂ :=
   fderivWithin ℝ c (closure (dom (rhoUp ρ))) x v
+
 /-- `∂/∂w` and `∂/∂w̄` within the closure of `D̃`. -/
 def dwWithin (ρ : (Fin n → ℂ) → ℝ) (c : (Fin (n + 1) → ℂ) → ℂ) (x : Fin (n + 1) → ℂ) : ℂ :=
   (dirWithin ρ (Pi.single (Fin.last n) 1) c x -
     Complex.I * dirWithin ρ (Pi.single (Fin.last n) Complex.I) c x) / 2
+
+@[inherit_doc dwWithin]
 def dwbarWithin (ρ : (Fin n → ℂ) → ℝ) (c : (Fin (n + 1) → ℂ) → ℂ) (x : Fin (n + 1) → ℂ) : ℂ :=
   (dirWithin ρ (Pi.single (Fin.last n) 1) c x +
     Complex.I * dirWithin ρ (Pi.single (Fin.last n) Complex.I) c x) / 2
+
 /-- The coefficient of `d(-ρ)` in the derivative of `discMean`. -/
 def rhoDeriv (ρ : (Fin n → ℂ) → ℝ) (κ : Measure ℝ) (m : ℤ) (c : (Fin (n + 1) → ℂ) → ℂ)
     (z : Fin n → ℂ) : ℂ :=
   discMean ρ (nextMeasure κ) (m + 2) (dwWithin ρ (dwWithin ρ c)) z +
     2 * discMean ρ (nextMeasure κ) m (dwWithin ρ (dwbarWithin ρ c)) z +
     discMean ρ (nextMeasure κ) (m - 2) (dwbarWithin ρ (dwbarWithin ρ c)) z
+
+variable {c : (Fin (n + 1) → ℂ) → ℂ}
+
 theorem contDiffOn_dirWithin (hρ : IsDefining ρ) (v : Fin (n + 1) → ℂ)
     (hc : ContDiffOn ℝ ∞ c (closure (dom (rhoUp ρ)))) :
     ContDiffOn ℝ ∞ (dirWithin ρ v c) (closure (dom (rhoUp ρ)))
+
 theorem contDiffOn_dwWithin (hρ : IsDefining ρ)
     (hc : ContDiffOn ℝ ∞ c (closure (dom (rhoUp ρ)))) :
     ContDiffOn ℝ ∞ (dwWithin ρ c) (closure (dom (rhoUp ρ)))
+
 theorem contDiffOn_dwbarWithin (hρ : IsDefining ρ)
     (hc : ContDiffOn ℝ ∞ c (closure (dom (rhoUp ρ)))) :
     ContDiffOn ℝ ∞ (dwbarWithin ρ c) (closure (dom (rhoUp ρ)))
+
 /-- `∂/∂w` and `∂/∂w̄` commute. -/
 theorem dwbarWithin_dwWithin (hρ : IsDefining ρ)
     (hc : ContDiffOn ℝ ∞ c (closure (dom (rhoUp ρ)))) {x : Fin (n + 1) → ℂ}
     (hx : x ∈ closure (dom (rhoUp ρ))) :
     dwbarWithin ρ (dwWithin ρ c) x = dwWithin ρ (dwbarWithin ρ c) x
+
 /-- The derivative along the radii of the discs. -/
 theorem hasDerivWithinAt_radius (hρ : IsDefining ρ)
     (hc : ContDiffOn ℝ ∞ c (closure (dom (rhoUp ρ)))) {z : Fin n → ℂ}
@@ -948,16 +1212,19 @@ theorem hasDerivWithinAt_radius (hρ : IsDefining ρ)
     HasDerivWithinAt (fun x : ℝ ↦ c (Fin.snoc z ((x : ℂ) * τ)))
       (τ * dwWithin ρ c (Fin.snoc z ((x : ℂ) * τ)) +
         conj τ * dwbarWithin ρ c (Fin.snoc z ((x : ℂ) * τ))) (Icc 0 √(-ρ z)) x
+
 /-- The second derivative along the radii of the discs. -/
 def radial2 (ρ : (Fin n → ℂ) → ℝ) (c : (Fin (n + 1) → ℂ) → ℂ) (τ : ℂ) (x : Fin (n + 1) → ℂ) : ℂ :=
   τ ^ 2 * dwWithin ρ (dwWithin ρ c) x + 2 * dwWithin ρ (dwbarWithin ρ c) x +
     conj τ ^ 2 * dwbarWithin ρ (dwbarWithin ρ c) x
+
 theorem hasDerivWithinAt_radius2 (hρ : IsDefining ρ)
     (hc : ContDiffOn ℝ ∞ c (closure (dom (rhoUp ρ)))) {z : Fin n → ℂ}
     (hz : z ∈ closure (dom ρ)) {τ : ℂ} (hτ : ‖τ‖ = 1) {x : ℝ} (hx : x ∈ Icc 0 √(-ρ z)) :
     HasDerivWithinAt (fun x : ℝ ↦ τ * dwWithin ρ c (Fin.snoc z ((x : ℂ) * τ)) +
         conj τ * dwbarWithin ρ c (Fin.snoc z ((x : ℂ) * τ)))
       (radial2 ρ c τ (Fin.snoc z ((x : ℂ) * τ))) (Icc 0 √(-ρ z)) x
+
 /-- Taylor's formula along the radii. -/
 theorem norm_radius_taylor_le (hρ : IsDefining ρ)
     (hc : ContDiffOn ℝ ∞ c (closure (dom (rhoUp ρ)))) {z : Fin n → ℂ}
@@ -967,7 +1234,9 @@ theorem norm_radius_taylor_le (hρ : IsDefining ρ)
     ‖c (Fin.snoc z ((x : ℂ) * τ)) - (c (Fin.snoc z 0) + (x : ℂ) *
       (τ * dwWithin ρ c (Fin.snoc z 0) + conj τ * dwbarWithin ρ c (Fin.snoc z 0)) +
         (x : ℂ) ^ 2 / 2 * Q)‖ ≤ ε * x ^ 2
+
 theorem integrable_zpow_circleMeasure (k : ℤ) : Integrable (fun τ : ℂ ↦ τ ^ k) circleMeasure
+
 /-- The integral of the Taylor polynomial. -/
 theorem integral_taylor {κ : Measure ℝ} [IsFiniteMeasure κ] (hκ : ∀ᵐ l ∂κ, l ∈ Icc (0 : ℝ) 1)
     {m : ℤ} (hm : Even m) {t : ℝ} (ht : 0 ≤ t) (C A B Q₁ Q₂ Q₃ : ℂ) :
@@ -977,6 +1246,7 @@ theorem integral_taylor {κ : Measure ℝ} [IsFiniteMeasure κ] (hκ : ∀ᵐ l 
       κ.real univ * (if m = 0 then 1 else 0) * C + t * ((nextMeasure κ).real univ *
         ((if m + 2 = 0 then 1 else 0) * Q₁ + 2 * ((if m = 0 then 1 else 0) * Q₂) +
           (if m - 2 = 0 then 1 else 0) * Q₃))
+
 /-- Near a point of `∂D` the mean is `const · c(z, 0) - ρ(z) · const` up to `o(-ρ)`. -/
 theorem eventually_norm_discMean_sub_le (hρ : IsDefining ρ) {κ : Measure ℝ} [IsFiniteMeasure κ]
     (hκ : ∀ᵐ l ∂κ, l ∈ Icc (0 : ℝ) 1) {m : ℤ} (hm : Even m) {c : (Fin (n + 1) → ℂ) → ℂ}
@@ -985,6 +1255,7 @@ theorem eventually_norm_discMean_sub_le (hρ : IsDefining ρ) {κ : Measure ℝ}
     ∀ᶠ y in 𝓝[closure (dom ρ)] z, ‖discMean ρ κ m c y -
       (κ.real univ * (if m = 0 then 1 else 0) * c (Fin.snoc y 0) +
         ((-ρ y : ℝ) : ℂ) * rhoDeriv ρ κ m c z)‖ ≤ ε * κ.real univ * -ρ y
+
 /-- For even `m` the mean of a smooth function is differentiable at the points of `∂D`. -/
 theorem hasFDerivWithinAt_discMean_frontier (hρ : IsDefining ρ) {κ : Measure ℝ} [IsFiniteMeasure κ]
     (hκ : ∀ᵐ l ∂κ, l ∈ Icc (0 : ℝ) 1) {m : ℤ} (hm : Even m) {c : (Fin (n + 1) → ℂ) → ℂ}
@@ -993,6 +1264,13 @@ theorem hasFDerivWithinAt_discMean_frontier (hρ : IsDefining ρ) {κ : Measure 
     ∃ L : (Fin n → ℂ) →L[ℝ] ℂ, HasFDerivWithinAt (discMean ρ κ m c) L (closure (dom ρ)) z ∧
       ∀ v, L v = discMean ρ κ m (dirWithin ρ (Fin.snoc v 0) c) z -
         (fderiv ℝ ρ z v : ℂ) * rhoDeriv ρ κ m c z
+
+/-- The fundamental theorem of calculus on `[0, x]`, rescaled to `(0, 1]`. -/
+theorem sub_eq_mul_setIntegral_Ioc {g g' : ℝ → ℂ} {x : ℝ} (hx : 0 ≤ x)
+    (hd : ∀ y ∈ Icc 0 x, HasDerivWithinAt g (g' y) (Icc 0 x) y)
+    (hc : ContinuousOn g' (Icc 0 x)) :
+    g x - g 0 = (x : ℂ) * ∫ s in Ioc (0 : ℝ) 1, g' (s * x)
+
 /-- For even `m` the mean of a smooth function is differentiable in `D`. -/
 theorem hasFDerivWithinAt_discMean_interior (hρ : IsDefining ρ) {κ : Measure ℝ} [IsFiniteMeasure κ]
     (hκ : ∀ᵐ l ∂κ, l ∈ Icc (0 : ℝ) 1) {m : ℤ} (hm : Even m) {c : (Fin (n + 1) → ℂ) → ℂ}
@@ -1001,6 +1279,7 @@ theorem hasFDerivWithinAt_discMean_interior (hρ : IsDefining ρ) {κ : Measure 
     ∃ L : (Fin n → ℂ) →L[ℝ] ℂ, HasFDerivWithinAt (discMean ρ κ m c) L (closure (dom ρ)) z ∧
       ∀ v, L v = discMean ρ κ m (dirWithin ρ (Fin.snoc v 0) c) z -
         (fderiv ℝ ρ z v : ℂ) * rhoDeriv ρ κ m c z
+
 /-- For even `m` the mean of a smooth function is differentiable up to the boundary, and its
 derivative is a combination of means of the same kind. -/
 theorem hasFDerivWithinAt_discMean (hρ : IsDefining ρ) {κ : Measure ℝ} [IsFiniteMeasure κ]
@@ -1010,6 +1289,7 @@ theorem hasFDerivWithinAt_discMean (hρ : IsDefining ρ) {κ : Measure ℝ} [IsF
     ∃ L : (Fin n → ℂ) →L[ℝ] ℂ, HasFDerivWithinAt (discMean ρ κ m c) L (closure (dom ρ)) z ∧
       ∀ v, L v = discMean ρ κ m (dirWithin ρ (Fin.snoc v 0) c) z -
         (fderiv ℝ ρ z v : ℂ) * rhoDeriv ρ κ m c z
+
 /-- Whitney's theorem on even functions, in the form needed here. -/
 theorem contDiffOn_discMean (hρ : IsDefining ρ) {κ : Measure ℝ} [IsFiniteMeasure κ]
     (hκ : ∀ᵐ l ∂κ, l ∈ Icc (0 : ℝ) 1) {m : ℤ} (hm : Even m) {c : (Fin (n + 1) → ℂ) → ℂ}
@@ -1020,13 +1300,16 @@ theorem contDiffOn_discMean (hρ : IsDefining ρ) {κ : Measure ℝ} [IsFiniteMe
 ### Smooth.lean
 ```lean
 variable {n : ℕ} {ρ : (Fin n → ℂ) → ℝ}
+
 /-- The mean of `w̄ c` over `|w|² = -ρ(z)` is `-ρ(z)` times a function smooth up to the boundary. -/
 theorem exists_smooth_mean_conj_mul (hρ : IsDefining ρ) {c : (Fin (n + 1) → ℂ) → ℂ}
     (hc : ContDiffOn ℝ ∞ c (closure (dom (rhoUp ρ)))) :
     ∃ F, ContDiffOn ℝ ∞ F (closure (dom ρ)) ∧ ∀ z ∈ dom ρ,
       ∫ τ, conj τ * c (Fin.snoc z ((√(-ρ z) : ℂ) * τ)) ∂circleMeasure = (√(-ρ z) : ℂ) * F z
+
 theorem isSmoothB_lift (hρ : IsDefining ρ) {f : Form n} (hf : SmoothUpTo ρ f) :
     IsSmoothB (rhoUp ρ) (lift f)
+
 /-- **Proposition 4.2**, smoothness, for every `D`: `f` is smooth on the closure of `D` if and only
 if `f̃|_b` is smooth on `∂D̃` (both up to null sets). -/
 theorem prop42_smooth (hρ : IsDefining ρ) (f : Form n) :
@@ -1036,7 +1319,7 @@ theorem prop42_smooth (hρ : IsDefining ρ) (f : Form n) :
 
 ## Implementation notes
 
-### `Existence` and `Limit` (T1, T2; section 15 is unchanged)
+### `Existence`, `Limit`
 
 * One limit lemma serves both integrations by parts, `integral_comp_rho_mul_of_tendsto`: continuous `k_m`, zero near `(-∞,0]`, with `0 ≤ k_m ≤ K` and `k_m → K` on `(0,∞)`. It gives
   `integral_shell_mul` (`K = ε⁻¹ 1_{(0,ε)}`, `k_m = ε⁻¹ max 0 (min 1 (min ((m+1)s-1) ((m+1)(ε-s))))`) and `integral_rpow_mul` (`K = αt^{α-1}`, `k_m = α·powCut α m`).
@@ -1045,7 +1328,8 @@ theorem prop42_smooth (hρ : IsDefining ρ) (f : Form n) :
 * `exists_volume_shell_le`, `exists_mul_integral_rpow_le`: no case distinction; integrate `c ≤ |a|²+t` over the shell, resp. `c t^{α-1} ≤ t^{α-1}|a|² + t^α`.
 * `tendsto_mul_integral_rpow`, smooth `H`: `∫(H - Σψ_ja_j) dσ₀ = 0` follows from the level property (the shell integrals vanish for small ε), not from continuity up to ∂D.
 * Public helpers for the other files: `integrable_bdryMeasure_of_continuous`, `tendsto_shell_bdryMeasure` (complex `F`).
-## Implementation notes (`Space.lean`, `Hilbert.lean`)
+
+### `Space`, `Hilbert`
 
 Sections 5 and 6 are proved as written, up to the following.
 * `MemL2B.degPart` uses `memL2B_iff_memLp_tang` (`MemL2B ρ f` iff every `(∂̄ρ ∧ f)_K` is in `L²(σ₀)`),
@@ -1059,7 +1343,10 @@ Sections 5 and 6 are proved as written, up to the following.
 * Public helpers, for other files: `aestronglyMeasurable_bdryMeasure_of_continuousOn`, `memLp_top_bdryMeasure`, `densityBCoeff`,
   `densityB_eq_sum`, `continuousOn_densityBCoeff`, `exists_norm_densityB_le_norm_tang`,
   `integrable_densityB_of_memLp`, `memL2B_iff_memLp_tang`, `isAdjointDbarB_zero_iff`.
-**Fibre, Weak** (T5, T6). The written proofs go through; no statement had to be changed.
+
+### `Fibre`, `Weak`
+
+The written proofs go through; no statement had to be changed.
 * `IsWeakDbar.integral_mul_eq`: no integral over `{ε < t < 2ε}`. `exists_step` bounds `|s χ'(s)|`, so the error term is at most `C ‖k‖` and tends to `0` pointwise: one dominated convergence.
 * `ipB_lift_eq_ip_opMB` takes the integrability of `density ρ 1 f (fibreForm …)` from `MemL2B.integrable_densityB` (Space).
 * `exists_sq_norm_le_density` uses `exists_sq_norm_le_formInner` (Space).
