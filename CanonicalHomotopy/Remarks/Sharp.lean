@@ -55,7 +55,7 @@ theorem norm_coneForm_le (hz : z ∈ dom (rhoBall n)) (J : Finset (Fin n)) :
 theorem memL2_radialForm (hα : 0 < α) (hF : ContDiffOn ℝ ∞ F (Ioo (-1) 1)) {C : ℝ}
     (hC : ∀ s ∈ Ico (0 : ℝ) 1, |F s| ≤ C) : MemL2 (rhoBall n) α (radialForm F Q) := by
   refine MemL2.of_bounded (isDefining_rhoBall n) hα (fun J ↦ (contDiffOn_radialForm hF
-    J).continuousOn.aestronglyMeasurable isOpen_dom_ball.measurableSet)
+    J).continuousOn.aestronglyMeasurable measurableSet_domBall)
     ⟨C * (n * (1 * 1)), fun J z hz ↦ ?_⟩
   rw [radialForm, norm_mul, Complex.norm_real]
   exact mul_le_mul (hC _ (one_add_rhoBall_mem hz)) (norm_coneForm_le hz J) (norm_nonneg _)
@@ -90,7 +90,7 @@ theorem memL2_of_le (hα0 : 0 < α) (hα1 : α < 1)
   have i2 := integrableOn_rpow hρ hα0
   refine ⟨hm, Integrable.mono' ((i1.const_mul (2 ^ n * (N * A ^ 2))).add
     (i2.const_mul (2 ^ n * (N * B ^ 2)))) (aestronglyMeasurable_density hρ α hm hm) ?_⟩
-  refine (ae_restrict_iff' isOpen_dom_ball.measurableSet).2 (.of_forall fun z hz ↦ ?_)
+  refine (ae_restrict_iff' measurableSet_domBall).2 (.of_forall fun z hz ↦ ?_)
   have hr : 0 < -rhoBall n z := neg_pos.2 hz
   have h1 : ‖∑ J, f J z * conj (f J z)‖ ≤ N * (A * (-rhoBall n z) ^ (-α)) ^ 2 := by
     rw [Finset.sum_mul]
@@ -129,7 +129,7 @@ theorem memL2_radialDbar (hα0 : 0 < α) (hα1 : α < 1) (hF : ContDiffOn ℝ �
   have hC0 : 0 ≤ C := (abs_nonneg _).trans (hC 0 (by simp)).1
   have hz1 : ∀ z ∈ dom (rhoBall n), ∀ j, ‖z j‖ ≤ 1 := fun z hz ↦ norm_apply_le_one (le_of_lt hz)
   refine memL2_of_le hα0 hα1 (fun J ↦ (contDiffOn_radialDbar hF
-    J).continuousOn.aestronglyMeasurable isOpen_dom_ball.measurableSet)
+    J).continuousOn.aestronglyMeasurable measurableSet_domBall)
     (A := C * (n * (1 * (n * (1 * 1)))) + C * (#Q * 1)) (B := C * #Q * (n * (1 * 1)))
     (fun J z hz ↦ ?_) fun J z hz ↦ ?_
   · obtain ⟨h1, h2⟩ := hC _ (one_add_rhoBall_mem hz)
@@ -218,7 +218,7 @@ theorem ip_dbar_eq_zero (hf : ∀ J, ContDiffOn ℝ ∞ (f J) (dom (rhoBall n)))
   have hU : IsOpen {z | 1 + rhoBall n z < R} := isOpen_lt hc continuous_const
   set g : Form n := fun J z ↦ χ z * f J z
   have hg : ∀ J, IsTest (dom (rhoBall n)) (g J) := fun J ↦
-    hχ.cutoff_mul isOpen_dom_ball (hf J)
+    hχ.cutoff_mul isOpen_domBall (hf J)
   have hgf : ∀ J, EqOn (g J) (f J) {z | 1 + rhoBall n z < R} := fun J z hz ↦ by
     simp only [g]; rw [hχ1 z (le_of_lt hz), one_mul]
   have hφ0 : ∀ z, ¬ 1 + rhoBall n z < R → ∀ J, z ∉ tsupport (φ J) := fun z hz J hJ ↦
@@ -228,7 +228,7 @@ theorem ip_dbar_eq_zero (hf : ∀ J, ContDiffOn ℝ ∞ (f J) (dom (rhoBall n)))
   have e1 : ip (rhoBall n) α (dbar φ) f = ip (rhoBall n) α (dbar φ) g := by
     unfold ip
     congr 1
-    refine setIntegral_congr_fun isOpen_dom_ball.measurableSet fun z _ ↦ ?_
+    refine setIntegral_congr_fun measurableSet_domBall fun z _ ↦ ?_
     by_cases hz : 1 + rhoBall n z < R
     · simp only [density, hgf _ hz]
     · have : ∀ J, dbar φ J z = 0 := fun J ↦ Finset.sum_eq_zero fun j _ ↦ by
@@ -238,7 +238,7 @@ theorem ip_dbar_eq_zero (hf : ∀ J, ContDiffOn ℝ ∞ (f J) (dom (rhoBall n)))
         simp [dzbar]
       exact (density_eq_zero (.inl this)).trans (density_eq_zero (.inl this)).symm
   rw [e1, hprop, dbarStar_rhoBall, ip, setIntegral_congr_fun (g := 0)
-    isOpen_dom_ball.measurableSet fun z hz' ↦ ?_]
+    measurableSet_domBall fun z hz' ↦ ?_]
   · simp
   by_cases hz : 1 + rhoBall n z < R
   · refine density_eq_zero (.inr fun J ↦ ?_)
@@ -262,17 +262,17 @@ theorem remark2_sharp_finset (hα0 : 0 < α) (hα1 : α < 1) (hQ : Q.Nonempty) :
   have hu := memL2_radialForm (Q := Q) hα0 hF fun s hs ↦ (hC s hs).1
   have hf := memL2_radialDbar (Q := Q) hα0 hα1 hF hC
   have huf : IsWeakDbar (dom (rhoBall n)) (radialForm F Q) (radialDbar F Q) :=
-    (IsWeakDbar.of_contDiffOn isOpen_dom_ball fun J ↦
+    (IsWeakDbar.of_contDiffOn isOpen_domBall fun J ↦
       (contDiffOn_radialForm hF J).of_le (by simp)).congr_ae (fun _ ↦ .rfl) fun J ↦
-        (ae_restrict_iff' isOpen_dom_ball.measurableSet).2
+        (ae_restrict_iff' measurableSet_domBall).2
           (.of_forall fun z hz ↦ dbar_radialForm hF hz J)
   have h0 : ∀ φ : Form n, ip (rhoBall n) α φ 0 = 0 := fun φ ↦ by
-    rw [ip, setIntegral_congr_fun (g := 0) isOpen_dom_ball.measurableSet fun z _ ↦
+    rw [ip, setIntegral_congr_fun (g := 0) measurableSet_domBall fun z _ ↦
       density_eq_zero (.inr fun J ↦ rfl)]
     simp
   have hne : ip (rhoBall n) α (radialDbar F Q) (radialDbar F Q) ≠ 0 := fun h ↦ by
     have hae := ae_eq_zero_of_ip_self hρ hα0 hf h Q
-    have := Measure.eqOn_open_of_ae_eq hae isOpen_dom_ball
+    have := Measure.eqOn_open_of_ae_eq hae isOpen_domBall
       (contDiffOn_radialDbar hF Q).continuousOn continuousOn_const zero_mem_dom_rhoBall
     have hr : 1 + rhoBall n 0 = 0 := by simp [rhoBall]
     rw [radialDbar, hr, hF0] at this

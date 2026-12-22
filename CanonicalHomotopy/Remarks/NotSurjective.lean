@@ -32,14 +32,14 @@ def shell (n : ℕ) (t : ℝ) : Set (Fin n → ℂ) := {z | rhoBall n z < 0 ∧ 
 theorem shell_subset (t : ℝ) : shell n t ⊆ dom (rhoBall n) := fun _ h ↦ h.1
 
 theorem measurableSet_shell (t : ℝ) : MeasurableSet (shell n t) :=
-  isOpen_dom_ball.measurableSet.inter
+  measurableSet_domBall.inter
     (isClosed_le contDiff_rhoBall'.continuous.neg continuous_const).measurableSet
 
 theorem volume_dom_rhoBall_ne_top : volume (dom (rhoBall n)) ≠ ⊤ :=
   (isDefining_rhoBall n).isBounded.measure_lt_top.ne
 
 theorem volume_real_dom_pos : 0 < volume.real (dom (rhoBall n)) :=
-  ENNReal.toReal_pos (isOpen_dom_ball.measure_pos _ ⟨0, zero_mem_dom_rhoBall⟩).ne'
+  ENNReal.toReal_pos (isOpen_domBall.measure_pos _ ⟨0, zero_mem_dom_rhoBall⟩).ne'
     volume_dom_rhoBall_ne_top
 
 theorem volume_real_shell_le {t : ℝ} (h0 : 0 ≤ t) (h1 : t < 1) :
@@ -67,7 +67,7 @@ theorem volume_real_shell_le {t : ℝ} (h0 : 0 ≤ t) (h1 : t < 1) :
       ENNReal.toReal_ofReal (abs_nonneg _), abs_of_nonneg (pow_nonneg (by linarith) _),
       measureReal_def]
   have hb := one_add_mul_le_pow (a := -t) (by linarith) n
-  rw [he, measureReal_sdiff hsub (isOpen_dom_ball.smul₀ hs.ne').measurableSet
+  rw [he, measureReal_sdiff hsub (isOpen_domBall.smul₀ hs.ne').measurableSet
     volume_dom_rhoBall_ne_top, hv]
   have hV := volume_real_dom_pos (n := n)
   rw [← sub_eq_add_neg] at hb
@@ -198,7 +198,7 @@ theorem volume_le_of_weak (hα1 : α ≤ 1) (hM : ∀ t, |deriv Real.smoothTrans
   set V := volume.real D
   set S := shell n (2 * ε)
   set g : (Fin n → ℂ) → ℝ := fun z ↦ (-rhoBall n z) ^ (α - 2) * ‖u z‖ ^ 2
-  have hD : MeasurableSet D := isOpen_dom_ball.measurableSet
+  have hD : MeasurableSet D := measurableSet_domBall
   have hS : MeasurableSet S := measurableSet_shell _
   have hSD : S ⊆ D := shell_subset _
   have hM0 : 0 ≤ M := (abs_nonneg _).trans (hM 0)
@@ -294,7 +294,7 @@ theorem not_weak_of_integrableOn (hα1 : α ≤ 1) (j : Fin n) {u : (Fin n → �
 /-- On functions the norm of `L²_{α-1}` of the ball dominates `∫ (1-|z|²)^{α-2} |u|²`. -/
 theorem integrableOn_of_memL2 {u : Form n} (hu : MemL2 (rhoBall n) (α - 1) u) :
     IntegrableOn (fun z ↦ (-rhoBall n z) ^ (α - 2) * ‖u ∅ z‖ ^ 2) (dom (rhoBall n)) := by
-  have hD := (isOpen_dom_ball (n := n)).measurableSet
+  have hD := (isOpen_domBall (n := n)).measurableSet
   have hc : ContinuousOn (fun z ↦ (-rhoBall n z) ^ (α - 2)) (dom (rhoBall n)) :=
     contDiff_rhoBall'.continuous.neg.continuousOn.rpow_const fun z hz ↦ .inl (neg_pos.2 hz).ne'
   refine Integrable.mono' (hu.integrable.norm.const_mul (2 ^ n)⁻¹)
@@ -337,7 +337,7 @@ theorem remark2_not_surjective (hα0 : 0 < α) (hα1 : α ≤ 1) (hn : 0 < n) : 
     ext z
     simp [f, basisForm, this]
   · rw [← h0]
-    exact IsWeakDbar.of_contDiffOn isOpen_dom_ball fun _ ↦ contDiffOn_const
+    exact IsWeakDbar.of_contDiffOn isOpen_domBall fun _ ↦ contDiffOn_const
   · refine not_weak_of_integrableOn hα1 j (integrableOn_of_memL2 hu) fun φ hφ ↦ ?_
     simpa [f, basisForm, sgn, Finset.filter_singleton] using h φ hφ {j}
 

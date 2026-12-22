@@ -35,6 +35,16 @@ def PQBall (f : PQForm n) : Prop := ∀ I, BallSmooth (f I)
 
 theorem PQSmooth.pqBall (h : PQSmooth f) : PQBall f := fun I ↦ (h I).ballSmooth
 
+/-- A form of bidegree `(p,q)` with `q ≠ 0` has no component of degree `(·,0)`. -/
+theorem IsBidegree.apply_empty_right {p q : ℕ} (h : IsBidegree p q f) (hq : q ≠ 0)
+    (I : Finset (Fin n)) : f I ∅ = 0 :=
+  h I ∅ (.inr (by rw [Finset.card_empty]; exact hq.symm))
+
+/-- A form of bidegree `(p,q)` with `p ≠ 0` has no component of degree `(0,·)`. -/
+theorem IsBidegree.apply_empty_left {p q : ℕ} (h : IsBidegree p q f) (hp : p ≠ 0)
+    (J : Finset (Fin n)) : f ∅ J = 0 :=
+  h ∅ J (.inl (by rw [Finset.card_empty]; exact hp.symm))
+
 namespace EqBall
 
 theorem of_ballEq (h : ∀ I, BallEq (f I) (g I)) : EqBall f g := h
@@ -204,6 +214,13 @@ theorem mask_empty (u : Form n) : mask u ∅ = 0 := by simp [mask]
 theorem mask_eq (h : u ∅ = 0) : mask u = u := by
   ext J z; by_cases hJ : J = ∅ <;> simp [mask, hJ, h]
 
+theorem _root_.CH.SmoothUpTo.mask (h : SmoothUpTo (rhoBall n) u) :
+    SmoothUpTo (rhoBall n) (mask u) := fun J ↦ by
+  by_cases hJ : J = ∅
+  · simp only [CH.mask, hJ, ite_true]
+    exact contDiffOn_const (c := (0 : ℂ))
+  · simpa [CH.mask, hJ] using h J
+
 theorem BallSmooth.mask (h : BallSmooth u) : BallSmooth (mask u) := fun J ↦ by
   by_cases hJ : J = ∅
   · simpa [CH.mask, hJ] using FunSmooth.zero (n := n)
@@ -234,12 +251,7 @@ theorem isCanonical_opK (hα : 0 < α) (hf : PQBall f) (I : Finset (Fin n)) :
     by_cases hJ : J = ∅
     · simp [mask, hJ]
     · simpa [mask, hJ] using (e J hz).symm
-  have hs' : SmoothUpTo (rhoBall n) (mask s) := fun J ↦ by
-    by_cases hJ : J = ∅
-    · simp only [mask, hJ, ite_true]
-      exact contDiffOn_const (c := (0 : ℂ))
-    · simpa [mask, hJ] using hs J
-  obtain ⟨u, hu, h⟩ := theorem52_canonical hα hs' (mask_empty s)
+  obtain ⟨u, hu, h⟩ := theorem52_canonical hα hs.mask (mask_empty s)
   have h : ∃ u, SmoothUpTo (rhoBall n) u ∧
       IsCanonical (rhoBall n) α (fun J ↦ if J = ∅ then 0 else f I J) u :=
     ⟨u, hu, h.congr e'.aeForm (mask_empty _) (AEForm.refl u)⟩
@@ -339,7 +351,8 @@ theorem pqDbar_opK (hα : 0 < α) (hf : PQBall f) (h0 : ∀ I, EqOn (f I ∅) 0 
 theorem mask_lieDz (j : Fin n) (u : Form n) : mask (lieDz j u) = lieDz j (mask u) := by
   ext J z
   by_cases hJ : J = ∅
-  · simpa [mask, hJ, lieDz] using (dz_const_smul j 0 (0 : (Fin n → ℂ) → ℂ) z).symm
+  · simp only [mask, lieDz, hJ, ite_true]
+    exact (dz_const (j := j) (0 : ℂ)).symm
   · simp [mask, hJ, lieDz]
 
 theorem pqD_eq_sum (f : PQForm n) (I : Finset (Fin n)) :
@@ -409,8 +422,8 @@ theorem prop62_proj (hα : 0 < α) (hf : PQSmooth f) :
 /-- `opQ` is `∂̄K_α` on `(p,q)`-forms with `q ≥ 1`. -/
 theorem opQ_eq_pqDbar_opK {p q : ℕ} (hα : 0 < α) (hf : PQSmooth f) (hq : 1 ≤ q)
     (hd : IsBidegree p q f) : EqBall (opQ α f) (pqDbar (opK α f)) := by
-  have h0 : ∀ I, EqOn (f I ∅) 0 (dom (rhoBall n)) := fun I z _ ↦ by
-    rw [hd I ∅ (.inr (by simp; lia))]
+  have h0 : ∀ I, EqOn (f I ∅) 0 (dom (rhoBall n)) := fun I z _ ↦
+    congrFun (hd.apply_empty_right (by lia) I) z
   exact fun I J z hz ↦ (pqDbar_opK hα hf.pqBall h0 I J hz).symm
 
 /-- The homotopy formula in every bidegree: `K_α ∂̄f = f - ∂̄K_α f`, and `K_α ∂̄f = f - P_α f` on
@@ -421,8 +434,8 @@ theorem homotopy_pq_proj (hα : 0 < α) (hf : PQSmooth f) :
 /-- The homotopy formula for `(p,q)`-forms, `q ≥ 1`. -/
 theorem homotopy_pq {p q : ℕ} (hα : 0 < α) (hf : PQSmooth f) (hq : 1 ≤ q)
     (hd : IsBidegree p q f) : EqBall (pqDbar (opK α f) + opK α (pqDbar f)) f := by
-  have h0 : ∀ I, EqOn (f I ∅) 0 (dom (rhoBall n)) := fun I z _ ↦ by
-    rw [hd I ∅ (.inr (by simp; lia))]
+  have h0 : ∀ I, EqOn (f I ∅) 0 (dom (rhoBall n)) := fun I z _ ↦
+    congrFun (hd.apply_empty_right (by lia) I) z
   have h1 := (pqDbar_opK hα hf.pqBall h0).add (opK_pqDbar hα hf.pqBall)
   simpa using h1
 

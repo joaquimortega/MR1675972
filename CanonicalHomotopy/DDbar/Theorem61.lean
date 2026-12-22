@@ -42,7 +42,7 @@ theorem AEForm.eventually (h : AEForm ρ f g) :
   filter_upwards [ae_all_iff.2 h] with z hz using funext hz
 
 theorem BallEq.aeForm (h : BallEq f g) : AEForm (rhoBall n) f g := fun J ↦
-  (ae_restrict_iff' isOpen_dom_ball.measurableSet).2 (.of_forall fun _ hz ↦ h J hz)
+  (ae_restrict_iff' measurableSet_domBall).2 (.of_forall fun _ hz ↦ h J hz)
 
 theorem BallEq.symm (h : BallEq f g) : BallEq g f := fun J ↦ (h J).symm
 
@@ -194,16 +194,16 @@ theorem BallSmooth.memL2 (hα : 0 < α) (h : BallSmooth f) : MemL2 (rhoBall n) �
   exact (MemL2.of_smoothUpTo (isDefining_rhoBall n) hα hg).congr_ae e.symm.aeForm
 
 theorem BallSmooth.isWeakDbar (h : BallSmooth f) : IsWeakDbar (dom (rhoBall n)) f (CH.dbar f) :=
-  .of_contDiffOn isOpen_dom_ball h.contDiffOn_one
+  .of_contDiffOn isOpen_domBall h.contDiffOn_one
 
 theorem BallSmooth.locallyIntegrableOn (h : BallSmooth f) (J : Finset (Fin n)) :
     LocallyIntegrableOn (f J) (dom (rhoBall n)) :=
-  (h J).contDiffOn.continuousOn.locallyIntegrableOn isOpen_dom_ball.measurableSet
+  (h J).contDiffOn.continuousOn.locallyIntegrableOn measurableSet_domBall
 
 /-- Two forms that are continuous on the open ball and agree almost everywhere are equal. -/
 theorem AEForm.ballEq (h : AEForm (rhoBall n) f g) (hf : BallSmooth f) (hg : BallSmooth g) :
     BallEq f g := fun J ↦
-  Measure.eqOn_open_of_ae_eq (h J) isOpen_dom_ball (hf J).contDiffOn.continuousOn
+  Measure.eqOn_open_of_ae_eq (h J) isOpen_domBall (hf J).contDiffOn.continuousOn
     (hg J).contDiffOn.continuousOn
 
 /-- Forms smooth on the closed ball that agree on the open ball agree on the closed ball. -/
@@ -215,7 +215,7 @@ theorem BallEq.closure (h : BallEq f g) (hf : SmoothUpTo (rhoBall n) f)
 /-- The weak `∂̄` of a function smooth on the ball is the classical one. -/
 theorem IsWeakDbar.ballEq (h : IsWeakDbar (dom (rhoBall n)) u f) (hu : BallSmooth u)
     (hf : BallSmooth f) : BallEq f (dbar u) :=
-  AEForm.ballEq (h.ae_eq isOpen_dom_ball hu.isWeakDbar hf.locallyIntegrableOn
+  AEForm.ballEq (h.ae_eq isOpen_domBall hu.isWeakDbar hf.locallyIntegrableOn
     hu.dbar.locallyIntegrableOn) hf hu.dbar
 
 /-- `∂̄*_α` of a smooth form is orthogonal to the `∂̄`-closed forms. -/
@@ -267,7 +267,7 @@ theorem IsCoclosedL2.lieDz (hα : 0 < α) (hw : BallSmooth w)
   have h1 := (hs.lieDz j).isCoclosedL2_dbarStarBall (α := α + 1) (by linarith)
   refine h1.congr (BallEq.symm fun J z hz ↦ ?_).aeForm
   rw [lieDz_ballEq (e'.trans e) j J hz]
-  exact prop32 j isOpen_dom_ball
+  exact prop32 j isOpen_domBall
     (fun J ↦ (hs J).contDiffOn.of_le (by norm_cast)) J hz
 
 /-- **Theorem 6.1 (6.1)** for forms that are smooth on the ball. -/
@@ -276,9 +276,8 @@ theorem IsProj.lieDz (hα : 0 < α) (j : Fin n) (hf : BallSmooth f) (hu : BallSm
   have hα' : 0 < α + 1 := by linarith
   refine ⟨(hf.lieDz j).memL2 hα', (BallSmooth.isClosedL2_iff hα' (hu.lieDz j)).2 ?_, ?_⟩
   · refine (lieDz_dbar_ballEq hu j).symm.trans
-      ((lieDz_ballEq ((BallSmooth.isClosedL2_iff hα hu).1 h.2.1) j).trans fun J z _ ↦ ?_)
-    have := dz_const_smul j 0 (0 : (Fin n → ℂ) → ℂ) z
-    simpa [CH.lieDz] using this
+      ((lieDz_ballEq ((BallSmooth.isClosedL2_iff hα hu).1 h.2.1) j).trans fun _ z _ ↦ ?_)
+    exact dz_const (j := j) (0 : ℂ)
   · exact (h.2.2.lieDz hα (hf.sub hu) j).congr (lieDz_sub_ballEq hf hu j).aeForm
 
 /-- **Theorem 6.1 (6.2)** for forms that are smooth on the ball. -/
@@ -294,8 +293,9 @@ theorem IsCanonical.lieDz (hα : 0 < α) (j : Fin n) (hf : BallSmooth f) (hu : B
     (h2.congr_ae (AEForm.refl u) (hp.ae_unique hρ hα k)).ballEq hu hp'.ballSmooth
   refine ⟨?_, h1.lieDz hα hu j, _, k.lieDz hα j hf hp'.ballSmooth, ?_⟩
   · ext z
-    have := dz_const_smul j 0 (0 : (Fin n → ℂ) → ℂ) z
-    simpa [CH.lieDz, h0] using this
+    change dz j (f ∅) z = 0
+    rw [h0]
+    exact dz_const (j := j) (0 : ℂ)
   · exact (hu.lieDz j).isWeakDbar.congr_ae (AEForm.refl _)
       ((lieDz_ballEq h3 j).trans (lieDz_dbar_ballEq hu j)).symm.aeForm
 

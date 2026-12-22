@@ -318,9 +318,10 @@ theorem theorem63_c2 (hα : 0 < α) (hθ : PQSmooth θ) (hq : 1 ≤ q) (hd : IsB
     EqBall (Complex.I • pqD (pqDbar (opMdd α θ))) (opD (α + 1) θ) ∧
       EqBall (opD (α + 1) θ) (θ - opRd (α + 1) θ) := by
   refine ⟨?_, opD_eq_sub_opRd (by linarith) hθ.pqBall⟩
-  have hq' : #(∅ : Finset (Fin n)) ≠ q := by simp; lia
-  have h0 : ∀ I, EqOn (θ I ∅) 0 (dom (rhoBall n)) := fun I z _ ↦ by rw [hd I ∅ (.inr hq')]
-  have h1 : BallEq (θ ∅) 0 := fun J z _ ↦ by rw [hd ∅ J (.inl hq')]; rfl
+  have hq' : q ≠ 0 := by lia
+  have h0 : ∀ I, EqOn (θ I ∅) 0 (dom (rhoBall n)) := fun I z _ ↦
+    congrFun (hd.apply_empty_right hq' I) z
+  have h1 : BallEq (θ ∅) 0 := fun J z _ ↦ congrFun (hd.apply_empty_left hq' J) z
   have e1 := ddbar_opKbar_opK hα hθ.pqBall h0 h1
   have e2 := ddbar_opK_opKbar hα hθ.pqBall h0 h1
   have hA := (pqSmooth_opKbar α (opK (α + 1) θ)).pqBall

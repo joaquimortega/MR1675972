@@ -35,7 +35,7 @@ theorem ip_dbar_disc (φ : Form 1) : ip (rhoBall 1) α (dbar φ) f =
   rw [ip]
   congr 1
   rw [← integral_const_mul]
-  refine setIntegral_congr_fun (isOpen_dom_ball (n := 1)).measurableSet fun z hz ↦ ?_
+  refine setIntegral_congr_fun (isOpen_domBall (n := 1)).measurableSet fun z hz ↦ ?_
   have h0 : ∀ J, J ≠ Finset.univ → dbar φ J z = 0 := fun J hJ ↦ by
     have : J = ∅ := by
       rw [← Finset.card_eq_zero]
@@ -62,7 +62,7 @@ theorem ip_dbar_disc_eq_zero_iff (hα : 0 < α) :
 
 theorem integrableOn_discWeight (hα : 0 < α) (hf : MemL2 (rhoBall 1) α f) :
     IntegrableOn (discWeight α f) (dom (rhoBall 1)) := by
-  have hD := (isOpen_dom_ball (n := 1)).measurableSet
+  have hD := (isOpen_domBall (n := 1)).measurableSet
   have hc : ContinuousOn (fun z ↦ (((-rhoBall 1 z) ^ α : ℝ) : ℂ)) (dom (rhoBall 1)) :=
     Complex.continuous_ofReal.comp_continuousOn
       (contDiff_rhoBall'.continuous.neg.continuousOn.rpow_const fun _ _ ↦ .inr hα.le)
@@ -170,7 +170,7 @@ theorem remark2_kernel_disc (hα : 0 < α) (hf : MemL2 (rhoBall 1) α f) :
       ∃ h : ℂ → ℂ, DifferentiableOn ℂ h (Metric.ball 0 1) ∧
         ∀ᵐ z ∂volume.restrict (dom (rhoBall 1)),
           f {0} z = ((-rhoBall 1 z) ^ (-α) : ℝ) * conj (h (z 0)) := by
-  have hD := (isOpen_dom_ball (n := 1)).measurableSet
+  have hD := (isOpen_domBall (n := 1)).measurableSet
   rw [ip_dbar_disc_eq_zero_iff hα]
   have key : ∀ h : ℂ → ℂ, (∀ᵐ z ∂volume.restrict (dom (rhoBall 1)),
       f {0} z = ((-rhoBall 1 z) ^ (-α) : ℝ) * conj (h (z 0))) ↔
@@ -228,7 +228,7 @@ theorem remark2_kernel_disc (hα : 0 < α) (hf : MemL2 (rhoBall 1) α f) :
     have hs : ∀ J, ContDiffOn ℝ 1 (u J) (dom (rhoBall 1)) := fun _ ↦
       ((hh.contDiffOn Metric.isOpen_ball).restrict_scalars ℝ).comp
         (contDiff_apply ℝ (fun _ ↦ ℂ) 0).contDiffOn fun z hz ↦ mem_dom_disc.1 hz
-    have h1 := IsWeakDbar.of_contDiffOn isOpen_dom_ball hs ψ hψ {0}
+    have h1 := IsWeakDbar.of_contDiffOn isOpen_domBall hs ψ hψ {0}
     have h2 : ∀ z ∈ dom (rhoBall 1), dbar u {0} z * ψ z = 0 := fun z hz ↦ by
       have hd := (hh.differentiableAt (Metric.isOpen_ball.mem_nhds (mem_dom_disc.1 hz)))
       have hp : HasFDerivAt (fun z : Fin 1 → ℂ ↦ z 0) (ContinuousLinearMap.proj (R := ℝ) 0) z :=

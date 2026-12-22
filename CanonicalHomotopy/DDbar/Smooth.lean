@@ -6,6 +6,7 @@ Authors: Joaquim Ortega-Cerdà
 module
 
 public import CanonicalHomotopy.Regularity
+public import CanonicalHomotopy.BoundaryKernel.Exterior
 
 /-!
 # Calculus of forms that are smooth up to the boundary of the ball
@@ -27,32 +28,8 @@ variable {n : ℕ} {α : ℝ} {f g : Form n}
 
 /-! ### The ball -/
 
-theorem isOpen_dom_ball : IsOpen (dom (rhoBall n)) := by
-  have : Continuous (rhoBall n) := by unfold rhoBall; fun_prop
-  exact isOpen_lt this continuous_const
-
-theorem convex_dom_rhoBall : Convex ℝ (dom (rhoBall n)) := by
-  have h : ConvexOn ℝ univ (rhoBall n) := by
-    have h1 : ∀ j : Fin n, ConvexOn ℝ univ fun z : Fin n → ℂ ↦ ‖z j‖ ^ 2 := fun j ↦
-      ((convexOn_norm convex_univ).comp_linearMap
-        (LinearMap.proj (R := ℝ) (φ := fun _ : Fin n ↦ ℂ) j)).pow (fun _ _ ↦ norm_nonneg _) 2
-    have h2 : ConvexOn ℝ univ fun z : Fin n → ℂ ↦ ∑ j, ‖z j‖ ^ 2 := by
-      have := Finset.sum_induction (fun j (z : Fin n → ℂ) ↦ ‖z j‖ ^ 2) (ConvexOn ℝ univ)
-        (fun _ _ ↦ ConvexOn.add) (convexOn_const 0 convex_univ) (s := Finset.univ) fun j _ ↦ h1 j
-      convert this using 1
-      ext z; simp
-    have h3 := h2.add (convexOn_const (-1) convex_univ)
-    have e : rhoBall n = (fun z : Fin n → ℂ ↦ ∑ j, ‖z j‖ ^ 2) + fun _ ↦ -1 := by
-      ext z; simp [rhoBall, sub_eq_add_neg]
-    rwa [e]
-  simpa [dom] using h.convex_lt 0
-
 theorem zero_mem_dom_rhoBall : (0 : Fin n → ℂ) ∈ dom (rhoBall n) := by
   simp [dom, rhoBall]
-
-theorem uniqueDiffOn_closure_rhoBall : UniqueDiffOn ℝ (closure (dom (rhoBall n))) :=
-  uniqueDiffOn_convex convex_dom_rhoBall.closure
-    ⟨0, mem_interior.2 ⟨_, subset_closure, isOpen_dom_ball, zero_mem_dom_rhoBall⟩⟩
 
 /-! ### The derivatives -/
 
@@ -99,7 +76,7 @@ theorem contDiffOn (h : FunSmooth u) : ContDiffOn ℝ ∞ u (dom (rhoBall n)) :=
 
 theorem contDiffAt (h : FunSmooth u) {z : Fin n → ℂ} (hz : z ∈ dom (rhoBall n)) :
     ContDiffAt ℝ ∞ u z :=
-  h.contDiffOn.contDiffAt (isOpen_dom_ball.mem_nhds hz)
+  h.contDiffOn.contDiffAt (isOpen_domBall.mem_nhds hz)
 
 theorem differentiableAt (h : FunSmooth u) {z : Fin n → ℂ} (hz : z ∈ dom (rhoBall n)) :
     DifferentiableAt ℝ u z :=
@@ -137,9 +114,10 @@ theorem conjugate (hu : FunSmooth u) : FunSmooth (fun z ↦ conj (u z)) :=
 theorem fderiv_apply (hu : FunSmooth u) (a : Fin n → ℂ) : FunSmooth (fun z ↦ fderiv ℝ u z a) := by
   obtain ⟨v, hv, e⟩ := hu
   refine ⟨fun z ↦ fderivWithin ℝ v (closure (dom (rhoBall n))) z a,
-    (hv.fderivWithin uniqueDiffOn_closure_rhoBall (by simp)).clm_apply contDiffOn_const,
+    (hv.fderivWithin
+      (uniqueDiffOn_closure_dom (isDefining_rhoBall n)) (by simp)).clm_apply contDiffOn_const,
     fun z hz ↦ ?_⟩
-  have hz' := isOpen_dom_ball.mem_nhds hz
+  have hz' := isOpen_domBall.mem_nhds hz
   simp only [(e.eventuallyEq_of_mem hz').fderiv_eq,
     fderivWithin_of_mem_nhds (Filter.mem_of_superset hz' subset_closure)]
 
@@ -204,17 +182,17 @@ theorem BallSmooth.sub (hf : BallSmooth f) (hg : BallSmooth g) : BallSmooth (f -
 
 theorem dbar_ballEq (h : BallEq f g) : BallEq (dbar f) (dbar g) := fun J z hz ↦ by
   simp only [dbar]
-  exact Finset.sum_congr rfl fun j _ ↦ by rw [dzbar_eqOn isOpen_dom_ball (h _) j hz]
+  exact Finset.sum_congr rfl fun j _ ↦ by rw [dzbar_eqOn isOpen_domBall (h _) j hz]
 
 theorem lieDz_ballEq (h : BallEq f g) (j : Fin n) : BallEq (lieDz j f) (lieDz j g) :=
-  fun J ↦ dz_eqOn isOpen_dom_ball (h J) j
+  fun J ↦ dz_eqOn isOpen_domBall (h J) j
 
 theorem dbarStarBall_ballEq (h : BallEq f g) (α : ℝ) :
     BallEq (dbarStarBall α f) (dbarStarBall α g) := fun J z hz ↦ by
   simp only [dbarStarBall]
   refine Finset.sum_congr rfl fun j _ ↦ ?_
-  rw [dz_eqOn isOpen_dom_ball (h _) j hz, h _ hz]
-  simp only [dz_eqOn isOpen_dom_ball (h _) _ hz]
+  rw [dz_eqOn isOpen_domBall (h _) j hz, h _ hz]
+  simp only [dz_eqOn isOpen_domBall (h _) _ hz]
 
 /-- `∂/∂z_j` commutes with `∂̄`. -/
 theorem lieDz_dbar_ballEq (h : BallSmooth f) (j : Fin n) :
@@ -297,11 +275,7 @@ theorem dbar_dbar (h : BallSmooth f) : BallEq (dbar (dbar f)) 0 := fun J z hz �
       rw [sgn_mul_sgn_erase hj hk hjk, Finset.erase_right_comm,
         dzbar_dzbar_comm (((h _).contDiffAt hz).of_le (by norm_cast))]
       ring
-  have e3 : ∑ j ∈ J, ∑ k ∈ J, F j k = -∑ j ∈ J, ∑ k ∈ J, F j k := by
-    conv_lhs => rw [Finset.sum_comm]
-    simp only [← Finset.sum_neg_distrib]
-    exact Finset.sum_congr rfl fun j hj ↦ Finset.sum_congr rfl fun k hk ↦ e2 k hk j hj
   rw [e1]
-  exact self_eq_neg.1 e3
+  exact Kernel.sum_sum_antisymm J F e2
 
 end CH

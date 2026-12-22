@@ -49,7 +49,7 @@ private theorem opK_apply_eq_zero (hα : 0 < α) (hf : PQSmooth f) {I J : Finset
     (pqSmooth_opK α f I J).continuousOn
   have h0 : EqOn (opK α f I J) 0 (dom (rhoBall n)) :=
     Measure.eqOn_open_of_ae_eq ((Kernel.opK_ae_eq_opKInt hα hf I J).trans (ae_of_all _ h))
-      isOpen_dom_ball (hc.mono subset_closure) continuousOn_const
+      isOpen_domBall (hc.mono subset_closure) continuousOn_const
   exact h0.of_subset_closure hc continuousOn_const subset_closure Subset.rfl hz
 
 /-- `K_α` maps `(p,q+1)`-forms to `(p,q)`-forms. -/
