@@ -116,12 +116,14 @@ theorem nrm_add_le (hz : nsq z ≤ 1) (v w : Finset (Fin n) → ℂ) :
   simp only [nrm_eq_norm hz, nrmVec_add]
   exact norm_add_le _ _
 
+theorem nrmSq_smul (c : ℂ) (z : Fin n → ℂ) (v : Finset (Fin n) → ℂ) :
+    nrmSq z (c • v) = ‖c‖ ^ 2 * nrmSq z v := by
+  simp only [nrmSq, CH.wedge_smul, Pi.smul_apply, smul_eq_mul, norm_mul, mul_pow, ← mul_sum]
+  ring
+
 theorem nrm_smul (c : ℂ) (z : Fin n → ℂ) (v : Finset (Fin n) → ℂ) :
     nrm z (c • v) = ‖c‖ * nrm z v := by
-  have h : nrmSq z (c • v) = ‖c‖ ^ 2 * nrmSq z v := by
-    simp only [nrmSq, CH.wedge_smul, Pi.smul_apply, smul_eq_mul, norm_mul, mul_pow, ← mul_sum]
-    ring
-  rw [nrm, nrm, h, Real.sqrt_mul (sq_nonneg _), Real.sqrt_sq (norm_nonneg _)]
+  rw [nrm, nrm, nrmSq_smul, Real.sqrt_mul (sq_nonneg _), Real.sqrt_sq (norm_nonneg _)]
 
 /-- The Euclidean length of `a ∧ v`. -/
 theorem sum_norm_wedge_sq_le (a : Fin n → ℂ) (v : Finset (Fin n) → ℂ) :
@@ -129,8 +131,7 @@ theorem sum_norm_wedge_sq_le (a : Fin n → ℂ) (v : Finset (Fin n) → ℂ) :
   set ab : Fin n → ℂ := fun j ↦ conj (a j) with hab
   have hsq (w : Finset (Fin n) → ℂ) : ∑ J, w J * conj (w J) = ((∑ J, ‖w J‖ ^ 2 : ℝ) : ℂ) := by
     simp [Complex.mul_conj']
-  have hsum : ∑ j, ab j * a j = ((CH.Kernel.nsq a : ℝ) : ℂ) := by
-    simp [hab, nsq, Complex.conj_mul']
+  have hsum : ∑ j, ab j * a j = ((CH.Kernel.nsq a : ℝ) : ℂ) := bdot_self a
   have h2 : ∑ J, v J * conj (wedge a (contract ab v) J) =
       ((∑ J, ‖contract ab v J‖ ^ 2 : ℝ) : ℂ) := by
     have h := congrArg conj (sum_wedge_mul_conj a (contract ab v) v)
@@ -156,13 +157,9 @@ theorem ballInner_eq_sum_opG (z : Fin n → ℂ) (u g : Finset (Fin n) → ℂ) 
     smul_eq_mul, map_add, map_mul, Complex.conj_ofReal, mul_add, sum_add_distrib, mul_sum,
     mul_left_comm (u _)]
 
-private theorem sum_conj_mul_self (z : Fin n → ℂ) :
-    ∑ j, conj (z j) * z j = ((nsq z : ℝ) : ℂ) := by
-  simp [nsq, Complex.conj_mul']
-
 theorem wedge_opG (z : Fin n → ℂ) (g : Finset (Fin n) → ℂ) : wedge z (opG z g) = wedge z g := by
   have h := CH.contract_wedge (fun j ↦ conj (z j)) z (wedge z g)
-  rw [wedge_self, sum_conj_mul_self] at h
+  rw [wedge_self, show ∑ j, conj (z j) * z j = (nsq z : ℂ) from bdot_self z] at h
   have h0 : contract (fun j ↦ conj (z j)) (0 : Finset (Fin n) → ℂ) = 0 := by
     ext; simp [contract]
   rw [h0, eq_comm, sub_eq_zero] at h
@@ -177,7 +174,8 @@ theorem smul_opG_add_wedge (z : Fin n → ℂ) (g : Finset (Fin n) → ℂ) :
   have h : contract (fun j ↦ conj (z j)) (opG z g) =
       ((1 - nsq z : ℝ) : ℂ) • contract (fun j ↦ conj (z j)) g := by
     rw [opG, CH.contract_add, CH.contract_smul, contract_self, add_zero]
-  rw [h, CH.wedge_smul, opG, CH.contract_wedge, sum_conj_mul_self]
+  rw [h, CH.wedge_smul, opG, CH.contract_wedge,
+    show ∑ j, conj (z j) * z j = (nsq z : ℂ) from bdot_self z]
   ext J
   simp only [Pi.add_apply, Pi.smul_apply, Pi.sub_apply, smul_eq_mul]
   push_cast
@@ -191,17 +189,19 @@ theorem opG_eq_zero_of_card {q : ℕ} (hg : ∀ J, #J ≠ q → g J = 0) {J : Fi
 
 /-! ### `(p,q)`-forms -/
 
-private theorem wedge_comm_pq (z : Fin n → ℂ) (F : Finset (Fin n) → Finset (Fin n) → ℂ)
+/-- The wedge product in the `I`-index commutes with `a ∧` in the `J`-index. -/
+theorem wedge_wedge_index (a b : Fin n → ℂ) (F : Finset (Fin n) → Finset (Fin n) → ℂ)
     (I J : Finset (Fin n)) :
-    wedge z (fun J' ↦ wedge (fun j ↦ conj (z j)) (F · J') I) J =
-      wedge (fun j ↦ conj (z j)) (fun I' ↦ wedge z (F I') J) I := by
+    wedge b (fun J' ↦ wedge a (fun I' ↦ F I' J') I) J =
+      wedge a (fun I' ↦ wedge b (F I') J) I := by
   simp only [wedge, mul_sum]
   rw [sum_comm]
-  exact sum_congr rfl fun i _ ↦ sum_congr rfl fun j _ ↦ by ring
+  exact sum_congr rfl fun _ _ ↦ sum_congr rfl fun _ _ ↦ by ring
 
 theorem pqNrmSq_eq_mixNrmSq (z : Fin n → ℂ) (F : Finset (Fin n) → Finset (Fin n) → ℂ) :
     pqNrmSq z F = mixNrmSq z z F := by
-  simp only [pqNrmSq, mixNrmSq, nrmSq, neg_rhoBall, wedge_comm_pq, sum_add_distrib, ← mul_sum]
+  simp only [pqNrmSq, mixNrmSq, nrmSq, neg_rhoBall, wedge_wedge_index (fun j ↦ conj (z j)) z,
+    sum_add_distrib, ← mul_sum]
   ring
 
 theorem mixNrmSq_nonneg (hz : nsq z ≤ 1) (hζ : nsq ζ ≤ 1)
@@ -214,9 +214,6 @@ theorem mixNrmSq_nonneg (hz : nsq z ≤ 1) (hζ : nsq ζ ≤ 1)
 theorem mixNrmSq_of_eq_zero (hF : ∀ I, I ≠ ∅ → F I = 0) (z ζ : Fin n → ℂ) :
     mixNrmSq z ζ F = nrmSq ζ (F ∅) := by
   have h0 : nrmSq ζ (0 : Finset (Fin n) → ℂ) = 0 := by simp [nrmSq, wedge]
-  have hsmul (c : ℂ) (v : Finset (Fin n) → ℂ) : nrmSq ζ (c • v) = ‖c‖ ^ 2 * nrmSq ζ v := by
-    simp only [nrmSq, CH.wedge_smul, Pi.smul_apply, smul_eq_mul, norm_mul, mul_pow, ← mul_sum]
-    ring
   have h1 : ∑ I, nrmSq ζ (F I) = nrmSq ζ (F ∅) :=
     Fintype.sum_eq_single _ fun I hI ↦ by rw [hF I hI, h0]
   have hsing (j : Fin n) : (fun J ↦ wedge (fun k ↦ conj (z k)) (F · J) {j}) = conj (z j) • F ∅ := by
@@ -227,7 +224,7 @@ theorem mixNrmSq_of_eq_zero (hF : ∀ I, I ≠ ∅ → F I = 0) (z ζ : Fin n �
       nsq z * nrmSq ζ (F ∅) := by
     rw [← sum_subset (subset_univ (univ.image fun j : Fin n ↦ ({j} : Finset (Fin n)))),
       sum_image (fun _ _ _ _ h ↦ Finset.singleton_injective h), nsq, sum_mul]
-    · exact sum_congr rfl fun j _ ↦ by rw [hsing, hsmul, RCLike.norm_conj]
+    · exact sum_congr rfl fun j _ ↦ by rw [hsing, nrmSq_smul, RCLike.norm_conj]
     · intro I _ hI
       have : (fun J ↦ wedge (fun k ↦ conj (z k)) (F · J) I) = 0 := by
         ext J
@@ -274,7 +271,7 @@ theorem pqNrm_pqConj (f : PQForm n) (z : Fin n → ℂ) : pqNrm (pqConj f) z = p
       refine wedge_eq_mul_conj hz2 fun i hi ↦ ?_
       refine wedge_eq_mul_conj hz1 fun j hj ↦ ?_
       rw [hGF, card_erase_of_mem hi, card_erase_of_mem hj]
-    rw [h, hn, hzb, wedge_comm_pq z F J I]
+    rw [h, hn, hzb, wedge_wedge_index _ z F J I]
   have e : pqNrmSq z G = pqNrmSq z F := by
     simp only [pqNrmSq, ← hzb, h1, h2, h3, h4]
     rw [sum_comm (f := fun I J ↦ ‖F J I‖ ^ 2), sum_comm (f := fun I J ↦ ‖wedge z (F J) I‖ ^ 2),

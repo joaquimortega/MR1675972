@@ -40,6 +40,14 @@ private theorem dsq_mul (h0 : 1 - bdot ζ z ≠ 0) : (1 - absASq ζ z) * ‖1 - 
   have h : ‖1 - bdot ζ z‖ ^ 2 ≠ 0 := by positivity
   rw [one_sub_absASq h0, div_mul_cancel₀ _ h]
 
+private theorem one_sub_absASq_nonneg (hζ : nsq ζ ≤ 1) (hz : nsq z < 1) :
+    0 ≤ 1 - absASq ζ z :=
+  (mul_nonneg (by linarith) (sq_nonneg _)).trans (one_sub_absASq_ge hz hζ)
+
+private theorem one_sub_nsq_le' (hζ : nsq ζ ≤ 1) : 1 - nsq z ≤ 2 * ‖1 - bdot ζ z‖ := by
+  rw [← norm_one_sub_comm]
+  exact one_sub_nsq_le hζ
+
 private theorem sum_norm_add_sq_le {ι : Type*} (t : Finset ι) (x y : ι → ℂ) :
     ∑ J ∈ t, ‖x J + y J‖ ^ 2 ≤ 2 * ∑ J ∈ t, ‖x J‖ ^ 2 + 2 * ∑ J ∈ t, ‖y J‖ ^ 2 := by
   rw [mul_sum, mul_sum, ← sum_add_distrib]
@@ -75,15 +83,8 @@ theorem nsq_sub_le_mul (hζ : nsq ζ < 1) (hz : nsq z < 1) :
     ring
   have hH := nsq_sub_le hζ.le hz.le
   have hr : 1 - nsq ζ ≤ 2 * ‖1 - bdot ζ z‖ := one_sub_nsq_le hz.le
-  have hs : 1 - nsq z ≤ 2 * ‖1 - bdot ζ z‖ := by
-    have := one_sub_nsq_le (ζ := z) (z := ζ) hζ.le
-    rwa [norm_one_sub_comm] at this
-  have hd : 0 ≤ 1 - absASq ζ z := by
-    refine nonneg_of_mul_nonneg_left ?_ (pow_pos ha 2)
-    rw [e1]
-    have := nsq_nonneg (ζ - z)
-    have : 0 ≤ 1 - nsq z := by linarith
-    positivity
+  have hs : 1 - nsq z ≤ 2 * ‖1 - bdot ζ z‖ := one_sub_nsq_le' hζ.le
+  have hd : 0 ≤ 1 - absASq ζ z := one_sub_absASq_nonneg hζ.le hz
   have k1 : (1 - nsq z) * nsq (ζ - z) ≤ (1 - absASq ζ z) * ‖1 - bdot ζ z‖ ^ 2 := by
     rw [e1]
     exact le_add_of_nonneg_right (sq_nonneg _)
@@ -116,6 +117,18 @@ theorem nsq_sub_le_mul (hζ : nsq ζ < 1) (hz : nsq z < 1) :
     linarith [show a / 2 * (2 * D * a) = D * a ^ 2 by ring]
   nlinarith [mul_nonneg hd ha.le]
 
+private theorem xi_eq (h0' : 1 - bdot z ζ ≠ 0) :
+    z - (((1 - nsq z : ℝ) : ℂ) * (1 - bdot z ζ)⁻¹) • ζ =
+      (-(1 - bdot z ζ)⁻¹) • (bdot z (ζ - z) • z + ((1 - nsq z : ℝ) : ℂ) • (ζ - z)) := by
+  have hb : bdot z (ζ - z) = bdot z ζ - (nsq z : ℝ) := by
+    rw [← bdot_self]
+    simp only [bdot, Pi.sub_apply, mul_sub, sum_sub_distrib]
+  ext j
+  simp only [Pi.sub_apply, Pi.smul_apply, Pi.add_apply, smul_eq_mul, hb]
+  field_simp
+  push_cast
+  ring
+
 /-- `ξ = z - (s/Ā) ζ` satisfies `|ξ ∧ g| ≤ √2 d |g|_z`. -/
 theorem sum_norm_xi_wedge_sq_le (hζ : nsq ζ < 1) (hz : nsq z < 1) (g : Finset (Fin n) → ℂ) :
     ∑ J, ‖wedge (z - (((1 - nsq z : ℝ) : ℂ) * (1 - bdot z ζ)⁻¹) • ζ) g J‖ ^ 2 ≤
@@ -124,16 +137,6 @@ theorem sum_norm_xi_wedge_sq_le (hζ : nsq ζ < 1) (hz : nsq z < 1) (g : Finset 
   have h0' : 1 - bdot z ζ ≠ 0 := one_sub_bdot_ne hz.le hζ
   have ha : 0 < ‖1 - bdot ζ z‖ := norm_pos_iff.2 h0
   have hs0 : 0 ≤ 1 - nsq z := by linarith
-  have hb : bdot z (ζ - z) = bdot z ζ - (nsq z : ℝ) := by
-    rw [← bdot_self]
-    simp only [bdot, Pi.sub_apply, mul_sub, sum_sub_distrib]
-  have hξ : z - (((1 - nsq z : ℝ) : ℂ) * (1 - bdot z ζ)⁻¹) • ζ =
-      (-(1 - bdot z ζ)⁻¹) • (bdot z (ζ - z) • z + ((1 - nsq z : ℝ) : ℂ) • (ζ - z)) := by
-    ext j
-    simp only [Pi.sub_apply, Pi.smul_apply, Pi.add_apply, smul_eq_mul, hb]
-    field_simp
-    push_cast
-    ring
   have hn : ‖-(1 - bdot z ζ)⁻¹‖ = ‖1 - bdot ζ z‖⁻¹ := by
     rw [norm_neg, norm_inv, norm_one_sub_comm]
   have e1 := dsq_mul h0
@@ -145,7 +148,7 @@ theorem sum_norm_xi_wedge_sq_le (hζ : nsq ζ < 1) (hz : nsq z < 1) (g : Finset 
   have k2 : ‖bdot z (ζ - z)‖ ^ 2 ≤ (1 - absASq ζ z) * ‖1 - bdot ζ z‖ ^ 2 := by
     rw [e1, hc]
     exact le_add_of_nonneg_left (mul_nonneg hs0 (nsq_nonneg _))
-  rw [hξ, wedge_smul_left, wedge_add_left, wedge_smul_left, wedge_smul_left]
+  rw [xi_eq h0', wedge_smul_left, wedge_add_left, wedge_smul_left, wedge_smul_left]
   simp only [Pi.smul_apply, Pi.add_apply, smul_eq_mul]
   rw [sum_norm_mul_sq, hn]
   refine (mul_le_mul_of_nonneg_left (sum_norm_add_sq_le _ _ _) (sq_nonneg _)).trans ?_
@@ -321,12 +324,7 @@ theorem exists_nrm_brk_le (n q : ℕ) (α : ℝ) : ∃ C, 0 ≤ C ∧ ∀ (ζ z 
   refine ⟨4 * C, by positivity, fun ζ z g hζ hz ↦ ?_⟩
   have h0 := one_sub_bdot_ne hζ.le hz
   have ht0 := absASq_nonneg' hζ.le hz.le
-  have hD0 : 0 ≤ 1 - absASq ζ z := by
-    refine nonneg_of_mul_nonneg_left ?_ (pow_pos (norm_pos_iff.2 h0) 2)
-    rw [dsq_mul h0]
-    have := nsq_nonneg (ζ - z)
-    have : 0 ≤ 1 - nsq z := by linarith
-    positivity
+  have hD0 : 0 ≤ 1 - absASq ζ z := one_sub_absASq_nonneg hζ.le hz
   obtain ⟨h1, h2, h3⟩ := h (absASq ζ z) ht0 (by linarith)
   have b1 := sum_norm_brk_sq_le (α := α) (q := q) hζ hz (by linarith) h2 h3 hD0 g
   have b2 := sum_norm_wedge_brk_sq_le (α := α) (q := q) hζ hz h1 g
@@ -362,17 +360,15 @@ private theorem rpow_exponents {D a : ℝ} (hD : 0 < D) (ha : 0 < a) (m : ℕ) (
   · rw [Real.sqrt_eq_rpow, ← Real.rpow_add ha]
     ring_nf
 
-/-- The kernel estimate for the part of degree `q` of the output. -/
-private theorem nrm_kVec_degree_le (hα : 0 < α) {q : ℕ} (hq : q < n) {C : ℝ} (hC : 0 ≤ C)
-    (hbrk : ∀ (ζ z : Fin n → ℂ) (g : Finset (Fin n) → ℂ), nsq ζ < 1 → nsq z < 1 →
-      nrm ζ (brk α q ζ z g) ≤ C * √(1 - absASq ζ z) * √‖1 - bdot ζ z‖ * nrm z g)
-    (f : Form n) (hζ : nsq ζ < 1) (hz : nsq z < 1) (hne : ζ ≠ z) :
-    nrm z (fun J ↦ if #J = q then kVec α f z ζ J else 0) ≤
-      ballC n α * |cInt n α q| * C * kMaj n α 0 ζ z * nrm ζ (f · ζ) := by
-  set U : Finset (Fin n) → ℂ := fun J ↦ if #J = q then kVec α f z ζ J else 0 with hU
-  have hU0 : ∀ J, #J ≠ q → U J = 0 := fun J hJ ↦ ite_eq_right hJ
+/-- The squared norm of the part of degree `q` of `kVec`, as a pairing with the bracket. -/
+private theorem ofReal_nrmSq_kVec_degree {q : ℕ} (hq : q < n) (f : Form n) (hζ : nsq ζ < 1)
+    (hz : nsq z < 1) {U : Finset (Fin n) → ℂ}
+    (hU : U = fun J ↦ if #J = q then kVec α f z ζ J else 0) :
+    (nrmSq z U : ℂ) = (ballW n α ζ : ℂ) *
+      (conj (cInt n α q * (((1 - absASq ζ z) ^ n)⁻¹ : ℝ) * scalarG (expM n α q) (q + 1) z ζ) *
+        ballInner ζ (f · ζ) (brk α q ζ z U)) := by
+  have hU0 : ∀ J, #J ≠ q → U J = 0 := fun J hJ ↦ by rw [hU]; exact ite_eq_right hJ
   set S : ℂ := cInt n α q * (((1 - absASq ζ z) ^ n)⁻¹ : ℝ) * scalarG (expM n α q) (q + 1) z ζ
-    with hS
   have hterm : ∀ J, U J * conj (opG z U J) = (ballW n α ζ : ℂ) * ballInner ζ (f · ζ)
       (opG z U J • fun I ↦ conj (kernelInt α J ζ z I)) := by
     intro J
@@ -391,10 +387,21 @@ private theorem nrm_kVec_degree_le (hα : 0 < α) {q : ℕ} (hq : q < n) {C : �
     funext I
     simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul]
     exact sum_opG_mul_conj_kernelInt hζ hz hU0 I
-  have hid : (nrmSq z U : ℂ) =
-      (ballW n α ζ : ℂ) * (conj S * ballInner ζ (f · ζ) (brk α q ζ z U)) := by
-    rw [ofReal_nrmSq, ballInner_eq_sum_opG, sum_congr rfl fun J _ ↦ hterm J, ← mul_sum,
-      ← ballInner_sum, hsum, ballInner_smul]
+  rw [ofReal_nrmSq, ballInner_eq_sum_opG, sum_congr rfl fun J _ ↦ hterm J, ← mul_sum,
+    ← ballInner_sum, hsum, ballInner_smul]
+
+/-- The kernel estimate for the part of degree `q` of the output. -/
+private theorem nrm_kVec_degree_le (hα : 0 < α) {q : ℕ} (hq : q < n) {C : ℝ} (hC : 0 ≤ C)
+    (hbrk : ∀ (ζ z : Fin n → ℂ) (g : Finset (Fin n) → ℂ), nsq ζ < 1 → nsq z < 1 →
+      nrm ζ (brk α q ζ z g) ≤ C * √(1 - absASq ζ z) * √‖1 - bdot ζ z‖ * nrm z g)
+    (f : Form n) (hζ : nsq ζ < 1) (hz : nsq z < 1) (hne : ζ ≠ z) :
+    nrm z (fun J ↦ if #J = q then kVec α f z ζ J else 0) ≤
+      ballC n α * |cInt n α q| * C * kMaj n α 0 ζ z * nrm ζ (f · ζ) := by
+  set U : Finset (Fin n) → ℂ := fun J ↦ if #J = q then kVec α f z ζ J else 0 with hU
+  set S : ℂ := cInt n α q * (((1 - absASq ζ z) ^ n)⁻¹ : ℝ) * scalarG (expM n α q) (q + 1) z ζ
+    with hS
+  have hid := ofReal_nrmSq_kVec_degree (α := α) hq f hζ hz hU
+  rw [← hS] at hid
   have h0 := one_sub_bdot_ne hζ.le hz
   have ha : 0 < ‖1 - bdot ζ z‖ := norm_pos_iff.2 h0
   have hD : 0 < 1 - absASq ζ z := by linarith [absASq_lt_one hz hζ.le hne]
@@ -467,15 +474,6 @@ private theorem nrmSq_sub_le (hζ : nsq ζ ≤ 1) (u v : Finset (Fin n) → ℂ)
   have h2 := h (wedge ζ u) (wedge ζ v)
   linarith
 
-/-- The wedge product in the `I`-index commutes with `ζ ∧` in the `J`-index. -/
-private theorem wedge_wedge_index (a ζ : Fin n → ℂ) (F : Finset (Fin n) → Finset (Fin n) → ℂ)
-    (I J : Finset (Fin n)) :
-    wedge ζ (fun J' ↦ wedge a (fun I' ↦ F I' J') I) J =
-      wedge a (fun I' ↦ wedge ζ (F I') J) I := by
-  simp only [wedge, mul_sum]
-  rw [sum_comm]
-  exact sum_congr rfl fun _ _ ↦ sum_congr rfl fun _ _ ↦ by ring
-
 private theorem sum_nrmSq_wedge_le (hζ : nsq ζ ≤ 1) (a : Fin n → ℂ)
     (F : Finset (Fin n) → Finset (Fin n) → ℂ) :
     ∑ I, nrmSq ζ (fun J ↦ wedge a (fun I' ↦ F I' J) I) ≤ nsq a * ∑ I, nrmSq ζ (F I) := by
@@ -494,9 +492,7 @@ theorem mixNrmSq_le (hζ : nsq ζ < 1) (hz : nsq z < 1)
     mixNrmSq z ζ F ≤ 6 * (‖1 - bdot ζ z‖ / (1 - nsq ζ)) * pqNrmSq ζ F := by
   have hr0 : 0 < 1 - nsq ζ := by linarith
   have hr : 1 - nsq ζ ≤ 2 * ‖1 - bdot ζ z‖ := one_sub_nsq_le hz.le
-  have hs : 1 - nsq z ≤ 2 * ‖1 - bdot ζ z‖ := by
-    have := one_sub_nsq_le (ζ := z) (z := ζ) hζ.le
-    rwa [norm_one_sub_comm] at this
+  have hs : 1 - nsq z ≤ 2 * ‖1 - bdot ζ z‖ := one_sub_nsq_le' hζ.le
   have hH := nsq_sub_le hζ.le hz.le
   set zb : Fin n → ℂ := fun j ↦ conj (z j) with hzb
   set ζb : Fin n → ℂ := fun j ↦ conj (ζ j) with hζb
@@ -678,13 +674,19 @@ theorem opKInt_eq_integral_kVec (α : ℝ) (f : Form n) (z : Fin n → ℂ) (J :
   · simp [opKInt_eq hJ, kVec, hJ]
 
 /-- The kernel estimate (2) for `(p,q)`-forms. -/
-theorem exists_pqNrm_opKInt_le (hn : 0 < n) (hα : 0 < α) (hκ : κ = 0 ∨ κ = 1 / 2) :
+theorem exists_pqNrm_opKInt_le (hα : 0 < α) (hκ : κ = 0 ∨ κ = 1 / 2) :
     ∃ C, 0 ≤ C ∧ ∀ f : PQForm n, (κ = 0 → ∀ I, I ≠ ∅ → f I = 0) →
       (∀ I J, AEStronglyMeasurable (f I J) (volume.restrict (dom (rhoBall n)))) →
       ∀ z, nsq z < 1 → ENNReal.ofReal (pqNrm (fun I ↦ opKInt α (f I)) z) ≤
         ∫⁻ ζ in dom (rhoBall n), ENNReal.ofReal (C * kMaj n α κ ζ z * pqNrm f ζ) := by
   obtain ⟨C, hC, h⟩ := exists_sqrt_pqNrmSq_kVec_le n hα hκ
   refine ⟨C, hC, fun f hf hm z hz ↦ ?_⟩
+  rcases Nat.eq_zero_or_pos n with rfl | hn
+  · have h0 : (fun I ↦ opKInt α (f I)) = 0 := by
+      funext I J w
+      simp [opKInt, Subsingleton.elim J univ]
+    rw [h0]
+    simp [pqNrm, pqNrmSq, wedge]
   have : Nonempty (Fin n) := ⟨⟨0, hn⟩⟩
   simp only [pqNrm, opKInt_eq_integral_kVec]
   refine (ofReal_sqrt_pqNrmSq_integral_le hz (W := fun ζ I J ↦ kVec α (f I) z ζ J)

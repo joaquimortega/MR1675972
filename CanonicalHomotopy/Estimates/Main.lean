@@ -66,7 +66,7 @@ theorem estimate66_kernel_uniform (hn : 0 < n) (hα : 0 < α) (hκ : κ = 0 ∨ 
         ENNReal.ofReal ((1 - nsq z) ^ (ℓ - 1) * pqNrm (fun I ↦ opKInt α (f I)) z) ≤
       ENNReal.ofReal C * ∫⁻ z in dom (rhoBall n),
         ENNReal.ofReal ((1 - nsq z) ^ (ℓ - 1 / 2) * pqNrm f z) := by
-  obtain ⟨C₁, h1, H1⟩ := exists_pqNrm_opKInt_le hn hα hκ
+  obtain ⟨C₁, h1, H1⟩ := exists_pqNrm_opKInt_le hα hκ
   obtain ⟨C₂, h2, H2⟩ := exists_mul_lintegral_kMaj_le hn hδ α κ
   refine ⟨C₁ * C₂, mul_nonneg h1 h2, fun ℓ hℓ hαℓ f hf0 hfm ↦ ?_⟩
   set F : (Fin n → ℂ) → (Fin n → ℂ) → ℝ≥0∞ := fun z ζ ↦

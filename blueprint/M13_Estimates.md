@@ -434,7 +434,7 @@ theorem opKInt_eq_integral_kVec (α : ℝ) (f : Form n) (z : Fin n → ℂ) (J :
 Done in the scaffold.
 #### `exists_pqNrm_opKInt_le`
 ```lean
-theorem exists_pqNrm_opKInt_le (hn : 0 < n) (hα : 0 < α) (hκ : κ = 0 ∨ κ = 1 / 2) :
+theorem exists_pqNrm_opKInt_le (hα : 0 < α) (hκ : κ = 0 ∨ κ = 1 / 2) :
     ∃ C, 0 ≤ C ∧ ∀ f : PQForm n, (κ = 0 → ∀ I, I ≠ ∅ → f I = 0) →
       (∀ I J, AEStronglyMeasurable (f I J) (volume.restrict (dom (rhoBall n)))) →
       ∀ z, nsq z < 1 → ENNReal.ofReal (pqNrm (fun I ↦ opKInt α (f I)) z) ≤
@@ -550,7 +550,7 @@ theorem volume_real_ball (n : ℕ) :
 ```lean
 theorem ae_sphereMeasure : ∀ᵐ z ∂sphereMeasure n, nsq z = 1
 ```
-`Measure.ae_smul_measure`, `ae_map_iff measurable_proj.aemeasurable` (the set {nsq z = 1} is closed); `nsq_proj` for z ≠ 0, and {0} is null since n > 0 (`Measure.ae_ne volume 0`, instance `Nonempty (Fin n)` as in `exists_pqNrm_opKInt_le`).
+`Measure.ae_smul_measure`, `ae_map_iff measurable_proj.aemeasurable` (the set {nsq z = 1} is closed); `nsq_proj` for z ≠ 0, and {0} is null since n > 0 (`Measure.ae_ne volume 0`, instance `Nonempty (Fin n)`).
 #### `integral_sphereMeasure`
 ```lean
 theorem integral_sphereMeasure {F : (Fin n → ℂ) → ℝ} (hF : ContinuousOn F {z | nsq z ≤ 1}) :
