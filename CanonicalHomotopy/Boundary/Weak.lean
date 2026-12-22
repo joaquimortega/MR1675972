@@ -371,10 +371,6 @@ private theorem weak_fderiv_single {m : ℕ} (φ : (Fin m → ℂ) → ℂ) (x :
   conv_rhs => enter [1, 1]; rw [← Complex.re_add_im c]
   linear_combination ((c.im : ℂ) * fderiv ℝ φ x (Pi.single j Complex.I)) * Complex.I_sq
 
-private theorem weak_snocL_zero (c : ℂ) :
-    snocL n (0, c) = (Pi.single (Fin.last n) c : Fin (n + 1) → ℂ) := by
-  rw [snocL_apply, snoc_zero_eq_single]
-
 private theorem weak_contDiff_slice (hφ : ContDiff ℝ ∞ φ) :
     ContDiff ℝ ∞ (Function.uncurry fun (p : (Fin n → ℂ) × ℝ) (τ : ℂ) ↦
       φ (snocL n (p.1, (p.2 : ℂ) * τ))) :=
@@ -479,7 +475,7 @@ private theorem weak_dzbar_circPush (hρ : IsDefining ρ) (hφ : ContDiff ℝ �
   have hX' : X = ∫ τ, fderiv ℝ φ (snocL n (z, (√(-ρ z) : ℂ) * τ)) (Pi.single (Fin.last n) τ)
       ∂circleMeasure := by
     rw [hX, hM, weak_fderiv_mean hφ]
-    simp only [Complex.ofReal_one, one_mul, weak_snocL_zero]
+    simp only [Complex.ofReal_one, one_mul, snocL_apply, snoc_zero_eq_single]
   have hint (c : ℂ) : Integrable (fun τ ↦ fderiv ℝ φ (snocL n (z, (√(-ρ z) : ℂ) * τ))
       (Pi.single (Fin.castSucc j) c)) circleMeasure :=
     integrable_circleMeasure (((hφ.continuous_fderiv (by simp)).comp ((snocL n).continuous.comp
@@ -597,7 +593,7 @@ private theorem weak_fderiv_circle (hφ : ContDiff ℝ ∞ φ) (z : Fin n → �
   rw [h'.fderiv]
   simp only [_root_.add_apply, _root_.smul_apply, ContinuousLinearMap.comp_apply,
     ContinuousLinearMap.prod_apply, _root_.zero_apply, ContinuousLinearMap.id_apply,
-    smul_eq_mul, weak_snocL_zero, Function.comp_apply, id_eq]
+    smul_eq_mul, snocL_apply, snoc_zero_eq_single, Function.comp_apply, id_eq]
   rw [weak_fderiv_single]
   simp only [map_mul, Complex.conj_ofReal, Complex.conj_I]
   ring

@@ -86,6 +86,58 @@ theorem integral_comp_rho_mul (hρ : IsDefining ρ) {h k : ℝ → ℝ} (hh : �
   · rw [image_eq_zero_of_notMem_tsupport fun h ↦ hz (a3 h), zero_mul]
   · rw [image_eq_zero_of_notMem_tsupport fun h ↦ hz (b3 h), zero_mul]
 
+/-- Dominated convergence for the primitives of the cut-offs. -/
+private theorem existence_tendsto_integral_primitive (hρ : IsDefining ρ) {k : ℕ → ℝ → ℝ}
+    {K : ℝ → ℝ} (hk : ∀ m, Continuous (k m)) (hk0 : ∀ m t, 0 < t → 0 ≤ k m t)
+    (hkK : ∀ m t, 0 < t → k m t ≤ K t)
+    (hlim : ∀ t, 0 < t → Tendsto (fun m ↦ k m t) atTop (𝓝 (K t)))
+    (hKi : ∀ T, 0 ≤ T → IntervalIntegrable K volume 0 T) {Q : (Fin n → ℂ) → ℂ}
+    (hQc : Continuous Q) :
+    Tendsto (fun m ↦ ∫ z in dom ρ, ((∫ s in 0..-ρ z, k m s : ℝ) : ℂ) * Q z) atTop
+      (𝓝 (∫ z in dom ρ, ((∫ s in 0..-ρ z, K s : ℝ) : ℂ) * Q z)) := by
+  obtain ⟨N, hN⟩ := (isCompact_closure_dom hρ).exists_bound_of_continuousOn hQc.continuousOn
+  obtain ⟨T, hT0, hT⟩ := exists_neg_rho_le hρ
+  have hD := measurableSet_dom hρ
+  have := isFiniteMeasure_restrict_dom hρ
+  have hρc := hρ.contDiff.continuous
+  set H : ℕ → ℝ → ℝ := fun m t ↦ ∫ s in 0..t, k m s
+  have hHc (m) : Continuous (H m) := continuous_iff_continuousAt.2 fun t ↦
+    ((hk m).integral_hasStrictDerivAt 0 t).hasDerivAt.continuousAt
+  have hK0 (t : ℝ) (ht : 0 < t) : 0 ≤ K t :=
+    ge_of_tendsto' (hlim t ht) fun m ↦ hk0 m t ht
+  refine tendsto_integral_of_dominated_convergence (fun _ ↦ (∫ s in 0..T, K s) * N)
+    (fun m ↦ ((Complex.continuous_ofReal.comp ((hHc m).comp hρc.neg)).mul
+      hQc).aestronglyMeasurable) (integrable_const _) (fun m ↦ ?_) ?_
+  · filter_upwards [ae_restrict_mem hD] with z hz
+    have hz0 : 0 < -ρ z := neg_pos.2 hz
+    have hzT := hT z (subset_closure hz)
+    have h1 : 0 ≤ H m (-ρ z) := by
+      have := intervalIntegral.integral_mono_on_of_le_Ioo (μ := volume) (f := fun _ ↦ (0 : ℝ))
+        (g := k m) hz0.le intervalIntegrable_const ((hk m).intervalIntegrable _ _)
+        fun s hs ↦ hk0 m s hs.1
+      simpa using this
+    have h2 : H m (-ρ z) ≤ ∫ s in 0..-ρ z, K s :=
+      intervalIntegral.integral_mono_on_of_le_Ioo hz0.le ((hk m).intervalIntegrable _ _)
+        (hKi _ hz0.le) fun s hs ↦ hkK m s hs.1
+    have h3 : ∫ s in 0..-ρ z, K s ≤ ∫ s in 0..T, K s := by
+      refine intervalIntegral.integral_mono_interval le_rfl hz0.le hzT ?_ (hKi _ hT0.le)
+      filter_upwards [ae_restrict_mem measurableSet_Ioc] with s hs using hK0 s hs.1
+    rw [norm_mul, Complex.norm_real, Real.norm_of_nonneg h1]
+    exact mul_le_mul (h2.trans h3) (hN z (subset_closure hz)) (norm_nonneg _)
+      (h1.trans (h2.trans h3))
+  · filter_upwards [ae_restrict_mem hD] with z hz
+    have hz0 : 0 < -ρ z := neg_pos.2 hz
+    refine ((Complex.continuous_ofReal.tendsto _).comp ?_).mul_const _
+    refine intervalIntegral.tendsto_integral_filter_of_dominated_convergence K
+      (Eventually.of_forall fun m ↦ (hk m).aestronglyMeasurable)
+      (Eventually.of_forall fun m ↦ Eventually.of_forall fun s hs ↦ ?_) (hKi _ hz0.le)
+      (Eventually.of_forall fun s hs ↦ ?_)
+    · rw [uIoc_of_le hz0.le] at hs
+      rw [Real.norm_of_nonneg (hk0 m s hs.1)]
+      exact hkK m s hs.1
+    · rw [uIoc_of_le hz0.le] at hs
+      exact hlim s hs.1
+
 /-- The formula of `integral_comp_rho_mul` in the limit: `h(t) = ∫₀ᵗ K`, where `K` is the limit of
 continuous functions `k m` that vanish near `(-∞, 0]`. -/
 theorem integral_comp_rho_mul_of_tendsto (hρ : IsDefining ρ) {k : ℕ → ℝ → ℝ} {K : ℝ → ℝ}
@@ -103,15 +155,11 @@ theorem integral_comp_rho_mul_of_tendsto (hρ : IsDefining ρ) {k : ℕ → ℝ 
     (contDiff_dbarRho hρ j).continuous
   have hQc : Continuous Q := continuous_sum_dzbar hψ
   obtain ⟨M, hM⟩ := (isCompact_closure_dom hρ).exists_bound_of_continuousOn hSc.continuousOn
-  obtain ⟨N, hN⟩ := (isCompact_closure_dom hρ).exists_bound_of_continuousOn hQc.continuousOn
-  obtain ⟨T, hT0, hT⟩ := exists_neg_rho_le hρ
   have hD := measurableSet_dom hρ
   have := isFiniteMeasure_restrict_dom hρ
   set H : ℕ → ℝ → ℝ := fun m t ↦ ∫ s in 0..t, k m s
   have hHd (m t) : HasDerivAt (H m) (k m t) t :=
     (hk m).integral_hasStrictDerivAt 0 t |>.hasDerivAt
-  have hHc (m) : Continuous (H m) :=
-    continuous_iff_continuousAt.2 fun t ↦ (hHd m t).continuousAt
   have key (m) : ∫ z in dom ρ, (k m (-ρ z) : ℂ) * S z = ∫ z in dom ρ, (H m (-ρ z) : ℂ) * Q z := by
     obtain ⟨δ, hδ, hkδ⟩ := h0 m
     refine integral_comp_rho_mul hρ (hHd m) (hk m) hδ (fun t ht ↦ ?_) hψ
@@ -132,40 +180,44 @@ theorem integral_comp_rho_mul_of_tendsto (hρ : IsDefining ρ) {k : ℕ → ℝ 
     · filter_upwards [ae_restrict_mem hD] with z hz
       exact ((Complex.continuous_ofReal.tendsto _).comp (hlim _ (neg_pos.2 hz))).mul_const _
   have l2 : Tendsto (fun m ↦ ∫ z in dom ρ, (H m (-ρ z) : ℂ) * Q z) atTop
-      (𝓝 (∫ z in dom ρ, ((∫ s in 0..-ρ z, K s : ℝ) : ℂ) * Q z)) := by
-    refine tendsto_integral_of_dominated_convergence (fun _ ↦ (∫ s in 0..T, K s) * N)
-      (fun m ↦ ((Complex.continuous_ofReal.comp ((hHc m).comp hρc.neg)).mul
-        hQc).aestronglyMeasurable) (integrable_const _) (fun m ↦ ?_) ?_
-    · filter_upwards [ae_restrict_mem hD] with z hz
-      have hz0 : 0 < -ρ z := neg_pos.2 hz
-      have hzT := hT z (subset_closure hz)
-      have h1 : 0 ≤ H m (-ρ z) := by
-        have := intervalIntegral.integral_mono_on_of_le_Ioo (μ := volume) (f := fun _ ↦ (0 : ℝ))
-          (g := k m) hz0.le intervalIntegrable_const ((hk m).intervalIntegrable _ _)
-          fun s hs ↦ hk0 m s hs.1
-        simpa using this
-      have h2 : H m (-ρ z) ≤ ∫ s in 0..-ρ z, K s :=
-        intervalIntegral.integral_mono_on_of_le_Ioo hz0.le ((hk m).intervalIntegrable _ _)
-          (hKi _ hz0.le) fun s hs ↦ hkK m s hs.1
-      have h3 : ∫ s in 0..-ρ z, K s ≤ ∫ s in 0..T, K s := by
-        refine intervalIntegral.integral_mono_interval le_rfl hz0.le hzT ?_ (hKi _ hT0.le)
-        filter_upwards [ae_restrict_mem measurableSet_Ioc] with s hs using hK0 s hs.1
-      rw [norm_mul, Complex.norm_real, Real.norm_of_nonneg h1]
-      exact mul_le_mul (h2.trans h3) (hN z (subset_closure hz)) (norm_nonneg _)
-        (h1.trans (h2.trans h3))
-    · filter_upwards [ae_restrict_mem hD] with z hz
-      have hz0 : 0 < -ρ z := neg_pos.2 hz
-      refine ((Complex.continuous_ofReal.tendsto _).comp ?_).mul_const _
-      refine intervalIntegral.tendsto_integral_filter_of_dominated_convergence K
-        (Eventually.of_forall fun m ↦ (hk m).aestronglyMeasurable)
-        (Eventually.of_forall fun m ↦ Eventually.of_forall fun s hs ↦ ?_) (hKi _ hz0.le)
-        (Eventually.of_forall fun s hs ↦ ?_)
-      · rw [uIoc_of_le hz0.le] at hs
-        rw [Real.norm_of_nonneg (hk0 m s hs.1)]
-        exact hkK m s hs.1
-      · rw [uIoc_of_le hz0.le] at hs
-        exact hlim s hs.1
+      (𝓝 (∫ z in dom ρ, ((∫ s in 0..-ρ z, K s : ℝ) : ℂ) * Q z)) :=
+    existence_tendsto_integral_primitive hρ hk hk0 hkK hlim hKi hQc
   exact tendsto_nhds_unique l1 (l2.congr fun m ↦ (key m).symm)
+
+/-- The trapezoidal cut-offs of the shell tend to `ε⁻¹ 1_{(0, ε)}` on `(0, ∞)`. -/
+private theorem existence_tendsto_cutoff {ε t : ℝ} (ht : 0 < t) :
+    Tendsto (fun m : ℕ ↦ ε⁻¹ * max 0 (min 1 (min ((m + 1) * t - 1) ((m + 1) * (ε - t))))) atTop
+      (𝓝 ((Ioo 0 ε).indicator (fun _ ↦ ε⁻¹) t)) := by
+  by_cases h : t < ε
+  · rw [indicator_of_mem (show t ∈ Ioo 0 ε from ⟨ht, h⟩)]
+    refine tendsto_const_nhds.congr' ?_
+    obtain ⟨N, hN⟩ := exists_nat_gt (max (2 / t) (1 / (ε - t)))
+    filter_upwards [eventually_ge_atTop N] with m hm
+    have hm' : (N : ℝ) ≤ m := by exact_mod_cast hm
+    have h1 : 2 / t < m + 1 := by linarith [le_max_left (2 / t) (1 / (ε - t))]
+    have h2 : 1 / (ε - t) < m + 1 := by linarith [le_max_right (2 / t) (1 / (ε - t))]
+    rw [div_lt_iff₀ ht] at h1
+    rw [div_lt_iff₀ (sub_pos.2 h)] at h2
+    have h3 : 1 ≤ min ((m + 1) * t - 1) ((m + 1) * (ε - t)) :=
+      le_min (by linarith) h2.le
+    simp only [min_eq_left h3, max_eq_right zero_le_one, mul_one]
+  · rw [indicator_of_notMem (show t ∉ Ioo 0 ε from fun h' ↦ h h'.2)]
+    refine tendsto_const_nhds.congr fun m ↦ ?_
+    have h1 : min ((m + 1) * t - 1) ((m + 1) * (ε - t)) ≤ 0 :=
+      min_le_iff.2 (Or.inr (mul_nonpos_of_nonneg_of_nonpos (by positivity)
+        (by linarith [not_lt.1 h])))
+    rw [max_eq_left ((min_le_right _ _).trans h1), mul_zero]
+
+private theorem existence_integral_indicator_Ioo {ε t : ℝ} (hε : 0 < ε) (ht : 0 < t) :
+    ∫ s in 0..t, (Ioo 0 ε).indicator (fun _ ↦ ε⁻¹) s = min (t / ε) 1 := by
+  have h1 : Ioo 0 ε ∩ Ioc 0 t =ᵐ[volume] Ioc 0 (min t ε) := by
+    have h2 : Ioo 0 ε ∩ Ioc 0 t =ᵐ[volume] (Ioc 0 ε ∩ Ioc 0 t : Set ℝ) :=
+      ae_eq_set_inter Ioo_ae_eq_Ioc (by rfl)
+    rwa [Set.Ioc_inter_Ioc, max_self, min_comm] at h2
+  rw [intervalIntegral.integral_of_le ht.le, setIntegral_indicator measurableSet_Ioo,
+    Set.inter_comm, setIntegral_congr_set h1, setIntegral_const,
+    Real.volume_real_Ioc_of_le (le_min ht.le hε.le), sub_zero, smul_eq_mul,
+    ← div_eq_mul_inv, ← min_div_div_right hε.le, div_self hε.ne']
 
 /-- The same formula for the shells: `h = min(t/ε, 1)`, `k = ε⁻¹ 1_{(0,ε)}`. -/
 theorem integral_shell_mul (hρ : IsDefining ρ) {ψ : Fin n → (Fin n → ℂ) → ℂ}
@@ -200,35 +252,11 @@ theorem integral_shell_mul (hρ : IsDefining ρ) {ψ : Fin n → (Fin n → ℂ)
     · rw [hK, indicator_of_notMem (show t ∉ Ioo 0 ε from fun h' ↦ h h'.2),
         hkz m t (Or.inr (mul_nonpos_of_nonneg_of_nonpos (by positivity)
           (by linarith [not_lt.1 h])))]
-  · by_cases h : t < ε
-    · rw [hK, indicator_of_mem (show t ∈ Ioo 0 ε from ⟨ht, h⟩)]
-      refine tendsto_const_nhds.congr' ?_
-      obtain ⟨N, hN⟩ := exists_nat_gt (max (2 / t) (1 / (ε - t)))
-      filter_upwards [eventually_ge_atTop N] with m hm
-      have hm' : (N : ℝ) ≤ m := by exact_mod_cast hm
-      have h1 : 2 / t < m + 1 := by linarith [le_max_left (2 / t) (1 / (ε - t))]
-      have h2 : 1 / (ε - t) < m + 1 := by linarith [le_max_right (2 / t) (1 / (ε - t))]
-      rw [div_lt_iff₀ ht] at h1
-      rw [div_lt_iff₀ (sub_pos.2 h)] at h2
-      have h3 : 1 ≤ min ((m + 1) * t - 1) ((m + 1) * (ε - t)) :=
-        le_min (by linarith) h2.le
-      simp only [hk, min_eq_left h3, max_eq_right zero_le_one, mul_one]
-    · rw [hK, indicator_of_notMem (show t ∉ Ioo 0 ε from fun h' ↦ h h'.2)]
-      refine tendsto_const_nhds.congr fun m ↦ (hkz m t (Or.inr (mul_nonpos_of_nonneg_of_nonpos
-        (by positivity) (by linarith [not_lt.1 h])))).symm
+  · exact hK ▸ existence_tendsto_cutoff ht
   · exact (intervalIntegrable_const (c := ε⁻¹)).mono_fun' hKm.aestronglyMeasurable
       (Eventually.of_forall hKle)
   · exact Integrable.of_bound (hKm.comp hρc.neg.measurable).aestronglyMeasurable ε⁻¹
       (Eventually.of_forall fun z ↦ hKle _)
-  have hmin (t : ℝ) (ht : 0 < t) : ∫ s in 0..t, K s = min (t / ε) 1 := by
-    have h1 : Ioo 0 ε ∩ Ioc 0 t =ᵐ[volume] Ioc 0 (min t ε) := by
-      have h2 : Ioo 0 ε ∩ Ioc 0 t =ᵐ[volume] (Ioc 0 ε ∩ Ioc 0 t : Set ℝ) :=
-        ae_eq_set_inter Ioo_ae_eq_Ioc (by rfl)
-      rwa [Set.Ioc_inter_Ioc, max_self, min_comm] at h2
-    rw [intervalIntegral.integral_of_le ht.le, hK, setIntegral_indicator measurableSet_Ioo,
-      Set.inter_comm, setIntegral_congr_set h1, setIntegral_const,
-      Real.volume_real_Ioc_of_le (le_min ht.le hε.le), sub_zero, smul_eq_mul,
-      ← div_eq_mul_inv, ← min_div_div_right hε.le, div_self hε.ne']
   have hsub : {z | -ε < ρ z ∧ ρ z < 0} ⊆ dom ρ := fun z hz ↦ hz.2
   have hSm : MeasurableSet {z | -ε < ρ z ∧ ρ z < 0} :=
     ((isOpen_lt continuous_const hρc).inter (isOpen_lt hρc continuous_const)).measurableSet
@@ -243,7 +271,7 @@ theorem integral_shell_mul (hρ : IsDefining ρ) {ψ : Fin n → (Fin n → ℂ)
     · rw [indicator_of_notMem (show z ∉ {z | -ε < ρ z ∧ ρ z < 0} from fun h' ↦ h (by
         linarith [h'.1])), hK, indicator_of_notMem (show -ρ z ∉ Ioo 0 ε from fun h' ↦ h h'.2),
         Complex.ofReal_zero, zero_mul]
-  · rw [hmin _ (neg_pos.2 hz)]
+  · rw [hK, existence_integral_indicator_Ioo hε (neg_pos.2 hz)]
 
 /-- The divergence theorem for shells: the limit exists. -/
 theorem tendsto_shell_mul (hρ : IsDefining ρ) {ψ : Fin n → (Fin n → ℂ) → ℂ}
