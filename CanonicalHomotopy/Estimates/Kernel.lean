@@ -674,14 +674,19 @@ theorem opKInt_eq_integral_kVec (α : ℝ) (f : Form n) (z : Fin n → ℂ) (J :
   · simp [opKInt_eq hJ, kVec, hJ]
 
 /-- The kernel estimate (2) for `(p,q)`-forms. -/
-theorem exists_pqNrm_opKInt_le (hn : 0 < n) (hα : 0 < α) (hκ : κ = 0 ∨ κ = 1 / 2) :
+theorem exists_pqNrm_opKInt_le (hα : 0 < α) (hκ : κ = 0 ∨ κ = 1 / 2) :
     ∃ C, 0 ≤ C ∧ ∀ f : PQForm n, (κ = 0 → ∀ I, I ≠ ∅ → f I = 0) →
       (∀ I J, AEStronglyMeasurable (f I J) (volume.restrict (dom (rhoBall n)))) →
       ∀ z, nsq z < 1 → ENNReal.ofReal (pqNrm (fun I ↦ opKInt α (f I)) z) ≤
         ∫⁻ ζ in dom (rhoBall n), ENNReal.ofReal (C * kMaj n α κ ζ z * pqNrm f ζ) := by
   obtain ⟨C, hC, h⟩ := exists_sqrt_pqNrmSq_kVec_le n hα hκ
   refine ⟨C, hC, fun f hf hm z hz ↦ ?_⟩
-  have : Nonempty (Fin n) := ⟨⟨0, hn⟩⟩
+  rcases isEmpty_or_nonempty (Fin n) with _ | _
+  · have h0 : (fun I ↦ opKInt α (f I)) = 0 := by
+      funext I J w
+      simp [opKInt, Subsingleton.elim J univ]
+    rw [h0]
+    simp [pqNrm, pqNrmSq, wedge]
   simp only [pqNrm, opKInt_eq_integral_kVec]
   refine (ofReal_sqrt_pqNrmSq_integral_le hz (W := fun ζ I J ↦ kVec α (f I) z ζ J)
     fun I J ↦ aestronglyMeasurable_kVec (hm I) hz J).trans (lintegral_mono_ae ?_)

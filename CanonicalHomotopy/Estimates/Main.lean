@@ -70,7 +70,7 @@ private theorem aemeasurable_kernel_integrand (α κ ℓ C : ℝ) {f : PQForm n}
       Measure.quasiMeasurePreserving_snd
 
 /-- (6.6) for the integral operator, uniformly for `ℓ → 0`. -/
-theorem estimate66_kernel_uniform (hn : 0 < n) (hκ : κ = 0 ∨ κ = 1 / 2)
+theorem estimate66_kernel_uniform (hκ : κ = 0 ∨ κ = 1 / 2)
     (hδ : 0 < δ) :
     ∃ C, 0 ≤ C ∧ ∀ ℓ, 0 < ℓ → ℓ + 1 / 2 + κ + δ ≤ α → ∀ f : PQForm n,
       (κ = 0 → ∀ I, I ≠ ∅ → f I = 0) →
@@ -81,7 +81,7 @@ theorem estimate66_kernel_uniform (hn : 0 < n) (hκ : κ = 0 ∨ κ = 1 / 2)
         ENNReal.ofReal ((1 - nsq z) ^ (ℓ - 1 / 2) * pqNrm f z) := by
   rcases le_or_gt α 0 with hα | hα
   · exact ⟨0, le_rfl, fun ℓ _ _ ↦ by rcases hκ with rfl | rfl <;> linarith⟩
-  obtain ⟨C₁, h1, H1⟩ := exists_pqNrm_opKInt_le hn hα hκ
+  obtain ⟨C₁, h1, H1⟩ := exists_pqNrm_opKInt_le hα hκ
   obtain ⟨C₂, h2, H2⟩ := exists_mul_lintegral_kMaj_le hδ α κ
   refine ⟨C₁ * C₂, mul_nonneg h1 h2, fun ℓ hℓ hαℓ f hf0 hfm ↦ ?_⟩
   set F : (Fin n → ℂ) → (Fin n → ℂ) → ℝ≥0∞ := fun z ζ ↦
@@ -149,7 +149,7 @@ private theorem aestronglyMeasurable_mask (hf : PQSmooth f) (I J : Finset (Fin n
     measurableSet_domBall
 
 /-- (6.6) with Lebesgue measure, uniformly for `ℓ → 0`. -/
-theorem estimate66_uniform (hn : 0 < n) (hδ : 0 < δ) (p : ℕ) :
+theorem estimate66_uniform (hδ : 0 < δ) (p : ℕ) :
     ∃ C, 0 ≤ C ∧ ∀ ℓ, 0 < ℓ → ℓ + 1 / 2 + δ ≤ α → (p = 0 ∨ ℓ + 1 + δ ≤ α) →
       ∀ (q : ℕ) (f : PQForm n), PQSmooth f → IsBidegree p q f →
       ℓ * ∫ z in dom (rhoBall n), (-rhoBall n z) ^ (ℓ - 1) * pqNrm (opK α f) z ≤
@@ -157,7 +157,7 @@ theorem estimate66_uniform (hn : 0 < n) (hδ : 0 < δ) (p : ℕ) :
   rcases le_or_gt α 0 with hα | hα
   · exact ⟨0, le_rfl, fun ℓ _ _ _ ↦ by linarith⟩
   obtain ⟨κ, hκ, hκ0, hκα⟩ := exists_kappa α δ p
-  obtain ⟨C, hC, H⟩ := estimate66_kernel_uniform (α := α) (κ := κ) hn hκ hδ
+  obtain ⟨C, hC, H⟩ := estimate66_kernel_uniform (α := α) (κ := κ) hκ hδ
   refine ⟨C, hC, fun ℓ hℓ h1 h2 q f hf hpq ↦ ?_⟩
   set f' : PQForm n := fun I ↦ mask (f I) with hf'
   have hf0 : κ = 0 → ∀ I, I ≠ ∅ → f' I = 0 := by
@@ -205,13 +205,13 @@ private theorem exists_delta (hα : ℓ + 1 / 2 < α) (hp : p = 0 ∨ ℓ + 1 < 
     exact ⟨α - (ℓ + 1), by linarith, by linarith, .inr (by linarith)⟩
 
 /-- (6.6) with Lebesgue measure. -/
-theorem estimate66_volume (hn : 0 < n) (hℓ : 0 < ℓ) (hα : ℓ + 1 / 2 < α)
+theorem estimate66_volume (hℓ : 0 < ℓ) (hα : ℓ + 1 / 2 < α)
     (hp : p = 0 ∨ ℓ + 1 < α) :
     ∃ C, 0 ≤ C ∧ ∀ (q : ℕ) (f : PQForm n), PQSmooth f → IsBidegree p q f →
       ∫ z in dom (rhoBall n), (-rhoBall n z) ^ (ℓ - 1) * pqNrm (opK α f) z ≤
         C * ∫ z in dom (rhoBall n), (-rhoBall n z) ^ (ℓ - 1 / 2) * pqNrm f z := by
   obtain ⟨δ, hδ, h1, h2⟩ := exists_delta hα hp
-  obtain ⟨C, hC, h⟩ := estimate66_uniform (α := α) hn hδ p
+  obtain ⟨C, hC, h⟩ := estimate66_uniform (α := α) hδ p
   refine ⟨C / ℓ, div_nonneg hC hℓ.le, fun q f hf hpq ↦ ?_⟩
   rw [div_mul_eq_mul_div, le_div_iff₀' hℓ]
   exact h ℓ hℓ h1 h2 q f hf hpq
@@ -276,7 +276,7 @@ form. For `p = 0` the hypothesis `ℓ + 1 < α` is not needed. If the right side
 claimed. Where the integral does not converge `opKInt` is `0`; if the right side is finite it
 converges absolutely for almost every `z` (not part of the statement). The paper has `q ≥ 1`; for
 `q = 0` the left side is `0`. -/
-theorem estimate66_kernel (hn : 0 < n) (hℓ : 0 < ℓ) (hα : ℓ + 1 / 2 < α)
+theorem estimate66_kernel (hℓ : 0 < ℓ) (hα : ℓ + 1 / 2 < α)
     (hp : p = 0 ∨ ℓ + 1 < α) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ (q : ℕ) (f : PQForm n), IsBidegree p q f →
       (∀ I J, AEStronglyMeasurable (f I J) (volume.restrict (dom (rhoBall n)))) →
@@ -286,7 +286,7 @@ theorem estimate66_kernel (hn : 0 < n) (hℓ : 0 < ℓ) (hα : ℓ + 1 / 2 < α)
           ∫⁻ z, ENNReal.ofReal ((-rhoBall n z) ^ (ℓ + 1 / 2) * pqNrm f z) ∂omegaVolume n := by
   obtain ⟨δ, hδ, h1, h2⟩ := exists_delta hα hp
   obtain ⟨κ, hκ, hκ0, hκα⟩ := exists_kappa α δ p
-  obtain ⟨C, hC, H⟩ := estimate66_kernel_uniform (α := α) (κ := κ) hn hκ hδ
+  obtain ⟨C, hC, H⟩ := estimate66_kernel_uniform (α := α) (κ := κ) hκ hδ
   refine ⟨C / ℓ, div_nonneg hC hℓ.le, fun q f hpq hfm ↦ ?_⟩
   have hf0 : κ = 0 → ∀ I, I ≠ ∅ → f I = 0 := fun h I hI ↦ funext fun J ↦
     hpq I J (.inl (by rw [hκ0 h]; exact mt Finset.card_eq_zero.1 hI))
@@ -303,11 +303,11 @@ to the boundary. The exponent `ℓ - 1/2` of the paper is a misprint, or a weake
 (`estimate66_printed`; NOTEBOOK N-108). Both integrands are integrable
 (`CH.Kernel.integrable_omegaVolume_iff`, `CH.Kernel.integrableOn_rpow_mul_pqNrm`). The paper has
 `q ≥ 1`; for `q = 0` the left side is `0`. -/
-theorem estimate66 (hn : 0 < n) (hℓ : 0 < ℓ) (hα : ℓ + 1 / 2 < α) (hp : p = 0 ∨ ℓ + 1 < α) :
+theorem estimate66 (hℓ : 0 < ℓ) (hα : ℓ + 1 / 2 < α) (hp : p = 0 ∨ ℓ + 1 < α) :
     ∃ C, 0 ≤ C ∧ ∀ (q : ℕ) (f : PQForm n), PQSmooth f → IsBidegree p q f →
       ∫ z, (-rhoBall n z) ^ ℓ * pqNrm (opK α f) z ∂omegaVolume n ≤
         C * ∫ z, (-rhoBall n z) ^ (ℓ + 1 / 2) * pqNrm f z ∂omegaVolume n := by
-  obtain ⟨C, hC, h⟩ := estimate66_volume (p := p) (α := α) hn hℓ hα hp
+  obtain ⟨C, hC, h⟩ := estimate66_volume (p := p) (α := α) hℓ hα hp
   refine ⟨C, hC, fun q f hf hpq ↦ ?_⟩
   rw [integral_omegaVolume, integral_omegaVolume, show ℓ + 1 / 2 - 1 = ℓ - 1 / 2 by ring,
     mul_left_comm]
@@ -315,13 +315,13 @@ theorem estimate66 (hn : 0 < n) (hℓ : 0 < ℓ) (hα : ℓ + 1 / 2 < α) (hp : 
 
 /-- **(6.6)** as printed. The integral on the right may diverge for `ℓ ≤ 1/2`; then nothing is
 claimed. The paper has `q ≥ 1`; for `q = 0` the left side is `0`. -/
-theorem estimate66_printed (hn : 0 < n) (hℓ : 0 < ℓ) (hα : ℓ + 1 / 2 < α)
+theorem estimate66_printed (hℓ : 0 < ℓ) (hα : ℓ + 1 / 2 < α)
     (hp : p = 0 ∨ ℓ + 1 < α) :
     ∃ C, 0 ≤ C ∧ ∀ (q : ℕ) (f : PQForm n), PQSmooth f → IsBidegree p q f →
       Integrable (fun z ↦ (-rhoBall n z) ^ (ℓ - 1 / 2) * pqNrm f z) (omegaVolume n) →
       ∫ z, (-rhoBall n z) ^ ℓ * pqNrm (opK α f) z ∂omegaVolume n ≤
         C * ∫ z, (-rhoBall n z) ^ (ℓ - 1 / 2) * pqNrm f z ∂omegaVolume n := by
-  obtain ⟨C, hC, h⟩ := estimate66 (p := p) (α := α) hn hℓ hα hp
+  obtain ⟨C, hC, h⟩ := estimate66 (p := p) (α := α) hℓ hα hp
   refine ⟨C, hC, fun q f hf hpq hi ↦ (h q f hf hpq).trans (mul_le_mul_of_nonneg_left ?_ hC)⟩
   have i : Integrable (fun z ↦ (-rhoBall n z) ^ (ℓ + 1 / 2) * pqNrm f z) (omegaVolume n) :=
     (integrable_omegaVolume_iff _ _).2 (integrableOn_rpow_mul_pqNrm (by linarith) hf)
@@ -339,7 +339,7 @@ N-109). `K_α f` is smooth on the closed ball (`pqSmooth_opK`), so its boundary 
 both integrands are integrable (`CH.Kernel.integrable_sphereMeasure`,
 `CH.Kernel.integrableOn_rpow_mul_pqNrm`). The paper has `q ≥ 1`; for `q = 0` the left side is `0`.
 -/
-theorem estimate67 (hn : 0 < n) (hα : 1 / 2 < α) (hp : p = 0 ∨ 1 < α) :
+theorem estimate67 (hα : 1 / 2 < α) (hp : p = 0 ∨ 1 < α) :
     ∃ C, 0 ≤ C ∧ ∀ (q : ℕ) (f : PQForm n), PQSmooth f → IsBidegree p q f →
       ∫ z, pqNrm (opK α f) z ∂sphereMeasure n ≤
         C * ∫ z in dom (rhoBall n), (-rhoBall n z) ^ (-(1 / 2) : ℝ) * pqNrm f z := by
@@ -348,7 +348,7 @@ theorem estimate67 (hn : 0 < n) (hα : 1 / 2 < α) (hp : p = 0 ∨ 1 < α) :
     · exact ⟨(α - 1 / 2) / 2, by linarith, by linarith, .inl h⟩
     · have := hp.resolve_left h
       exact ⟨(α - 1) / 2, by linarith, by linarith, .inr (by linarith)⟩
-  obtain ⟨C, hC, h⟩ := estimate66_uniform (α := α) hn hδ p
+  obtain ⟨C, hC, h⟩ := estimate66_uniform (α := α) hδ p
   refine ⟨2 * C, by positivity, fun q f hf hpq ↦ ?_⟩
   refine le_of_tendsto (tendsto_integral_sphereMeasure
     (continuousOn_pqNrm (pqSmooth_opK α f))) ?_

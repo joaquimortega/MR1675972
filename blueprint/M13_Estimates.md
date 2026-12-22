@@ -207,7 +207,7 @@ def opG (z : Fin n → ℂ) (g : Finset (Fin n) → ℂ) : Finset (Fin n) → �
   ((1 - nsq z : ℝ) : ℂ) • g + contract (fun j ↦ conj (z j)) (wedge z g)
 ```
 `pqNrmSq` is (a.1); `mixNrmSq z ζ` is the tensor norm with the dz_I-part at z and the dz̄_J-part at ζ; `kMaj` is the majorant in (2). The sign of ∂|z|²∧F is fixed as `wedge zb` in I without (−1)^{#J}; norms do not see it.
-On ζ = z, `kMaj` is 0 (real `rpow`), harmless because {ζ = z} is a null set for n ≥ 1; hence 0 < n in (2).
+On ζ = z, `kMaj` is 0 (real `rpow`), harmless because {ζ = z} is a null set for n ≥ 1; for n = 0 the left side of (2) is 0.
 ### `Norm.lean`
 Namespace `CH.Kernel`; `nsq` is `CH.Kernel.nsq` there (`CH.nsq` has the same body; do not mix them). The algebra is in `CH`: `wedge_add`, `wedge_smul`, `smul_wedge`, `add_wedge`,
 `contract_add`, `contract_smul`, `contract_wedge`, `contract_self`, `wedge_self`, `wedge_wedge`. In `CH.Kernel`, names like `contract_wedge` also exist: write `CH.contract_wedge` explicitly.
@@ -434,7 +434,7 @@ theorem opKInt_eq_integral_kVec (α : ℝ) (f : Form n) (z : Fin n → ℂ) (J :
 Done in the scaffold.
 #### `exists_pqNrm_opKInt_le`
 ```lean
-theorem exists_pqNrm_opKInt_le (hn : 0 < n) (hα : 0 < α) (hκ : κ = 0 ∨ κ = 1 / 2) :
+theorem exists_pqNrm_opKInt_le (hα : 0 < α) (hκ : κ = 0 ∨ κ = 1 / 2) :
     ∃ C, 0 ≤ C ∧ ∀ f : PQForm n, (κ = 0 → ∀ I, I ≠ ∅ → f I = 0) →
       (∀ I J, AEStronglyMeasurable (f I J) (volume.restrict (dom (rhoBall n)))) →
       ∀ z, nsq z < 1 → ENNReal.ofReal (pqNrm (fun I ↦ opKInt α (f I)) z) ≤
@@ -606,7 +606,7 @@ theorem exists_mul_lintegral_kMaj_le (hδ : 0 < δ) (α κ : ℝ) :
 Done in the scaffold.
 #### `estimate66_kernel_uniform`
 ```lean
-theorem estimate66_kernel_uniform (hn : 0 < n) (hκ : κ = 0 ∨ κ = 1 / 2)
+theorem estimate66_kernel_uniform (hκ : κ = 0 ∨ κ = 1 / 2)
     (hδ : 0 < δ) :
     ∃ C, 0 ≤ C ∧ ∀ ℓ, 0 < ℓ → ℓ + 1 / 2 + κ + δ ≤ α → ∀ f : PQForm n,
       (κ = 0 → ∀ I, I ≠ ∅ → f I = 0) →
@@ -625,7 +625,7 @@ theorem opK_ae_eq_opKInt (hα : 0 < α) (hf : PQSmooth f) (I J : Finset (Fin n))
 mask (f I) is `SmoothUpTo` (0 at ∅, f I J otherwise, as in the proof of `isCanonical_opK`) and `mask_empty`. `theorem51_interior hα` gives IsCanonical … (mask (f I)) (opKInt α (mask (f I))); `isCanonical_opK hα hf.pqBall I` gives it for opK α f I. `IsCanonical.ae_eq (isDefining_rhoBall n) hα`.
 #### `estimate66_uniform`
 ```lean
-theorem estimate66_uniform (hn : 0 < n) (hδ : 0 < δ) (p : ℕ) :
+theorem estimate66_uniform (hδ : 0 < δ) (p : ℕ) :
     ∃ C, 0 ≤ C ∧ ∀ ℓ, 0 < ℓ → ℓ + 1 / 2 + δ ≤ α → (p = 0 ∨ ℓ + 1 + δ ≤ α) →
       ∀ (q : ℕ) (f : PQForm n), PQSmooth f → IsBidegree p q f →
       ℓ * ∫ z in dom (rhoBall n), (-rhoBall n z) ^ (ℓ - 1) * pqNrm (opK α f) z ≤
@@ -634,7 +634,7 @@ theorem estimate66_uniform (hn : 0 < n) (hδ : 0 < δ) (p : ℕ) :
 κ = 0 if p = 0, else 1/2; C from `estimate66_kernel_uniform`. Given f, put f' I = mask (f I). f' I = 0 for I ≠ ∅ when p = 0. Its coefficients are continuous on the ball, so a.e. strongly measurable (`ContinuousOn.aestronglyMeasurable`). If q = 0 then f' = 0, otherwise f' = f (`mask_eq`), so pqNrm f' ≤ pqNrm f. By `opK_ae_eq_opKInt` (finitely many I, J: `ae_all_iff`) pqNrm (opK α f) = pqNrm (fun I ↦ opKInt α (f' I)) a.e. Convert: `ofReal_integral_eq_lintegral_ofReal` with `integrableOn_rpow_mul_pqNrm` for a = ℓ−1 (f := opK α f, `pqSmooth_opK`) and a = ℓ−1/2, `ENNReal.ofReal_mul`, `ENNReal.ofReal_le_ofReal_iff`; `neg_rhoBall`.
 #### `estimate66_volume`
 ```lean
-theorem estimate66_volume (hn : 0 < n) (hℓ : 0 < ℓ) (hα : ℓ + 1 / 2 < α)
+theorem estimate66_volume (hℓ : 0 < ℓ) (hα : ℓ + 1 / 2 < α)
     (hp : p = 0 ∨ ℓ + 1 < α) :
     ∃ C, 0 ≤ C ∧ ∀ (q : ℕ) (f : PQForm n), PQSmooth f → IsBidegree p q f →
       ∫ z in dom (rhoBall n), (-rhoBall n z) ^ (ℓ - 1) * pqNrm (opK α f) z ≤
@@ -657,7 +657,7 @@ theorem integrable_omegaVolume_iff (g : (Fin n → ℂ) → ℝ) (a : ℝ) :
 `integrable_withDensity_iff_integrable_smul'` and the same identity; the constant 2ⁿ ≠ 0 by `integrable_const_mul_iff`.
 #### `estimate66_kernel`
 ```lean
-theorem estimate66_kernel (hn : 0 < n) (hℓ : 0 < ℓ) (hα : ℓ + 1 / 2 < α)
+theorem estimate66_kernel (hℓ : 0 < ℓ) (hα : ℓ + 1 / 2 < α)
     (hp : p = 0 ∨ ℓ + 1 < α) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ (q : ℕ) (f : PQForm n), IsBidegree p q f →
       (∀ I J, AEStronglyMeasurable (f I J) (volume.restrict (dom (rhoBall n)))) →
@@ -669,7 +669,7 @@ theorem estimate66_kernel (hn : 0 < n) (hℓ : 0 < ℓ) (hα : ℓ + 1 / 2 < α)
 δ as above, κ by cases on p. `lintegral_withDensity_eq_lintegral_mul_non_measurable` turns both sides into integrals over dom with factor ofReal(2ⁿ/(−ρ)); (−ρ)^{ℓ−1}, (−ρ)^{ℓ−1/2}, common factor ofReal 2ⁿ. Then `estimate66_kernel_uniform` at ℓ, multiplied by ofReal ℓ^{-1}: constant C/ℓ. The hypothesis for κ = 0 comes from `IsBidegree 0 q f`.
 #### `estimate66`
 ```lean
-theorem estimate66 (hn : 0 < n) (hℓ : 0 < ℓ) (hα : ℓ + 1 / 2 < α) (hp : p = 0 ∨ ℓ + 1 < α) :
+theorem estimate66 (hℓ : 0 < ℓ) (hα : ℓ + 1 / 2 < α) (hp : p = 0 ∨ ℓ + 1 < α) :
     ∃ C, 0 ≤ C ∧ ∀ (q : ℕ) (f : PQForm n), PQSmooth f → IsBidegree p q f →
       ∫ z, (-rhoBall n z) ^ ℓ * pqNrm (opK α f) z ∂omegaVolume n ≤
         C * ∫ z, (-rhoBall n z) ^ (ℓ + 1 / 2) * pqNrm f z ∂omegaVolume n
@@ -677,7 +677,7 @@ theorem estimate66 (hn : 0 < n) (hℓ : 0 < ℓ) (hα : ℓ + 1 / 2 < α) (hp : 
 `integral_omegaVolume` on both sides (a = ℓ; a = ℓ+1/2, ℓ+1/2−1 = ℓ−1/2) and `estimate66_volume`; the same constant.
 #### `estimate66_printed`
 ```lean
-theorem estimate66_printed (hn : 0 < n) (hℓ : 0 < ℓ) (hα : ℓ + 1 / 2 < α)
+theorem estimate66_printed (hℓ : 0 < ℓ) (hα : ℓ + 1 / 2 < α)
     (hp : p = 0 ∨ ℓ + 1 < α) :
     ∃ C, 0 ≤ C ∧ ∀ (q : ℕ) (f : PQForm n), PQSmooth f → IsBidegree p q f →
       Integrable (fun z ↦ (-rhoBall n z) ^ (ℓ - 1 / 2) * pqNrm f z) (omegaVolume n) →
@@ -687,7 +687,7 @@ theorem estimate66_printed (hn : 0 < n) (hℓ : 0 < ℓ) (hα : ℓ + 1 / 2 < α
 `estimate66`, then `integral_mono_ae`: on the ball 0 < −ρ ≤ 1 and (−ρ)^{ℓ+1/2} ≤ (−ρ)^{ℓ−1/2} (`Real.rpow_le_rpow_of_exponent_ge`). Integrability on the left: `integrable_omegaVolume_iff` with `integrableOn_rpow_mul_pqNrm`; on the right it is the hypothesis. The measure `omegaVolume` lives on dom (`withDensity_absolutelyContinuous`, `ae_restrict_mem`). **Without the hypothesis the statement is false** in Lean when the right side diverges (the Bochner integral is 0).
 #### `estimate67`
 ```lean
-theorem estimate67 (hn : 0 < n) (hα : 1 / 2 < α) (hp : p = 0 ∨ 1 < α) :
+theorem estimate67 (hα : 1 / 2 < α) (hp : p = 0 ∨ 1 < α) :
     ∃ C, 0 ≤ C ∧ ∀ (q : ℕ) (f : PQForm n), PQSmooth f → IsBidegree p q f →
       ∫ z, pqNrm (opK α f) z ∂sphereMeasure n ≤
         C * ∫ z in dom (rhoBall n), (-rhoBall n z) ^ (-(1 / 2) : ℝ) * pqNrm f z
@@ -729,7 +729,7 @@ theorem pqNrm_opMdd_le {z : Fin n → ℂ} (hz : nsq z ≤ 1) (α : ℝ) (θ : P
 Done in the scaffold.
 #### `estimate68_volume`
 ```lean
-theorem estimate68_volume (hq : 1 ≤ q) (hqn : q ≤ n) (hℓ : 0 < ℓ) (hα : ℓ + 1 / 2 < α)
+theorem estimate68_volume (hq : 1 ≤ q) (hℓ : 0 < ℓ) (hα : ℓ + 1 / 2 < α)
     (hq' : q = 1 ∨ ℓ + 1 < α) :
     ∃ C, 0 ≤ C ∧ ∀ θ : PQForm n, PQSmooth θ → IsBidegree q q θ →
       ∫ z in dom (rhoBall n), (-rhoBall n z) ^ (ℓ - 1) * pqNrm (opMdd α θ) z ≤
@@ -738,7 +738,7 @@ theorem estimate68_volume (hq : 1 ≤ q) (hqn : q ≤ n) (hℓ : 0 < ℓ) (hα :
 Done in the scaffold.
 #### `proposition64_ball`
 ```lean
-theorem proposition64_ball (hq : 1 ≤ q) (hqn : q ≤ n) (hℓ : 0 < ℓ) (hα : ℓ + 1 / 2 < α)
+theorem proposition64_ball (hq : 1 ≤ q) (hℓ : 0 < ℓ) (hα : ℓ + 1 / 2 < α)
     (hq' : q = 1 ∨ ℓ + 1 < α) :
     ∃ C, 0 ≤ C ∧ ∀ θ : PQForm n, PQSmooth θ → IsBidegree q q θ →
       ∫ z, (-rhoBall n z) ^ ℓ * pqNrm (opMdd α θ) z ∂omegaVolume n ≤
@@ -747,16 +747,14 @@ theorem proposition64_ball (hq : 1 ≤ q) (hqn : q ≤ n) (hℓ : 0 < ℓ) (hα 
 `integral_omegaVolume` on both sides (a = ℓ and a = ℓ+1, ℓ+1−1 = ℓ), `estimate68_volume`.
 #### `proposition64_boundary`
 ```lean
-theorem proposition64_boundary (hq : 1 ≤ q) (hqn : q ≤ n) (hα : 1 / 2 < α)
-    (hq' : q = 1 ∨ 1 < α) :
+theorem proposition64_boundary (hq : 1 ≤ q) (hα : 1 / 2 < α) (hq' : q = 1 ∨ 1 < α) :
     ∃ C, 0 ≤ C ∧ ∀ θ : PQForm n, PQSmooth θ → IsBidegree q q θ →
       ∫ z, pqNrm (opMdd α θ) z ∂sphereMeasure n ≤ C * ∫ z in dom (rhoBall n), pqNrm θ z
 ```
 Copy `estimate68_volume` with q = m+1: C₁ from `estimate67 (p := m)` (hp from hq'), C₂ from `estimate66_volume (p := m+1) (ℓ := 1/2) (α := α+1)`: 1/2+1/2 < α+1 and 1/2+1 < α+1. Exponents: −(1/2) = 1/2−1, and (−ρ)^{1/2−1/2} = 1 (`Real.rpow_zero`). The last step uses `integral_mono_ae` for `sphereMeasure`: `pqNrm_opMdd_le` holds a.e. by `ae_sphereMeasure`; integrability by `integrable_sphereMeasure (continuousOn_pqNrm _)`.
 #### `proposition64_boundary_printed`
 ```lean
-theorem proposition64_boundary_printed (hq : 1 ≤ q) (hqn : q ≤ n) (hα : 1 / 2 < α)
-    (hq' : q = 1 ∨ 1 < α) :
+theorem proposition64_boundary_printed (hq : 1 ≤ q) (hα : 1 / 2 < α) (hq' : q = 1 ∨ 1 < α) :
     ∃ C, 0 ≤ C ∧ ∀ θ : PQForm n, PQSmooth θ → IsBidegree q q θ →
       Integrable (pqNrm θ) (omegaVolume n) →
       ∫ z, pqNrm (opMdd α θ) z ∂sphereMeasure n ≤ C * ∫ z, pqNrm θ z ∂omegaVolume n
@@ -771,3 +769,4 @@ Refinements: N-111 says "α > α₀(n)" for (6.7), (6.9); here α₀ = 1/2 or 1,
 All findings of `reviews/rv4_M13.md` are applied, three of them in another form.
 F1: δ is a parameter instead of ℓ ≤ ½(α−½−κ); the constant depends on n, α, δ, and T3 exports the bound for ℓ·∫ directly.
 F3: the lemmas are in a file of their own (T6a). F8: integrability for (c.5) comes from `integrableOn_ballW_mul`, not from `Integrable.of_integral_ne_zero`.
+S3: `0 < n` in (6.6), (6.7) and `q ≤ n` in Proposition 6.4 were dropped in the quality pass (n = 0 is trivial, `exists_pqNrm_opKInt_le`); S1, S2 are in the docstrings.

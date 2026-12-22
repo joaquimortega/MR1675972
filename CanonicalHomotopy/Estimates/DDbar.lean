@@ -37,16 +37,15 @@ theorem pqNrm_opMdd_le {z : Fin n → ℂ} (hz : nsq z ≤ 1) (α : ℝ) (θ : P
   linarith
 
 /-- (6.8) with Lebesgue measure. -/
-theorem estimate68_volume (hq : 1 ≤ q) (hqn : q ≤ n) (hℓ : 0 < ℓ) (hα : ℓ + 1 / 2 < α)
+theorem estimate68_volume (hq : 1 ≤ q) (hℓ : 0 < ℓ) (hα : ℓ + 1 / 2 < α)
     (hq' : q = 1 ∨ ℓ + 1 < α) :
     ∃ C, 0 ≤ C ∧ ∀ θ : PQForm n, PQSmooth θ → IsBidegree q q θ →
       ∫ z in dom (rhoBall n), (-rhoBall n z) ^ (ℓ - 1) * pqNrm (opMdd α θ) z ≤
         C * ∫ z in dom (rhoBall n), (-rhoBall n z) ^ ℓ * pqNrm θ z := by
   obtain ⟨m, rfl⟩ : ∃ m, q = m + 1 := ⟨q - 1, by lia⟩
-  have hn : 0 < n := by lia
   have hp : m = 0 ∨ ℓ + 1 < α := hq'.imp (by lia) id
-  obtain ⟨C₁, h1, H1⟩ := estimate66_volume (p := m) hn hℓ hα hp
-  obtain ⟨C₂, h2, H2⟩ := estimate66_volume (p := m + 1) (ℓ := ℓ + 1 / 2) (α := α + 1) hn
+  obtain ⟨C₁, h1, H1⟩ := estimate66_volume (p := m) hℓ hα hp
+  obtain ⟨C₂, h2, H2⟩ := estimate66_volume (p := m + 1) (ℓ := ℓ + 1 / 2) (α := α + 1)
     (by linarith) (by linarith) (.inr (by linarith))
   refine ⟨C₁ * C₂ + C₁ * C₂, by positivity, fun θ hθ hd ↦ ?_⟩
   have hα0 : 0 < α + 1 := by linarith
@@ -86,12 +85,12 @@ variable {n q : ℕ} {α ℓ : ℝ}
 /-- **Proposition 6.4, (6.8)**: `∫ (1-|z|²)^ℓ |M_α θ| dV ≤ C ∫ (1-|z|²)^{ℓ+1} |θ| dV` for
 `(q,q)`-forms `θ` smooth up to the boundary, `ℓ > 0`; `α` large means `α > ℓ + 1/2` if `q = 1` and
 `α > ℓ + 1` if `q ≥ 2`. If `dθ = 0`, `M_α θ` solves `i∂∂̄u = θ` (`theorem63_c2`). -/
-theorem proposition64_ball (hq : 1 ≤ q) (hqn : q ≤ n) (hℓ : 0 < ℓ) (hα : ℓ + 1 / 2 < α)
+theorem proposition64_ball (hq : 1 ≤ q) (hℓ : 0 < ℓ) (hα : ℓ + 1 / 2 < α)
     (hq' : q = 1 ∨ ℓ + 1 < α) :
     ∃ C, 0 ≤ C ∧ ∀ θ : PQForm n, PQSmooth θ → IsBidegree q q θ →
       ∫ z, (-rhoBall n z) ^ ℓ * pqNrm (opMdd α θ) z ∂omegaVolume n ≤
         C * ∫ z, (-rhoBall n z) ^ (ℓ + 1) * pqNrm θ z ∂omegaVolume n := by
-  obtain ⟨C, hC, h⟩ := estimate68_volume (α := α) hq hqn hℓ hα hq'
+  obtain ⟨C, hC, h⟩ := estimate68_volume (α := α) hq hℓ hα hq'
   refine ⟨C, hC, fun θ hθ hd ↦ ?_⟩
   rw [integral_omegaVolume, integral_omegaVolume, add_sub_cancel_right, mul_left_comm]
   exact mul_le_mul_of_nonneg_left (h θ hθ hd) (by positivity)
@@ -99,15 +98,13 @@ theorem proposition64_ball (hq : 1 ≤ q) (hqn : q ≤ n) (hℓ : 0 < ℓ) (hα 
 /-- **Proposition 6.4, (6.9)**: `∫_{∂𝔹} |M_α θ| dσ ≤ C ∫_𝔹 |θ| dm`, `dm` Lebesgue measure, which is
 sharper than the printed statement `proposition64_boundary_printed`; `α > 1/2` if `q = 1` and
 `α > 1` if `q ≥ 2`. -/
-theorem proposition64_boundary (hq : 1 ≤ q) (hqn : q ≤ n) (hα : 1 / 2 < α)
-    (hq' : q = 1 ∨ 1 < α) :
+theorem proposition64_boundary (hq : 1 ≤ q) (hα : 1 / 2 < α) (hq' : q = 1 ∨ 1 < α) :
     ∃ C, 0 ≤ C ∧ ∀ θ : PQForm n, PQSmooth θ → IsBidegree q q θ →
       ∫ z, pqNrm (opMdd α θ) z ∂sphereMeasure n ≤ C * ∫ z in dom (rhoBall n), pqNrm θ z := by
   obtain ⟨m, rfl⟩ : ∃ m, q = m + 1 := ⟨q - 1, by lia⟩
-  have hn : 0 < n := by lia
   have hp : m = 0 ∨ 1 < α := hq'.imp (by lia) id
-  obtain ⟨C₁, h1, H1⟩ := estimate67 (p := m) hn hα hp
-  obtain ⟨C₂, h2, H2⟩ := estimate66_volume (p := m + 1) (ℓ := 1 / 2) (α := α + 1) hn
+  obtain ⟨C₁, h1, H1⟩ := estimate67 (p := m) hα hp
+  obtain ⟨C₂, h2, H2⟩ := estimate66_volume (p := m + 1) (ℓ := 1 / 2) (α := α + 1)
     (by norm_num) (by linarith) (.inr (by linarith))
   refine ⟨C₁ * C₂ + C₁ * C₂, by positivity, fun θ hθ hd ↦ ?_⟩
   have hα0 : 0 < α + 1 := by linarith
@@ -137,12 +134,11 @@ theorem proposition64_boundary (hq : 1 ≤ q) (hqn : q ≤ n) (hα : 1 / 2 < α)
 
 /-- **(6.9)** as printed, with `dV = Ωⁿ/n!` on the right. That integral may diverge; then nothing is
 claimed. -/
-theorem proposition64_boundary_printed (hq : 1 ≤ q) (hqn : q ≤ n) (hα : 1 / 2 < α)
-    (hq' : q = 1 ∨ 1 < α) :
+theorem proposition64_boundary_printed (hq : 1 ≤ q) (hα : 1 / 2 < α) (hq' : q = 1 ∨ 1 < α) :
     ∃ C, 0 ≤ C ∧ ∀ θ : PQForm n, PQSmooth θ → IsBidegree q q θ →
       Integrable (pqNrm θ) (omegaVolume n) →
       ∫ z, pqNrm (opMdd α θ) z ∂sphereMeasure n ≤ C * ∫ z, pqNrm θ z ∂omegaVolume n := by
-  obtain ⟨C, hC, h⟩ := proposition64_boundary (α := α) hq hqn hα hq'
+  obtain ⟨C, hC, h⟩ := proposition64_boundary (α := α) hq hα hq'
   refine ⟨C, hC, fun θ hθ hd hi ↦ (h θ hθ hd).trans (mul_le_mul_of_nonneg_left ?_ hC)⟩
   have e : pqNrm θ = fun z ↦ (-rhoBall n z) ^ (0 : ℝ) * pqNrm θ z := by
     simp only [Real.rpow_zero, one_mul]

@@ -1233,7 +1233,7 @@ form. For `p = 0` the hypothesis `ℓ + 1 < α` is not needed. If the right side
 claimed. Where the integral does not converge `opKInt` is `0`; if the right side is finite it
 converges absolutely for almost every `z` (not part of the statement). The paper has `q ≥ 1`; for
 `q = 0` the left side is `0`. -/
-theorem estimate66_kernel (hn : 0 < n) (hℓ : 0 < ℓ) (hα : ℓ + 1 / 2 < α)
+theorem estimate66_kernel (hℓ : 0 < ℓ) (hα : ℓ + 1 / 2 < α)
     (hp : p = 0 ∨ ℓ + 1 < α) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ (q : ℕ) (f : PQForm n), IsBidegree p q f →
       (∀ I J, AEStronglyMeasurable (f I J) (volume.restrict (dom (rhoBall n)))) →
@@ -1253,7 +1253,7 @@ to the boundary. The exponent `ℓ - 1/2` of the paper is a misprint, or a weake
 (`estimate66_printed`; NOTEBOOK N-108). Both integrands are integrable
 (`CH.Kernel.integrable_omegaVolume_iff`, `CH.Kernel.integrableOn_rpow_mul_pqNrm`). The paper has
 `q ≥ 1`; for `q = 0` the left side is `0`. -/
-theorem estimate66 (hn : 0 < n) (hℓ : 0 < ℓ) (hα : ℓ + 1 / 2 < α) (hp : p = 0 ∨ ℓ + 1 < α) :
+theorem estimate66 (hℓ : 0 < ℓ) (hα : ℓ + 1 / 2 < α) (hp : p = 0 ∨ ℓ + 1 < α) :
     ∃ C, 0 ≤ C ∧ ∀ (q : ℕ) (f : PQForm n), PQSmooth f → IsBidegree p q f →
       ∫ z, (-rhoBall n z) ^ ℓ * pqNrm (opK α f) z ∂omegaVolume n ≤
         C * ∫ z, (-rhoBall n z) ^ (ℓ + 1 / 2) * pqNrm f z ∂omegaVolume n := by sorry
@@ -1266,7 +1266,7 @@ variable {n p : ℕ} {α ℓ : ℝ}
 
 /-- **(6.6)** as printed. The integral on the right may diverge for `ℓ ≤ 1/2`; then nothing is
 claimed. The paper has `q ≥ 1`; for `q = 0` the left side is `0`. -/
-theorem estimate66_printed (hn : 0 < n) (hℓ : 0 < ℓ) (hα : ℓ + 1 / 2 < α)
+theorem estimate66_printed (hℓ : 0 < ℓ) (hα : ℓ + 1 / 2 < α)
     (hp : p = 0 ∨ ℓ + 1 < α) :
     ∃ C, 0 ≤ C ∧ ∀ (q : ℕ) (f : PQForm n), PQSmooth f → IsBidegree p q f →
       Integrable (fun z ↦ (-rhoBall n z) ^ (ℓ - 1 / 2) * pqNrm f z) (omegaVolume n) →
@@ -1285,7 +1285,7 @@ N-109). `K_α f` is smooth on the closed ball (`pqSmooth_opK`), so its boundary 
 both integrands are integrable (`CH.Kernel.integrable_sphereMeasure`,
 `CH.Kernel.integrableOn_rpow_mul_pqNrm`). The paper has `q ≥ 1`; for `q = 0` the left side is `0`.
 -/
-theorem estimate67 (hn : 0 < n) (hα : 1 / 2 < α) (hp : p = 0 ∨ 1 < α) :
+theorem estimate67 (hα : 1 / 2 < α) (hp : p = 0 ∨ 1 < α) :
     ∃ C, 0 ≤ C ∧ ∀ (q : ℕ) (f : PQForm n), PQSmooth f → IsBidegree p q f →
       ∫ z, pqNrm (opK α f) z ∂sphereMeasure n ≤
         C * ∫ z in dom (rhoBall n), (-rhoBall n z) ^ (-(1 / 2) : ℝ) * pqNrm f z := by sorry
@@ -1299,7 +1299,7 @@ variable {n q : ℕ} {α ℓ : ℝ}
 /-- **Proposition 6.4, (6.8)**: `∫ (1-|z|²)^ℓ |M_α θ| dV ≤ C ∫ (1-|z|²)^{ℓ+1} |θ| dV` for
 `(q,q)`-forms `θ` smooth up to the boundary, `ℓ > 0`; `α` large means `α > ℓ + 1/2` if `q = 1` and
 `α > ℓ + 1` if `q ≥ 2`. If `dθ = 0`, `M_α θ` solves `i∂∂̄u = θ` (`theorem63_c2`). -/
-theorem proposition64_ball (hq : 1 ≤ q) (hqn : q ≤ n) (hℓ : 0 < ℓ) (hα : ℓ + 1 / 2 < α)
+theorem proposition64_ball (hq : 1 ≤ q) (hℓ : 0 < ℓ) (hα : ℓ + 1 / 2 < α)
     (hq' : q = 1 ∨ ℓ + 1 < α) :
     ∃ C, 0 ≤ C ∧ ∀ θ : PQForm n, PQSmooth θ → IsBidegree q q θ →
       ∫ z, (-rhoBall n z) ^ ℓ * pqNrm (opMdd α θ) z ∂omegaVolume n ≤
@@ -1314,8 +1314,7 @@ variable {n q : ℕ} {α ℓ : ℝ}
 /-- **Proposition 6.4, (6.9)**: `∫_{∂𝔹} |M_α θ| dσ ≤ C ∫_𝔹 |θ| dm`, `dm` Lebesgue measure, which is
 sharper than the printed statement `proposition64_boundary_printed`; `α > 1/2` if `q = 1` and
 `α > 1` if `q ≥ 2`. -/
-theorem proposition64_boundary (hq : 1 ≤ q) (hqn : q ≤ n) (hα : 1 / 2 < α)
-    (hq' : q = 1 ∨ 1 < α) :
+theorem proposition64_boundary (hq : 1 ≤ q) (hα : 1 / 2 < α) (hq' : q = 1 ∨ 1 < α) :
     ∃ C, 0 ≤ C ∧ ∀ θ : PQForm n, PQSmooth θ → IsBidegree q q θ →
       ∫ z, pqNrm (opMdd α θ) z ∂sphereMeasure n ≤ C * ∫ z in dom (rhoBall n), pqNrm θ z := by sorry
 
@@ -1327,8 +1326,7 @@ variable {n q : ℕ} {α ℓ : ℝ}
 
 /-- **(6.9)** as printed, with `dV = Ωⁿ/n!` on the right. That integral may diverge; then nothing is
 claimed. -/
-theorem proposition64_boundary_printed (hq : 1 ≤ q) (hqn : q ≤ n) (hα : 1 / 2 < α)
-    (hq' : q = 1 ∨ 1 < α) :
+theorem proposition64_boundary_printed (hq : 1 ≤ q) (hα : 1 / 2 < α) (hq' : q = 1 ∨ 1 < α) :
     ∃ C, 0 ≤ C ∧ ∀ θ : PQForm n, PQSmooth θ → IsBidegree q q θ →
       Integrable (pqNrm θ) (omegaVolume n) →
       ∫ z, pqNrm (opMdd α θ) z ∂sphereMeasure n ≤ C * ∫ z, pqNrm θ z ∂omegaVolume n := by sorry
