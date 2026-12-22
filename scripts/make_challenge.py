@@ -19,7 +19,7 @@ import json, re, pathlib
 
 root = pathlib.Path(__file__).resolve().parent.parent
 defs = (root / "CanonicalHomotopy" / "Defs.lean").read_text()
-EXTRA_DEFS = ["Boundary/Defs.lean"]
+EXTRA_DEFS = ["Boundary/Defs.lean", "Estimates/Defs.lean"]
 stmts = (root / "comparator" / "statements.lean").read_text()
 
 # Textual identity: each docstring + statement (up to its ` :=`) must occur verbatim, exactly once,

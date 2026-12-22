@@ -112,18 +112,6 @@ theorem estimate66_kernel_uniform (hn : 0 < n) (hα : 0 < α) (hκ : κ = 0 ∨ 
     ← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
   exact setLIntegral_mono' measurableSet_dom step2
 
-/-- `K_α` is the integral operator with kernel (5.3), for all `α > 0`; `mask` removes the component
-of degree `0`. -/
-theorem opK_ae_eq_opKInt (hα : 0 < α) (hf : PQSmooth f) (I J : Finset (Fin n)) :
-    opK α f I J =ᵐ[volume.restrict (dom (rhoBall n))] opKInt α (mask (f I)) J := by
-  have hs : SmoothUpTo (rhoBall n) (mask (f I)) := fun J ↦ by
-    by_cases hJ : J = ∅
-    · simp only [mask, hJ, ite_true]
-      exact contDiffOn_const (c := (0 : ℂ))
-    · simpa [mask, hJ] using hf I J
-  exact (isCanonical_opK hα hf.pqBall I).ae_eq (isDefining_rhoBall n) hα
-    (theorem51_interior hα hs (mask_empty _)) J
-
 /-- (6.6) with Lebesgue measure, uniformly for `ℓ → 0`. -/
 theorem estimate66_uniform (hn : 0 < n) (hα : 0 < α) (hδ : 0 < δ) (p : ℕ) :
     ∃ C, 0 ≤ C ∧ ∀ ℓ, 0 < ℓ → ℓ + 1 / 2 + δ ≤ α → (p = 0 ∨ ℓ + 1 + δ ≤ α) →

@@ -55,4 +55,17 @@ def kVec (α : ℝ) (f : Form n) (z ζ : Fin n → ℂ) (J : Finset (Fin n)) : �
 def opG (z : Fin n → ℂ) (g : Finset (Fin n) → ℂ) : Finset (Fin n) → ℂ :=
   ((1 - nsq z : ℝ) : ℂ) • g + contract (fun j ↦ conj (z j)) (wedge z g)
 
+/-- `K_α` is the integral operator with kernel (5.3), for all `α > 0`; `mask` removes the component
+of degree `0`. -/
+theorem opK_ae_eq_opKInt {α : ℝ} {f : PQForm n} (hα : 0 < α) (hf : PQSmooth f)
+    (I J : Finset (Fin n)) :
+    opK α f I J =ᵐ[volume.restrict (dom (rhoBall n))] opKInt α (mask (f I)) J := by
+  have hs : SmoothUpTo (rhoBall n) (mask (f I)) := fun J ↦ by
+    by_cases hJ : J = ∅
+    · simp only [mask, hJ, ite_true]
+      exact contDiffOn_const (c := (0 : ℂ))
+    · simpa [mask, hJ] using hf I J
+  exact (isCanonical_opK hα hf.pqBall I).ae_eq (isDefining_rhoBall n) hα
+    (theorem51_interior hα hs (mask_empty _)) J
+
 end CH.Kernel

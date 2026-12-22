@@ -45,17 +45,11 @@ private theorem opK_apply_eq_zero (hα : 0 < α) (hf : PQSmooth f) {I J : Finset
   by_cases hz : z ∈ closure (dom (rhoBall n))
   swap
   · simp [opK, hz]
-  have hm : SmoothUpTo (rhoBall n) (mask (f I)) := fun K ↦ by
-    by_cases hK : K = ∅
-    · exact (contDiffOn_const (c := (0 : ℂ))).congr fun _ _ ↦ by simp [mask, hK]
-    · exact (hf I K).congr fun _ _ ↦ by simp [mask, hK]
-  have hae := IsCanonical.ae_eq (isDefining_rhoBall n) hα
-    (isCanonical_opK hα hf.pqBall I) (theorem51_interior hα hm (mask_empty _)) J
   have hc : ContinuousOn (opK α f I J) (closure (dom (rhoBall n))) :=
     (pqSmooth_opK α f I J).continuousOn
   have h0 : EqOn (opK α f I J) 0 (dom (rhoBall n)) :=
-    Measure.eqOn_open_of_ae_eq (hae.trans (ae_of_all _ h)) isOpen_dom_ball
-      (hc.mono subset_closure) continuousOn_const
+    Measure.eqOn_open_of_ae_eq ((Kernel.opK_ae_eq_opKInt hα hf I J).trans (ae_of_all _ h))
+      isOpen_dom_ball (hc.mono subset_closure) continuousOn_const
   exact h0.of_subset_closure hc continuousOn_const subset_closure Subset.rfl hz
 
 /-- `K_α` maps `(p,q+1)`-forms to `(p,q)`-forms. -/

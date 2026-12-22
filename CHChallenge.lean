@@ -484,6 +484,53 @@ end CH
 
 end
 
+/-!
+# Definitions for the estimates (6.6)–(6.9)
+
+The definitions that occur in the statements of (6.6)–(6.9) and of Proposition 6.4: the norm of a
+`(p,q)`-form in the metric `Ω` of the ball, the volume of `Ω` and the surface measure of the
+sphere.
+-/
+
+section
+
+open MeasureTheory Set Finset Matrix Filter Topology
+open scoped ComplexConjugate ComplexOrder ContDiff ENNReal
+
+namespace CH
+
+variable {n : ℕ}
+
+/-- The square of the norm at `z`, for the metric `Ω` of the ball, of the form with coefficients
+`F I J` of `dz̄_J ∧ dz_I`: with `s = 1 - |z|²` and Euclidean norms on the right,
+`s² |F|² + s (|∂|z|² ∧ F|² + |∂̄|z|² ∧ F|²) + |∂|z|² ∧ ∂̄|z|² ∧ F|²`.
+Its square root is comparable to the expression displayed after (6.9). It is the tensor product of
+the norms of `Ω` on `(p,0)`- and on `(0,q)`-forms; see `CH.Kernel.nrmSq_eq_formInner`. -/
+def pqNrmSq (z : Fin n → ℂ) (F : Finset (Fin n) → Finset (Fin n) → ℂ) : ℝ :=
+  (-rhoBall n z) ^ 2 * ∑ I, ∑ J, ‖F I J‖ ^ 2 +
+  -rhoBall n z * (∑ I, ∑ J, ‖wedge (fun j ↦ conj (z j)) (F · J) I‖ ^ 2 +
+    ∑ I, ∑ J, ‖wedge z (F I) J‖ ^ 2) +
+  ∑ I, ∑ J, ‖wedge (fun j ↦ conj (z j)) (fun I' ↦ wedge z (F I') J) I‖ ^ 2
+
+/-- The norm `|f|` at `z` of a `(p,q)`-form, for the metric `Ω` of the ball. -/
+def pqNrm (f : PQForm n) (z : Fin n → ℂ) : ℝ := √(pqNrmSq z fun I J ↦ f I J z)
+
+/-- The volume `dV = Ωⁿ/n!` of the ball, `2ⁿ/(1 - |z|²)` times Lebesgue measure. -/
+def omegaVolume (n : ℕ) : Measure (Fin n → ℂ) :=
+  (volume.restrict (dom (rhoBall n))).withDensity fun z ↦ ENNReal.ofReal (2 ^ n / -rhoBall n z)
+
+/-- The surface measure of the unit sphere of `ℂⁿ`, `n ≥ 1`: `2n` times the image of Lebesgue
+measure on the unit ball under `z ↦ z/|z|`, `|z|` the Euclidean length. This is the definition of
+`MeasureTheory.Measure.toSphere`, which cannot be used here because the norm of `Fin n → ℂ` is not
+Euclidean. The total mass is `2πⁿ/(n-1)!`; see `CH.sphereMeasure_univ`. -/
+def sphereMeasure (n : ℕ) : Measure (Fin n → ℂ) :=
+  (2 * n : ℝ≥0∞) • (volume.restrict (dom (rhoBall n))).map
+    fun z ↦ ((√(∑ j, ‖z j‖ ^ 2))⁻¹ : ℝ) • z
+
+end CH
+
+end
+
 open Filter Topology
 
 namespace CH
@@ -1174,6 +1221,124 @@ variable {n q : ℕ} {α : ℝ} {f g θ : PQForm n}
 theorem theorem63_c2 (hα : 0 < α) (hθ : PQSmooth θ) (hq : 1 ≤ q) (hd : IsBidegree q q θ) :
     EqBall (Complex.I • pqD (pqDbar (opMdd α θ))) (opD (α + 1) θ) ∧
       EqBall (opD (α + 1) θ) (θ - opRd (α + 1) θ) := by sorry
+
+end
+
+/-! ### Section 6: the estimates (6.6), (6.7) and Proposition 6.4 (corrected: NOTEBOOK N-108, N-109) -/
+
+section
+variable {n : ℕ}
+
+/-- The area of the unit sphere of `ℂⁿ`. -/
+theorem sphereMeasure_univ {n : ℕ} (hn : 0 < n) :
+    sphereMeasure n Set.univ = ENNReal.ofReal (2 * Real.pi ^ n / (n - 1).factorial) := by sorry
+
+end
+
+section
+variable {n p q : ℕ} {α κ ℓ δ : ℝ} {f : PQForm n}
+variable {n p : ℕ} {α ℓ : ℝ}
+
+/-- **(6.6)** for the integral operator with kernel (5.3), which is defined for every measurable
+form. For `p = 0` the hypothesis `ℓ + 1 < α` is not needed. If the right side is infinite nothing is
+claimed. -/
+theorem estimate66_kernel (hn : 0 < n) (hℓ : 0 < ℓ) (hα : ℓ + 1 / 2 < α)
+    (hp : p = 0 ∨ ℓ + 1 < α) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ (q : ℕ) (f : PQForm n), IsBidegree p q f →
+      (∀ I J, AEStronglyMeasurable (f I J) (volume.restrict (dom (rhoBall n)))) →
+      ∫⁻ z, ENNReal.ofReal ((-rhoBall n z) ^ ℓ * pqNrm (fun I ↦ opKInt α (f I)) z)
+          ∂omegaVolume n ≤
+        ENNReal.ofReal C *
+          ∫⁻ z, ENNReal.ofReal ((-rhoBall n z) ^ (ℓ + 1 / 2) * pqNrm f z) ∂omegaVolume n := by sorry
+
+end
+
+section
+variable {n p q : ℕ} {α κ ℓ δ : ℝ} {f : PQForm n}
+variable {n p : ℕ} {α ℓ : ℝ}
+
+/-- **(6.6)**: `∫ (1-|z|²)^ℓ |K_α f| dV ≤ C ∫ (1-|z|²)^{ℓ+1/2} |f| dV` for `(p,q)`-forms smooth up
+to the boundary. The exponent `ℓ - 1/2` of the paper is a misprint, or a weaker statement
+(`estimate66_printed`; NOTEBOOK N-108). Both integrands are integrable
+(`CH.Kernel.integrable_omegaVolume_iff`, `CH.Kernel.integrableOn_rpow_mul_pqNrm`). -/
+theorem estimate66 (hn : 0 < n) (hℓ : 0 < ℓ) (hα : ℓ + 1 / 2 < α) (hp : p = 0 ∨ ℓ + 1 < α) :
+    ∃ C, 0 ≤ C ∧ ∀ (q : ℕ) (f : PQForm n), PQSmooth f → IsBidegree p q f →
+      ∫ z, (-rhoBall n z) ^ ℓ * pqNrm (opK α f) z ∂omegaVolume n ≤
+        C * ∫ z, (-rhoBall n z) ^ (ℓ + 1 / 2) * pqNrm f z ∂omegaVolume n := by sorry
+
+end
+
+section
+variable {n p q : ℕ} {α κ ℓ δ : ℝ} {f : PQForm n}
+variable {n p : ℕ} {α ℓ : ℝ}
+
+/-- **(6.6)** as printed. The integral on the right may diverge for `ℓ ≤ 1/2`; then nothing is
+claimed. -/
+theorem estimate66_printed (hn : 0 < n) (hℓ : 0 < ℓ) (hα : ℓ + 1 / 2 < α)
+    (hp : p = 0 ∨ ℓ + 1 < α) :
+    ∃ C, 0 ≤ C ∧ ∀ (q : ℕ) (f : PQForm n), PQSmooth f → IsBidegree p q f →
+      Integrable (fun z ↦ (-rhoBall n z) ^ (ℓ - 1 / 2) * pqNrm f z) (omegaVolume n) →
+      ∫ z, (-rhoBall n z) ^ ℓ * pqNrm (opK α f) z ∂omegaVolume n ≤
+        C * ∫ z, (-rhoBall n z) ^ (ℓ - 1 / 2) * pqNrm f z ∂omegaVolume n := by sorry
+
+end
+
+section
+variable {n p q : ℕ} {α κ ℓ δ : ℝ} {f : PQForm n}
+variable {n p : ℕ} {α ℓ : ℝ}
+
+/-- **(6.7)**: `∫_{∂𝔹} |K_α f| dσ ≤ C ∫_𝔹 (1-|z|²)^{-1/2} |f| dm`, `dm` Lebesgue measure, for
+`(p,q)`-forms smooth up to the boundary. The two measures are interchanged in the paper
+(NOTEBOOK N-109). `K_α f` is smooth on the closed ball (`pqSmooth_opK`), so its boundary values are
+literal; both integrands are integrable (`CH.Kernel.integrable_sphereMeasure`,
+`CH.Kernel.integrableOn_rpow_mul_pqNrm`). -/
+theorem estimate67 (hn : 0 < n) (hα : 1 / 2 < α) (hp : p = 0 ∨ 1 < α) :
+    ∃ C, 0 ≤ C ∧ ∀ (q : ℕ) (f : PQForm n), PQSmooth f → IsBidegree p q f →
+      ∫ z, pqNrm (opK α f) z ∂sphereMeasure n ≤
+        C * ∫ z in dom (rhoBall n), (-rhoBall n z) ^ (-(1 / 2) : ℝ) * pqNrm f z := by sorry
+
+end
+
+section
+variable {n q : ℕ} {α ℓ : ℝ}
+variable {n q : ℕ} {α ℓ : ℝ}
+
+/-- **Proposition 6.4, (6.8)**: `∫ (1-|z|²)^ℓ |M_α θ| dV ≤ C ∫ (1-|z|²)^{ℓ+1} |θ| dV` for
+`(q,q)`-forms `θ` smooth up to the boundary, `ℓ > 0`; `α` large means `α > ℓ + 1/2` if `q = 1` and
+`α > ℓ + 1` if `q ≥ 2`. If `dθ = 0`, `M_α θ` solves `i∂∂̄u = θ` (`theorem63_c2`). -/
+theorem proposition64_ball (hq : 1 ≤ q) (hqn : q ≤ n) (hℓ : 0 < ℓ) (hα : ℓ + 1 / 2 < α)
+    (hq' : q = 1 ∨ ℓ + 1 < α) :
+    ∃ C, 0 ≤ C ∧ ∀ θ : PQForm n, PQSmooth θ → IsBidegree q q θ →
+      ∫ z, (-rhoBall n z) ^ ℓ * pqNrm (opMdd α θ) z ∂omegaVolume n ≤
+        C * ∫ z, (-rhoBall n z) ^ (ℓ + 1) * pqNrm θ z ∂omegaVolume n := by sorry
+
+end
+
+section
+variable {n q : ℕ} {α ℓ : ℝ}
+variable {n q : ℕ} {α ℓ : ℝ}
+
+/-- **Proposition 6.4, (6.9)**: `∫_{∂𝔹} |M_α θ| dσ ≤ C ∫_𝔹 |θ| dm`, `dm` Lebesgue measure, which is
+sharper than the printed statement `proposition64_boundary_printed`; `α > 1/2` if `q = 1` and
+`α > 1` if `q ≥ 2`. -/
+theorem proposition64_boundary (hq : 1 ≤ q) (hqn : q ≤ n) (hα : 1 / 2 < α)
+    (hq' : q = 1 ∨ 1 < α) :
+    ∃ C, 0 ≤ C ∧ ∀ θ : PQForm n, PQSmooth θ → IsBidegree q q θ →
+      ∫ z, pqNrm (opMdd α θ) z ∂sphereMeasure n ≤ C * ∫ z in dom (rhoBall n), pqNrm θ z := by sorry
+
+end
+
+section
+variable {n q : ℕ} {α ℓ : ℝ}
+variable {n q : ℕ} {α ℓ : ℝ}
+
+/-- **(6.9)** as printed, with `dV = Ωⁿ/n!` on the right. That integral may diverge; then nothing is
+claimed. -/
+theorem proposition64_boundary_printed (hq : 1 ≤ q) (hqn : q ≤ n) (hα : 1 / 2 < α)
+    (hq' : q = 1 ∨ 1 < α) :
+    ∃ C, 0 ≤ C ∧ ∀ θ : PQForm n, PQSmooth θ → IsBidegree q q θ →
+      Integrable (pqNrm θ) (omegaVolume n) →
+      ∫ z, pqNrm (opMdd α θ) z ∂sphereMeasure n ≤ C * ∫ z, pqNrm θ z ∂omegaVolume n := by sorry
 
 end
 
