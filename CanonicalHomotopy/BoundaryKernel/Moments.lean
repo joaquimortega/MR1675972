@@ -165,6 +165,25 @@ theorem integral_ball_monomial_succ (hα : 0 < α) (a b : Fin (n + 1) → ℕ) :
       (((-rhoBall n z) ^ α * √(-rhoBall n z) ^ (k + l) : ℝ) * A z))
     (fun τ ↦ τ ^ k * conj τ ^ l)
 
+/-- A half-integer power of `1 - |z|²` turns the weight `α` into the weight `α + 1 + k`. -/
+theorem integral_ball_rpow_mul_sqrt_pow {k : ℕ} (hα' : 0 < α + 1 + k) (A : (Fin n → ℂ) → ℂ) :
+    ∫ z in dom (rhoBall n), (((-rhoBall n z) ^ α * √(-rhoBall n z) ^ (k + k) : ℝ) : ℂ) * A z =
+      ((ballC n (α + 1 + k))⁻¹ : ℝ) *
+        ∫ z in dom (rhoBall n), (ballW n (α + 1 + k) z : ℂ) * A z := by
+  have hc := (ballC_pos n hα').ne'
+  rw [← integral_const_mul]
+  refine setIntegral_congr_fun measurableSet_domBall fun z hz ↦ ?_
+  have hr : 0 < -rhoBall n z := by have : rhoBall n z < 0 := hz; linarith
+  have e1 : (-rhoBall n z) ^ α * √(-rhoBall n z) ^ (k + k) =
+      (ballC n (α + 1 + k))⁻¹ * ballW n (α + 1 + k) z := by
+    have e2 : 1 - nsq z = -rhoBall n z := by rw [rhoBall_eq]; ring
+    rw [ballW, ← ballC, inv_mul_cancel_left₀ hc, ← two_mul, pow_mul,
+      Real.sq_sqrt hr.le, e2, ← Real.rpow_add_natCast hr.ne']
+    congr 1; ring
+  simp only [e1]
+  push_cast
+  ring
+
 /-- The moments of the ball. -/
 theorem integral_ball_monomial (hα : 0 < α) (a b : Fin n → ℕ) :
     ∫ ζ in dom (rhoBall n), (ballW n α ζ : ℂ) * ((∏ j, ζ j ^ a j) * conj (∏ j, ζ j ^ b j)) =
@@ -193,24 +212,13 @@ theorem integral_ball_monomial (hα : 0 < α) (a b : Fin n → ℕ) :
     swap
     · simp [hkl, hab]
     have hα' : 0 < α + 1 + k := by positivity
-    have hc := (ballC_pos n hα').ne'
     have h2 : ∫ z in dom (rhoBall n),
         (((-rhoBall n z) ^ α * √(-rhoBall n z) ^ (k + l) : ℝ) : ℂ) * A z =
         ((ballC n (α + 1 + k))⁻¹ : ℝ) * if a' = b' then
           (((∏ j, ((a' j)! : ℝ)) / (ascPochhammer ℝ (∑ j, a' j)).eval (n + (α + 1 + k)) : ℝ) : ℂ)
           else 0 := by
-      rw [← ih hα' a' b', ← integral_const_mul]
-      refine setIntegral_congr_fun measurableSet_domBall fun z hz ↦ ?_
-      have hr : 0 < -rhoBall n z := by have : rhoBall n z < 0 := hz; linarith
-      have e1 : (-rhoBall n z) ^ α * √(-rhoBall n z) ^ (k + l) =
-          (ballC n (α + 1 + k))⁻¹ * ballW n (α + 1 + k) z := by
-        have e2 : 1 - nsq z = -rhoBall n z := by rw [rhoBall_eq]; ring
-        rw [ballW, ← ballC, inv_mul_cancel_left₀ hc, ← hkl, ← two_mul, pow_mul,
-          Real.sq_sqrt hr.le, e2, ← Real.rpow_add_natCast hr.ne']
-        congr 1; ring
-      simp only [e1, A]
-      push_cast
-      ring
+      rw [← ih hα' a' b', ← hkl]
+      exact integral_ball_rpow_mul_sqrt_pow hα' A
     rw [h2]
     by_cases hab' : a' = b'
     swap

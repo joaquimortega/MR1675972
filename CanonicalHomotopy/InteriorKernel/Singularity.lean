@@ -215,6 +215,28 @@ theorem mul_inv_pow_le {κ d t C : ℝ} {H : ℂ} (hκ : 0 < κ) (hd : 0 < d) (h
   calc _ ≤ ((κ * d ^ 2) ^ n)⁻¹ * (C * d) := mul_le_mul h1 hH (norm_nonneg _) (by positivity)
     _ = _ := by rw [mul_pow, ← pow_mul, mul_inv]; ring
 
+/-- The bound behind `integrable_sing`: near the singularity `r` is bounded below, and away from
+it `d ^ e` is bounded. -/
+private theorem rpow_mul_le_add {r d δ c ε e H K : ℝ} (hr : 0 < r) (hr1 : r ≤ 1) (hd : 0 < d)
+    (hδ : 0 < δ) (hc : 0 < c) (he : e ≤ 0) (hK : 0 ≤ K) (hH0 : 0 ≤ H) (hH : H ≤ K * d ^ e)
+    (hrc : d < δ → c < r) :
+    r ^ (ε - 1) * H ≤ (1 + c ^ (ε - 1)) * K * d ^ e + K * δ ^ e * r ^ (ε - 1) := by
+  have _ := Real.rpow_nonneg hr.le (ε - 1)
+  have h5 := Real.rpow_nonneg hc.le (ε - 1)
+  have _ := Real.rpow_nonneg hd.le e
+  rcases lt_or_ge d δ with h6 | h6
+  · have h7 : r ^ (ε - 1) ≤ 1 + c ^ (ε - 1) := by
+      rcases le_total 0 (ε - 1) with h8 | h8
+      · linarith [Real.rpow_le_one hr.le hr1 h8]
+      · linarith [Real.rpow_le_rpow_of_nonpos hc (hrc h6).le h8]
+    have h9 : 0 ≤ K * δ ^ e * r ^ (ε - 1) := by positivity
+    calc _ ≤ (1 + c ^ (ε - 1)) * (K * d ^ e) := by gcongr
+      _ ≤ _ := by linarith
+  · have h7 : d ^ e ≤ δ ^ e := Real.rpow_le_rpow_of_nonpos hδ h6 he
+    have h9 : 0 ≤ (1 + c ^ (ε - 1)) * K * d ^ e := by positivity
+    calc _ ≤ r ^ (ε - 1) * (K * δ ^ e) := by gcongr; exact hH.trans (by gcongr)
+      _ ≤ _ := by linarith
+
 theorem integrable_sing (hz : nsq z < 1) {h : (Fin n → ℂ) → ℂ} {C : ℝ}
     (hm : AEStronglyMeasurable h (volume.restrict (dom (rhoBall n))))
     (hC : ∀ ζ ∈ dom (rhoBall n), ζ ≠ z → ‖h ζ‖ ≤ C * ‖ζ - z‖ ^ (1 - 2 * n : ℝ)) {ε : ℝ}
@@ -256,24 +278,10 @@ theorem integrable_sing (hz : nsq z < 1) {h : (Fin n → ℂ) → ℂ} {C : ℝ}
     have h2 : 0 < ‖ζ - z‖ := norm_pos_iff.2 (sub_ne_zero.2 hζz)
     have h3 : ‖h ζ‖ ≤ |C| * ‖ζ - z‖ ^ e :=
       (hC ζ hζ hζz).trans (by gcongr; exact le_abs_self C)
-    have h4 := Real.rpow_nonneg hr.le (ε - 1)
-    have _ := Real.rpow_nonneg h2.le e
-    rw [norm_mul, norm_norm, Real.norm_of_nonneg h4]
+    rw [norm_mul, norm_norm, Real.norm_of_nonneg (Real.rpow_nonneg hr.le (ε - 1))]
     simp only [Pi.add_apply]
     rw [norm_sub_rev z ζ]
-    rcases lt_or_ge ‖ζ - z‖ δ with h6 | h6
-    · have h7 : (1 - nsq ζ) ^ (ε - 1) ≤ 1 + c ^ (ε - 1) := by
-        rcases le_total 0 (ε - 1) with h8 | h8
-        · linarith [Real.rpow_le_one hr.le hr1 h8, Real.rpow_nonneg hc0.le (ε - 1)]
-        · linarith [Real.rpow_le_rpow_of_nonpos hc0 (hball ζ h6).le h8]
-      have h9 : 0 ≤ |C| * δ ^ e * (1 - nsq ζ) ^ (ε - 1) := by positivity
-      calc _ ≤ (1 + c ^ (ε - 1)) * (|C| * ‖ζ - z‖ ^ e) := by gcongr
-        _ ≤ _ := by linarith
-    · have h7 : ‖ζ - z‖ ^ e ≤ δ ^ e := Real.rpow_le_rpow_of_nonpos hδ h6 (by rw [he]; linarith)
-      have h9 : 0 ≤ (1 + c ^ (ε - 1)) * |C| * ‖ζ - z‖ ^ e := by
-        have := Real.rpow_nonneg hc0.le (ε - 1)
-        positivity
-      calc _ ≤ (1 - nsq ζ) ^ (ε - 1) * (|C| * δ ^ e) := by gcongr; exact h3.trans (by gcongr)
-        _ ≤ _ := by linarith
+    exact rpow_mul_le_add hr hr1 h2 hδ hc0 (by rw [he]; linarith) (abs_nonneg C)
+      (norm_nonneg _) h3 (hball ζ)
 
 end CH.Kernel

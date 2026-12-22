@@ -326,6 +326,8 @@ noncomputable def remForm (α : ℝ) (q : ℕ) (z : Fin n → ℂ) (T : Finset (
   fun J ζ ↦ -(cst n α q * expM n α q) * (scalarG (expM n α q + 1) q z ζ * T J +
     scalarG (expM n α q + 1) (q + 1) z ζ * wedge z (contract (fun j ↦ conj (ζ j)) T) J)
 
+theorem norm_one_sub_comm (ζ z : Fin n → ℂ) : ‖1 - bdot z ζ‖ = ‖1 - bdot ζ z‖
+
 theorem conj_bdot (ζ z : Fin n → ℂ) : conj (bdot ζ z) = bdot z ζ
 
 theorem bdot_self (z : Fin n → ℂ) : bdot z z = (nsq z : ℝ)
@@ -375,6 +377,11 @@ theorem dbarStarBall_kappa (α : ℝ) (hT : ∀ J, #J ≠ q → T J = 0)
     (hz : contract (fun j ↦ conj (z j)) T = 0) (hζ : 0 < (1 - bdot ζ z).re)
     (J : Finset (Fin n)) :
     dbarStarBall α (kappa α q z T) J ζ = eForm α q z T J ζ + remForm α q z T J ζ
+
+theorem sum_sgn_mul_wedge_contract_single (z : Fin n → ℂ) (hT : ∀ J, #J ≠ q → T J = 0)
+    (J : Finset (Fin n)) :
+    ∑ j ∈ J, sgn j J * wedge z (contract (Pi.single j 1) T) (J.erase j) =
+      -(q * wedge z T J)
 
 theorem dbar_remForm (α : ℝ) (hT : ∀ J, #J ≠ q → T J = 0) (hζ : 0 < (1 - bdot ζ z).re)
     (J : Finset (Fin n)) : dbar (remForm α q z T) J ζ = 0
@@ -468,6 +475,19 @@ theorem integral_diskMeasure_moment (hα : 0 < α) (k l : ℕ) :
     ∫ τ, τ ^ k * conj τ ^ l ∂diskMeasure (α + 1) =
       if k = l then ((k ! / (ascPochhammer ℝ k).eval (α + 1) : ℝ) : ℂ) else 0
 
+theorem integral_ball_monomial_succ (hα : 0 < α) (a b : Fin (n + 1) → ℕ) :
+    ∫ ζ in dom (rhoBall (n + 1)),
+        (ballW (n + 1) α ζ : ℂ) * ((∏ j, ζ j ^ a j) * conj (∏ j, ζ j ^ b j)) =
+      (2 * π / (α + 1 - 1)) • ((∫ z in dom (rhoBall n), ((1 / 2 * ballC (n + 1) α : ℝ) : ℂ) *
+        (((-rhoBall n z) ^ α * √(-rhoBall n z) ^ (a (Fin.last n) + b (Fin.last n)) : ℝ) *
+          ((∏ j : Fin n, z j ^ a j.castSucc) * conj (∏ j : Fin n, z j ^ b j.castSucc)))) *
+        ∫ τ, τ ^ a (Fin.last n) * conj τ ^ b (Fin.last n) ∂diskMeasure (α + 1))
+
+theorem integral_ball_rpow_mul_sqrt_pow {k : ℕ} (hα' : 0 < α + 1 + k) (A : (Fin n → ℂ) → ℂ) :
+    ∫ z in dom (rhoBall n), (((-rhoBall n z) ^ α * √(-rhoBall n z) ^ (k + k) : ℝ) : ℂ) * A z =
+      ((ballC n (α + 1 + k))⁻¹ : ℝ) *
+        ∫ z in dom (rhoBall n), (ballW n (α + 1 + k) z : ℂ) * A z
+
 theorem integral_ball_monomial (hα : 0 < α) (a b : Fin n → ℕ) :
     ∫ ζ in dom (rhoBall n), (ballW n α ζ : ℂ) * ((∏ j, ζ j ^ a j) * conj (∏ j, ζ j ^ b j)) =
       if a = b then (((∏ j, ((a j)! : ℝ)) / (ascPochhammer ℝ (∑ j, a j)).eval (n + α) : ℝ) : ℂ)
@@ -495,6 +515,14 @@ theorem integral_ball_cpow (hα : 0 < α) (hz : nsq z < 1) (a b : ℂ) :
     ∫ ζ in dom (rhoBall n), (ballW n α ζ : ℂ) *
         ((1 - bdot ζ z) ^ (-a) * (1 - bdot z ζ) ^ (-b)) =
       ordinaryHypergeometric a b ((n : ℂ) + α) (nsq z : ℂ)
+
+theorem integral_ball_monomial_mul_bdot_pow (hα : 0 < α) (z : Fin n → ℂ) (a : Fin n → ℕ)
+    (m : ℕ) :
+    ∫ ζ in dom (rhoBall n), (ballW n α ζ : ℂ) * (∏ j, ζ j ^ a j) * bdot ζ z ^ m =
+      if m = ∑ j, a j then
+        (m ! : ℂ) / (ascPochhammer ℂ m).eval ((n + α : ℝ) : ℂ) * ∏ j, z j ^ a j else 0
+
+theorem continuous_bdot_left (z : Fin n → ℂ) : Continuous fun ζ ↦ bdot ζ z
 
 theorem integral_ball_reproducing (hα : 0 < α) (hz : nsq z < 1) (a : Fin n → ℕ) :
     ∫ ζ in dom (rhoBall n), (ballW n α ζ : ℂ) * (∏ j, ζ j ^ a j) *
@@ -538,6 +566,11 @@ theorem tendsto_sq_nhdsWithin : Tendsto (fun s : ℝ ↦ s ^ 2) (𝓝[<] 1) (�
 
 theorem nsq_smul_unit (s : ℝ) (hω : nsq ω = 1) : nsq ((s : ℂ) • ω) = s ^ 2
 
+theorem lintegral_ball_norm_rpow (hα : 0 < α) (hz : nsq z < 1) (a : ℝ) :
+    IntegrableOn (fun ζ ↦ ballW n α ζ * ‖1 - bdot ζ z‖ ^ (-(2 * a))) (dom (rhoBall n)) ∧
+    ∫⁻ ζ in dom (rhoBall n), ‖ballW n α ζ * ‖1 - bdot ζ z‖ ^ (-(2 * a))‖ₑ = ENNReal.ofReal
+      ‖ordinaryHypergeometric (a : ℂ) a ((n + α : ℝ) : ℂ) (nsq z : ℂ)‖
+
 theorem integrableOn_boundary (hα : 0 < α) (hω : nsq ω = 1) :
     IntegrableOn (fun ζ ↦ ballW n α ζ * ‖1 - bdot ζ ω‖ ^ (-(n + α - 1 / 2)))
       (dom (rhoBall n))
@@ -577,6 +610,16 @@ theorem norm_eScalar_le_of_far (hα : 0 < α) (hq : q < n) (hω : nsq ω = 1) {�
     {s : ℝ} (hs : 0 < s ∧ s < 1) (hζ : nsq ζ ≤ 1) (hf : δ ≤ nsq (ζ - ω)) :
     ‖eScalar n α q ((s : ℂ) • ω) ζ‖ ≤
       cst n α q * expM n α q * ((1 - s ^ 2) * (δ / 4) ^ (-(n + α + 1)))
+
+theorem exists_norm_sub_le_of_nsq_lt (hω : nsq ω = 1) {F : (Fin n → ℂ) → ℂ}
+    (hF : ContinuousOn F {ζ | nsq ζ ≤ 1}) {ε : ℝ} (hε : 0 < ε) :
+    ∃ δ > 0, ∀ ζ, nsq ζ ≤ 1 → nsq (ζ - ω) < δ → ‖F ζ - F ω‖ ≤ ε
+
+theorem eventually_setIntegral_compl_norm_eScalar_le (hα : 0 < α) (hq : q < n)
+    (hω : nsq ω = 1) {δ ε : ℝ} (hδ : 0 < δ) (hε : 0 < ε) :
+    ∀ᶠ s : ℝ in 𝓝[<] 1, ∫ ζ in {ζ | nsq (ζ - ω) < δ}ᶜ,
+      ‖(ballW n α ζ : ℂ) * conj (eScalar n α q ((s : ℂ) • ω) ζ)‖
+        ∂(volume.restrict (dom (rhoBall n))) ≤ ε
 
 theorem tendsto_integral_eScalar_mul (hα : 0 < α) (hq : q < n) (hω : nsq ω = 1)
     {F : (Fin n → ℂ) → ℂ} (hF : ContinuousOn F {ζ | nsq ζ ≤ 1}) :
@@ -643,6 +686,9 @@ theorem tendsto_ip_eForm (hα : 0 < α) (hq : q < n) (hω : nsq ω = 1)
       (𝓝 (∑ J, u J ω * conj (T J)))
 
 theorem norm_apply_le_sqrt (z : Fin n → ℂ) (j : Fin n) : ‖z j‖ ≤ √(nsq z)
+
+theorem norm_sum_mul_conj_le {a b : Finset (Fin n) → ℂ} {A B : ℝ} (ha : ∀ J, ‖a J‖ ≤ A)
+    (hb : ∀ J, ‖b J‖ ≤ B) : ‖∑ J, a J * conj (b J)‖ ≤ 2 ^ n * (A * B)
 
 theorem norm_ballInner_wedge_le {v : Finset (Fin n) → ℂ} {M N : ℝ} (hζ : nsq ζ ≤ 1)
     (hz : nsq z ≤ 1) (hv : ∀ J, ‖v J‖ ≤ M) (hT : ∀ J, ‖T J‖ ≤ N) :
@@ -760,6 +806,18 @@ theorem lintegral_empty_le (hα : 0 < α) {g : Form n} (hg : MemL2 (rhoBall n) �
       ENNReal.ofReal (ip (rhoBall n) α g g).re
 
 theorem ballW_pos (hα : 0 < α) (hζ : ζ ∈ dom (rhoBall n)) : 0 < ballW n α ζ
+
+theorem tendsto_closed_poly_empty (hα : 0 < α) (hp : IsProj (rhoBall n) α f p)
+    {h : ℕ → Form n} (hh1 : ∀ k, IsPoly (h k)) (hh2 : ∀ k, dbar (h k) = 0)
+    (hlim0 : Tendsto (fun k ↦ (ip (rhoBall n) α (p - h k) (p - h k)).re) atTop (𝓝 0))
+    (hz1 : nsq z < 1) : Tendsto (fun k ↦ h k ∅ z) atTop (𝓝 (opP α f ∅ z))
+
+theorem ae_eq_of_tendsto_closed_poly (hα : 0 < α) (hp0 : MemL2 (rhoBall n) α p)
+    {h : ℕ → Form n} (hhm : ∀ k, MemL2 (rhoBall n) α (h k))
+    (hlim0 : Tendsto (fun k ↦ (ip (rhoBall n) α (p - h k) (p - h k)).re) atTop (𝓝 0))
+    {g : (Fin n → ℂ) → ℂ}
+    (hpt : ∀ z ∈ dom (rhoBall n), Tendsto (fun k ↦ h k ∅ z) atTop (𝓝 (g z))) :
+    p ∅ =ᵐ[volume.restrict (dom (rhoBall n))] g
 
 theorem opP_ae_eq (hα : 0 < α) (hp : IsProj (rhoBall n) α f p) :
     p ∅ =ᵐ[volume.restrict (dom (rhoBall n))] opP α f ∅

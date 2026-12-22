@@ -180,6 +180,11 @@ theorem canonical_eq_opKInt (hα : 1 < α) (h : IsCanonical (rhoBall n) α f u) 
 * `box_proj_eq_zero`: the projection of 0 is 0 a.e. `exists_box`: `theorem52_box` for f with f_∅ = 0 gives V = v and E with E_J = 0 for #J ≤ 1, E = an extension of ∂̄v (`SmoothUpTo.exists_dbar`) for #J ≥ 2, and
   f_J = (∂̄∂̄*_αV+∂̄*_αE)_J a.e. for J ≠ ∅. (∂̄*_αE at J ≠ ∅ only sees E_{J∪j}, of size ≥ 2.)
 ```lean
+theorem eqOn_dbar_affine (β : ℝ) {W₀ W₁ G₀ G₁ : Form n} (hW₀ : SmoothUpTo (rhoBall n) W₀)
+    (hW₁ : SmoothUpTo (rhoBall n) W₁) (hG₀' : ∀ J, EqOn (dbar W₀ J) (G₀ J) (dom (rhoBall n)))
+    (hG₁' : ∀ J, EqOn (dbar W₁ J) (G₁ J) (dom (rhoBall n))) (J : Finset (Fin n)) :
+    EqOn ((G₀ + (β : ℂ) • G₁) J) (dbar (W₀ + (β : ℂ) • W₁) J) (dom (rhoBall n))
+
 theorem exists_affine_family (hα : 0 < α) (hf : SmoothUpTo (rhoBall n) f) (h0 : f ∅ = 0) :
     ∃ F₀ F₁ W₀ W₁ : Form n, SmoothUpTo (rhoBall n) F₀ ∧ SmoothUpTo (rhoBall n) F₁ ∧
       SmoothUpTo (rhoBall n) W₀ ∧ SmoothUpTo (rhoBall n) W₁ ∧
@@ -576,6 +581,15 @@ noncomputable def iInt (β : ℝ) (g : Form n) (z : Fin n → ℂ) (J : Finset (
 
 theorem opKInt_eq (hJ : J ≠ Finset.univ) (β : ℝ) (g : Form n) (z : Fin n → ℂ) :
     opKInt β g J z = ∫ ζ in dom (rhoBall n), iInt β g z J ζ
+
+theorem conj_kernelInt_eq_numV (β : ℝ) (hz : nsq z < 1) (hζ : nsq ζ ≤ 1)
+    (J : Finset (Fin n)) :
+    (fun I ↦ conj (kernelInt β J ζ z I)) =
+      (cInt n β #J * (((1 - absASq ζ z) ^ n)⁻¹ : ℝ) * scalarG (expM n β #J) (#J + 1) z ζ) •
+        ((jacobiAt (n - #J - 1) β (-n) (absASq ζ z) : ℂ) • numV z J ζ +
+          (-((1 - absASq ζ z) * ∑ k ∈ range (n - #J - 1),
+            jc (n - #J - 1 - 1) (-n + 1) k β * absASq ζ z ^ k : ℝ) : ℂ) •
+              wedge z (basisForm J))
 
 theorem iInt_expand (hβ : 0 < β) (hz : nsq z < 1) (hζ : nsq ζ < 1) (hJ : #J < n) :
     iInt β g z J ζ = ∑ k ∈ range (n - #J - 1 + 1), (jc (n - #J - 1) (-n) k β : ℂ) *

@@ -149,6 +149,21 @@ theorem exists_box (hα : 0 < α) (hf : SmoothUpTo (rhoBall n) f) (h0 : f ∅ = 
     simp only [Pi.add_apply, Pi.sub_apply, h4, Pi.zero_apply, sub_zero] at h5 ⊢
     rw [h2 hz, h5]
 
+/-- `∂̄(W₀ + βW₁) = G₀ + βG₁` when `∂̄W₀ = G₀` and `∂̄W₁ = G₁` on the ball. -/
+theorem eqOn_dbar_affine (β : ℝ) {W₀ W₁ G₀ G₁ : Form n} (hW₀ : SmoothUpTo (rhoBall n) W₀)
+    (hW₁ : SmoothUpTo (rhoBall n) W₁) (hG₀' : ∀ J, EqOn (dbar W₀ J) (G₀ J) (dom (rhoBall n)))
+    (hG₁' : ∀ J, EqOn (dbar W₁ J) (G₁ J) (dom (rhoBall n))) (J : Finset (Fin n)) :
+    EqOn ((G₀ + (β : ℂ) • G₁) J) (dbar (W₀ + (β : ℂ) • W₁) J) (dom (rhoBall n)) := fun z hz ↦ by
+  simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul, ← hG₀' J hz, ← hG₁' J hz, dbar, mul_sum,
+    ← sum_add_distrib]
+  refine sum_congr rfl fun j _ ↦ ?_
+  have h1 : W₀ (J.erase j) + (β : ℂ) • W₁ (J.erase j) =
+      fun x ↦ W₀ (J.erase j) x + (β : ℂ) * W₁ (J.erase j) x := rfl
+  have h2 := differentiableAt_smooth hW₁ (J.erase j) hz
+  rw [h1, dzbar_add (differentiableAt_smooth hW₀ _ hz) (h2.const_mul _),
+    dzbar_mul (by fun_prop) h2, dzbar_const]
+  ring
+
 /-- **The affine family of canonical solutions.** -/
 theorem exists_affine_family (hα : 0 < α) (hf : SmoothUpTo (rhoBall n) f) (h0 : f ∅ = 0) :
     ∃ F₀ F₁ W₀ W₁ : Form n, SmoothUpTo (rhoBall n) F₀ ∧ SmoothUpTo (rhoBall n) F₁ ∧
@@ -177,17 +192,7 @@ theorem exists_affine_family (hα : 0 < α) (hf : SmoothUpTo (rhoBall n) f) (h0 
       (dom (rhoBall n)) := fun β J z hz ↦ by
     rw [dbarStarBall_affine, hW₀' J hz]
     rfl
-  have hGW : ∀ β : ℝ, ∀ J, EqOn ((G₀ + (β : ℂ) • G₁) J) (dbar (W₀ + (β : ℂ) • ctr V) J)
-      (dom (rhoBall n)) := fun β J z hz ↦ by
-    simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul, ← hG₀' J hz, ← hG₁' J hz, dbar, mul_sum,
-      ← sum_add_distrib]
-    refine sum_congr rfl fun j _ ↦ ?_
-    have h1 : W₀ (J.erase j) + (β : ℂ) • ctr V (J.erase j) =
-        fun x ↦ W₀ (J.erase j) x + (β : ℂ) * ctr V (J.erase j) x := rfl
-    have h2 := differentiableAt_smooth hW₁ (J.erase j) hz
-    rw [h1, dzbar_add (differentiableAt_smooth hW₀ _ hz) (h2.const_mul _),
-      dzbar_mul (by fun_prop) h2, dzbar_const]
-    ring
+  have hGW := fun β : ℝ ↦ eqOn_dbar_affine β hW₀ hW₁ hG₀' hG₁'
   have hFG : ∀ β : ℝ, ∀ J, J ≠ ∅ → EqOn ((F₀ + (β : ℂ) • F₁) J)
       ((G₀ + (β : ℂ) • G₁) J + dbarStarBall β E J) (dom (rhoBall n)) := fun β J hJ z hz ↦ by
     simp only [hF₀, hF₁, Pi.add_apply, Pi.smul_apply, smul_eq_mul, hJ, ite_false,
