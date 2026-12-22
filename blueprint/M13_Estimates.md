@@ -14,7 +14,7 @@ z∧ is the wedge with Σz_j dz̄_j (up to the library's conjugations), z̄⌟ i
 For a (p,q)-form θ = Σθ_{IJ}:
   |θ|_z² = s²|θ|_e² + s(|∂|z|²∧θ|_e² + |∂̄|z|²∧θ|_e²) + |∂|z|²∧∂̄|z|²∧θ|_e²,
 the tensor product of the two norms; its square root is equivalent to the display after (6.9). On ∂𝔹 only the last term survives (for p = 0: |z∧v|_e).
-In Lean: `CH.pqNrm` (`Estimates/Defs.lean`). It is invariant under `pqConj`.
+In Lean: `CH.pqNrm` (`Defs.lean`). It is invariant under `pqConj`.
 
 ### (a.2) What is proved
 n ≥ 1; C depends on n, α, ℓ only. Every estimate is given with dm; the dV form follows from dV = 2ⁿdm/r; the constants 2ⁿ are absorbed in C, and "=" between a dm and a dV integral below is up to 2ⁿ.

@@ -344,12 +344,12 @@ def opRd (α : ℝ) (f : PQForm n) : PQForm n :=
 end CH
 
 /-!
-# The boundary complex: definitions
+# The boundary complex
 
 Complex tangential `(0,q)`-forms on `∂D`, the inner product `(f, g)_b`, `∂̄_b`, `P_b`, `S_b` and
-`K_b`; see `blueprint/M12_Boundary.md`, section 1. This file imports only `CanonicalHomotopy.Defs`.
+`K_b`.
 
-## Conventions
+### Conventions
 
 * A complex tangential form is represented by a form `f : Form n`, of which only the values on `∂D`
   matter, and of these only the covector `∂̄ρ ∧ f` (p. 250): `f` and `g` represent the same
@@ -359,10 +359,8 @@ Complex tangential `(0,q)`-forms on `∂D`, the inner product `(f, g)_b`, `∂̄
 * `(f, g)_b` is `(n-1)!/(2ⁿπⁿ) ∫ ⟨∂̄ρ ∧ f, ∂̄ρ ∧ g⟩_β dσ`, the limit of `(f, g)_α` as `α → 0`.
 -/
 
-section
-
-open MeasureTheory Set Finset Matrix Filter
-open scoped ComplexConjugate ComplexOrder ContDiff Topology
+open Filter
+open scoped Topology ENNReal
 
 namespace CH
 
@@ -482,20 +480,13 @@ def IsRotInvariant (ρ : (Fin n → ℂ) → ℝ) (g : Form (n + 1)) : Prop :=
 
 end CH
 
-end
-
 /-!
-# Definitions for the estimates (6.6)–(6.9)
+# The estimates (6.6)–(6.9)
 
 The definitions that occur in the statements of (6.6)–(6.9) and of Proposition 6.4: the norm of a
 `(p,q)`-form in the metric `Ω` of the ball, the volume of `Ω` and the surface measure of the
 sphere.
 -/
-
-section
-
-open MeasureTheory Set Finset Matrix Filter Topology
-open scoped ComplexConjugate ComplexOrder ContDiff ENNReal
 
 namespace CH
 
@@ -528,8 +519,6 @@ def sphereMeasure (n : ℕ) : Measure (Fin n → ℂ) :=
     fun z ↦ ((√(∑ j, ‖z j‖ ^ 2))⁻¹ : ℝ) • z
 
 end CH
-
-end
 
 open Filter Topology
 

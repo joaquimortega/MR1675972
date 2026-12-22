@@ -343,7 +343,7 @@ Helper lemmas must be `private` or carry a prefix proper to the file: all files 
 * N-42, add: for α = 1 no analogue of Prop. 3.6 on ∂D̃ is needed; ∂̄M = M∂̄_b suffices (section 9).
 * N-45, add: a proof for all D and n without collar: formula (*) of section 11.
 * (new) p. 251: K_b is defined by its values on the range of ∂̄_b and on Ker ∂̄_b*; this is all of L²_b only if the range is closed, which is part of the theorem quoted from [13] (first half of `SolvableB`).
-* Request: `Defs.lean` is frozen, so the definitions stay in `Boundary/Defs.lean`; `CHChallenge.lean` must also take them if boundary statements are to be compared.
+* The definitions of section 1 are at the end of `CanonicalHomotopy/Defs.lean`: comparator needs all definitions of the main statements in one file, because Lean names auxiliary proofs after the first definition of the file that uses them.
 
 ## 15. Lean statements
 

@@ -5,7 +5,7 @@ Authors: Joaquim Ortega-Cerdà
 -/
 module
 
-public import CanonicalHomotopy.Boundary.Defs
+public import CanonicalHomotopy.Defs
 public import CanonicalHomotopy.UpDown.Domain
 
 /-!

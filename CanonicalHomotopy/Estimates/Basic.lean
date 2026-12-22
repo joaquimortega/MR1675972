@@ -9,7 +9,7 @@ public import CanonicalHomotopy.BoundaryKernel
 public import CanonicalHomotopy.DDbar
 public import CanonicalHomotopy.InteriorKernel
 public import CanonicalHomotopy.Remarks
-public import CanonicalHomotopy.Estimates.Defs
+public import CanonicalHomotopy.Defs
 
 /-!
 # Auxiliary definitions for the estimates (6.6)–(6.9)
