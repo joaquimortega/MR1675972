@@ -5,7 +5,7 @@
 * Depends on: M01, M02 (`Adjoint`), M03 (`HilbertComplex.Canonical`, only in `Theorem43`), M09 (`UpDown`). No kernels, no regularity theory.
 * Provides: `tendsto_ip_ipB`, `homotopyB`, `exists_isProjB`, `exists_isSzegoB`, `exists_isCanonicalB`; for α = 1 `prop41_i_mem_one`, `prop41_i_one`, `prop41_ii_one`,
   `prop41_iii_one`, `prop41_iv_one`, `theorem43_proj_one`, `theorem43_canonical_one`; `prop42`, `prop42_smooth`.
-* Status: all statements compile. **Proved: all of `Level`; in `DiscMean` everything except the interior derivative, the continuity and the final induction.** The rest is `sorry`.
+* Status: all statements compile. **Proved: all of `Level`; in `DiscMean` everything except the interior derivative and the final induction.** The rest is `sorry`.
 
 Notation: t = -ρ, a = ∂̄ρ = `dbarRho ρ z`, β = `betaMatrix ρ z`, D̃ = {ρ̃ < 0}, ρ̃ = `rhoUp ρ` = ρ+|w|², ã = ∂̄ρ̃ = (a, w), dm = Lebesgue measure, σ₀ = `bdryMeasure`,
 ε_I = (-1)^{#I}, |τ| = 1, dτ = `circleMeasure` (total mass 1), ⟨,⟩_β = `formInner β⁻¹`. For a form h on D̃, `low` and `top` are `lowPart`, `topPart` (the coefficients at `lowSet I`
@@ -278,7 +278,7 @@ the formula, for v ∈ ℂⁿ,
 on closure D: the derivative is a combination of means of the same kind, and one iterates.
 
 **Proved**: `integral_zpow_circleMeasure`, `integrable_prod_circle`, `snoc_mem_closure_dom`, `snoc_sqrt_mem_closure_dom`, `nextMeasure_univ`, `isFiniteMeasure_nextMeasure`, `nextMeasure_real_univ`, `discMean_of_rho_eq_zero`,
-`integrable_discMean`, `contDiffOn_dirWithin`, `…dwWithin`, `…dwbarWithin`, `dwbarWithin_dwWithin` (symmetry up to the boundary, `ContDiffWithinAt.isSymmSndFDerivWithinAt`), `hasDerivWithinAt_radius` (∂_xc(z,xτ) = τc_w+τ̄c_w̄),
+`integrable_discMean`, `continuousOn_discMean`, `contDiffOn_dirWithin`, `…dwWithin`, `…dwbarWithin`, `dwbarWithin_dwWithin` (symmetry up to the boundary, `ContDiffWithinAt.isSymmSndFDerivWithinAt`), `hasDerivWithinAt_radius` (∂_xc(z,xτ) = τc_w+τ̄c_w̄),
 `hasDerivWithinAt_radius2`, `norm_radius_taylor_le`, `integral_taylor`, `eventually_norm_discMean_sub_le`, and **`hasFDerivWithinAt_discMean_frontier`**: at z ∈ ∂D only Taylor's formula in the disc over z' near z is used, which is convex and
 contained in closure D̃: A(z') = C·c(z',0)+t(z')·G+o(t(z')), G the bracket at z. No collar is needed.
 
@@ -291,8 +291,6 @@ g'(0) = 0 by `integral_zpow_circleMeasure`, as m±1 ≠ 0. g' has the derivative
 `intervalIntegral.integral_eq_sub_of_hasDeriv_right`, then Fubini; this avoids differentiating under the integral): g'(x) = x∫_0^1g''(sx)ds. With x = √(λt): (√λ/(2√t))g'(x) = (λ/2)∫_0^1g''(√(s²λt))ds. By definition of κ'
 (`integral_map`, `integral_prod`, `integral_withDensity_eq_integral_smul`), its κ-integral is the bracket of (*); τ̄² = τ^{-2} on the circle. For L take the integral of F'(z,·); the formula for L v by
 `ContinuousLinearMap.integral_apply`.
-
-**`continuousOn_discMean`**. `continuousOn_of_dominated`: |integrand| ≤ max|c| on closure D̃ for a.e. q; for a.e. q, z ↦ τ^mc(z,√(λt)τ) is continuous on closure D (`snoc_sqrt_mem_closure_dom`); measurability by `integrable_discMean`.
 
 **`contDiffOn_discMean`**. By `contDiffOn_infty` it suffices to show by induction on k ∈ ℕ: for all κ (finite, on [0,1]), all even m and all c ∈ C^∞(closure D̃), A^κ_mc ∈ C^k(closure D). k = 0: continuity. k+1:
 `contDiffOn_succ_iff_hasFDerivWithinAt_of_uniqueDiffOn` (`uniqueDiffOn_closure_dom`) or the version without unique derivatives; f'(z) = the L of `hasFDerivWithinAt_discMean` (`choose`, 0 outside). f' ∈ C^k by `contDiffOn_clm_apply`: f'(·)v is given by (*), a
@@ -320,7 +318,7 @@ one would need Seeley's or Whitney's extension theorem, which is not in Mathlib 
 | T5 | `Fibre` | `Level`; `TangEq.*` of T3 | 350 | easy; copies of M09 |
 | T6 | `Weak` | statements of T5 | 500 | hardest of the rest; split at "Proposition 4.1 (ii)" if needed |
 | T7 | `Theorem43`, `Invariant` | statements of T3, T5, T6 | 250 | easy |
-| T8 | `DiscMean` (3 theorems), `Smooth` | `Level`, statements of T5 | 400 | medium |
+| T8 | `DiscMean` (2 theorems), `Smooth` | `Level`, statements of T5 | 400 | medium |
 
 Statements are fixed, so all tasks can run in parallel; no task edits a file of another. The sizes are estimates by comparison with M09.
 

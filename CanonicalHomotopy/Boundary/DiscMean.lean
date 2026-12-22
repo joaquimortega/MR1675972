@@ -157,6 +157,25 @@ theorem integrable_discMean (hρ : IsDefining ρ) {κ : Measure ℝ} [IsFiniteMe
   have : ‖q.2‖ = 1 := by simpa using hq.2
   exact norm_ne_zero_iff.1 (by simp [this])
 
+theorem continuousOn_discMean (hρ : IsDefining ρ) {κ : Measure ℝ} [IsFiniteMeasure κ]
+    (hκ : ∀ᵐ l ∂κ, l ∈ Icc (0 : ℝ) 1) (m : ℤ) {c : (Fin (n + 1) → ℂ) → ℂ}
+    (hc : ContinuousOn c (closure (dom (rhoUp ρ)))) :
+    ContinuousOn (discMean ρ κ m c) (closure (dom ρ)) := by
+  obtain ⟨C, hC⟩ := (isCompact_closure_dom hρ.rhoUp).exists_bound_of_continuousOn hc
+  have hae : ∀ᵐ q ∂κ.prod circleMeasure, q.1 ∈ Icc (0 : ℝ) 1 ∧ ‖q.2‖ = 1 :=
+    (Measure.quasiMeasurePreserving_fst.ae hκ).and
+      (Measure.quasiMeasurePreserving_snd.ae ae_norm_circleMeasure)
+  refine continuousOn_of_dominated (bound := fun _ ↦ C)
+    (fun z hz ↦ (integrable_discMean hρ hκ m hc hz).aestronglyMeasurable) (fun z hz ↦ ?_)
+    (integrable_const C) ?_
+  · filter_upwards [hae] with q hq
+    rw [norm_mul, norm_zpow, hq.2, _root_.one_zpow, one_mul]
+    exact hC _ (snoc_sqrt_mem_closure_dom hρ hz hq.1 hq.2)
+  · filter_upwards [hae] with q hq
+    have h := hρ.contDiff.continuous
+    exact continuousOn_const.mul (hc.comp (Continuous.continuousOn (by fun_prop))
+      fun z hz ↦ snoc_sqrt_mem_closure_dom hρ hz hq.1 hq.2)
+
 /-- The derivative within the closure of `D̃` in the direction `v`. -/
 def dirWithin (ρ : (Fin n → ℂ) → ℝ) (v : Fin (n + 1) → ℂ) (c : (Fin (n + 1) → ℂ) → ℂ)
     (x : Fin (n + 1) → ℂ) : ℂ :=
