@@ -172,7 +172,7 @@ theorem canonical_eq_opKInt (hα : 1 < α) (h : IsCanonical (rhoBall n) α f u) 
 * **`integrableOn_iInt`**: (5.3) converges absolutely for |z| < 1, β > 0, g bounded and measurable. **`analyticOnNhd_opKInt`**: β ↦ K_βg_J(z) is analytic on (0,∞), q < n.
 
 ## 8. `Box.lean`: the affine family
-* `ae_of_eqOn`, `dzbar_congr`, `dz_congr`, `dbar_congr`, `dbarStarBall_congr`: equality on the open set D passes to derivatives. `differentiableAt_smooth`.
+* `dbar_congr`, `dbarStarBall_congr`: equality on the open set D passes to derivatives. `differentiableAt_smooth`.
 * `ctr g` = z̄⌟g, `dbarStarBall_affine`: ∂̄*_βg = ∂̄*_0g + βz̄⌟g. `smoothUpTo_ctr`, `smoothUpTo_affine`.
 * `isCoclosedL2_dbarStar`: V smooth on the closed ball, β > 0 ⇒ ∂̄*_βV ⟂ 𝒦_β (`prop36`; `ip_conj_symm`).
 * **`isCanonical_of_box`**: let V,E,W,G,F be smooth on the closed ball with, on D, W = ∂̄*_βV, G = ∂̄W, F_J = G_J+(∂̄*_βE)_J for J ≠ ∅, and E_{j} = 0, F_∅ = 0. Then W is canonical for F.
@@ -417,14 +417,6 @@ theorem integrable_fibreForm_kUp (hα : 1 < α) (hz : nsq z < 1) (hζ : nsq ζ <
     (J I : Finset (Fin n)) :
     Integrable (fun τ ↦ fibreForm (rhoBall n) (kUp α z J) ζ τ I) (diskMeasure α)
 
-theorem conj_wedge (a : Fin n → ℂ) (v : Finset (Fin n) → ℂ) (I : Finset (Fin n)) :
-    conj (wedge a v I) = wedge (fun j ↦ conj (a j)) (fun K ↦ conj (v K)) I
-
-theorem conj_contract (a : Fin n → ℂ) (v : Finset (Fin n) → ℂ) (I : Finset (Fin n)) :
-    conj (contract a v I) = contract (fun j ↦ conj (a j)) (fun K ↦ conj (v K)) I
-
-theorem conj_basisForm (J I : Finset (Fin n)) : conj (basisForm J I) = basisForm J I
-
 noncomputable def cInt (n : ℕ) (α : ℝ) (q : ℕ) : ℝ :=
   q ! * Real.Gamma α * Real.Gamma (n - q) / Real.Gamma (n + α)
 
@@ -643,15 +635,6 @@ theorem analyticOnNhd_opKInt (hJ : #J < n) :
 ### `InteriorKernel/Box.lean`
 
 ```lean
-theorem ae_of_eqOn {a b : (Fin n → ℂ) → ℂ} (hab : EqOn a b (dom (rhoBall n))) :
-    a =ᵐ[volume.restrict (dom (rhoBall n))] b
-
-theorem dzbar_congr {a b : (Fin n → ℂ) → ℂ} (j : Fin n) (hab : EqOn a b (dom (rhoBall n)))
-    (hz : z ∈ dom (rhoBall n)) : dzbar j a z = dzbar j b z
-
-theorem dz_congr {a b : (Fin n → ℂ) → ℂ} (j : Fin n) (hab : EqOn a b (dom (rhoBall n)))
-    (hz : z ∈ dom (rhoBall n)) : dz j a z = dz j b z
-
 theorem dbar_congr {J : Finset (Fin n)}
     (hab : ∀ j ∈ J, EqOn (g (J.erase j)) (h (J.erase j)) (dom (rhoBall n))) :
     EqOn (dbar g J) (dbar h J) (dom (rhoBall n))

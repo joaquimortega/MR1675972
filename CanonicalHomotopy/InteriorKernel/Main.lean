@@ -37,7 +37,7 @@ theorem exists_bound (hg : SmoothUpTo (rhoBall n) g) :
 
 theorem aesm_smooth (hg : SmoothUpTo (rhoBall n) g) (J : Finset (Fin n)) :
     AEStronglyMeasurable (g J) (volume.restrict (dom (rhoBall n))) :=
-  ((hg J).continuousOn.mono subset_closure).aestronglyMeasurable measurableSet_dom
+  ((hg J).continuousOn.mono subset_closure).aestronglyMeasurable measurableSet_domBall
 
 theorem continuousOn_ball (hg : SmoothUpTo (rhoBall n) g) (J : Finset (Fin n)) :
     ContinuousOn (g J) {ζ | nsq ζ ≤ 1} :=
@@ -110,7 +110,8 @@ print has `α ≥ 0`; `α > 0` is necessary (NOTEBOOK N-54). -/
 theorem theorem51_interior (hα : 0 < α) (hf : SmoothUpTo (rhoBall n) f) (h0 : f ∅ = 0) :
     IsCanonical (rhoBall n) α f (opKInt α f) := by
   obtain ⟨F₀, F₁, W₀, W₁, hF₀, hF₁, hW₀, hW₁, hc, hF⟩ := exists_affine_family hα hf h0
-  refine (hc α hα).congr_ae h0 hF fun J ↦ ae_of_eqOn fun z hz ↦ ?_
+  refine (hc α hα).congr_ae h0 hF fun J ↦
+    ae_restrict_of_forall_mem measurableSet_domBall fun z hz ↦ ?_
   rw [affine_eq_opKInt hF₀ hF₁ hW₀ hW₁ hc hα (mem_dom_iff.1 hz) J, opKInt_congr_ae hF]
 
 open Kernel in

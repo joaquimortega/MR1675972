@@ -29,11 +29,6 @@ section Smooth
 
 open scoped ContDiff
 
-theorem isOpen_dom : IsOpen (dom (rhoBall n)) := by
-  have : dom (rhoBall n) = {z | nsq z < 1} := by ext z; exact mem_dom_iff
-  rw [this]
-  exact isOpen_lt continuous_nsq continuous_const
-
 theorem contDiffAt_bdot_left (z ζ : Fin n → ℂ) : ContDiffAt ℝ ∞ (fun x ↦ bdot x z) ζ := by
   have h : (fun x ↦ bdot x z) = bdotR z := by ext x; rw [bdotR_apply]
   rw [h]
@@ -88,9 +83,9 @@ end Smooth
 theorem isClosedL2_of_smooth (hα : 0 < α) (hg : SmoothUpTo (rhoBall n) g)
     (h : ∀ J, ∀ ζ ∈ dom (rhoBall n), dbar g J ζ = 0) : IsClosedL2 (rhoBall n) α g := by
   refine ⟨MemL2.of_smoothUpTo (isDefining_rhoBall n) hα hg, fun φ hφ J ↦ ?_⟩
-  rw [← IsWeakDbar.of_contDiffOn isOpen_dom
+  rw [← IsWeakDbar.of_contDiffOn isOpen_domBall
     (fun J ↦ ((hg J).mono subset_closure).of_le (by exact_mod_cast le_top)) φ hφ J]
-  refine setIntegral_congr_fun measurableSet_dom fun ζ hζ ↦ ?_
+  refine setIntegral_congr_fun measurableSet_domBall fun ζ hζ ↦ ?_
   simp [h J ζ hζ]
 
 /-- **The pairing with the contracted boundary kernel**: `(f, κ) = (u, e)`. -/
@@ -112,7 +107,7 @@ theorem ip_kappa (hα : 0 < α) (h : IsCanonical (rhoBall n) α f u) (hz : nsq z
   rw [h1, ← h2, dbarStar_rhoBall, ip_congr_ae (g' := eForm α q z T + remForm α q z T)
     (fun J ↦ .rfl) fun J ↦ ?_, ip_add_right hρ hu.1
       (MemL2.of_smoothUpTo hρ hα (smoothUpTo_eForm hz)) hR.1, hu.2 _ hR, add_zero]
-  filter_upwards [ae_restrict_mem measurableSet_dom] with ζ hζ
+  filter_upwards [ae_restrict_mem measurableSet_domBall] with ζ hζ
   exact dbarStarBall_kappa α hT hc (hre ζ hζ) J
 
 /-! ### The inner product of the ball -/
@@ -133,11 +128,11 @@ theorem const_mul_density (f g : Form n) {ζ : Fin n → ℂ} (hζ : ζ ∈ dom 
 theorem ip_eq_integral (f g : Form n) : ip (rhoBall n) α f g =
     ∫ ζ in dom (rhoBall n), (ballW n α ζ : ℂ) * ballInner ζ (f · ζ) (g · ζ) := by
   rw [ip, ← integral_const_mul]
-  exact setIntegral_congr_fun measurableSet_dom fun ζ hζ ↦ const_mul_density f g hζ
+  exact setIntegral_congr_fun measurableSet_domBall fun ζ hζ ↦ const_mul_density f g hζ
 
 theorem ballInner_smul (ζ : Fin n → ℂ) (v w : Finset (Fin n) → ℂ) (c : ℂ) :
     ballInner ζ v (c • w) = conj c * ballInner ζ v w := by
-  simp only [ballInner, wedge_smul_right, Pi.smul_apply, smul_eq_mul, map_mul, mul_add, mul_sum]
+  simp only [ballInner, wedge_smul, Pi.smul_apply, smul_eq_mul, map_mul, mul_add, mul_sum]
   congr 1 <;> exact sum_congr rfl fun J _ ↦ by ring
 
 theorem ballInner_sum {ι : Type*} (s : Finset ι) (ζ : Fin n → ℂ) (v : Finset (Fin n) → ℂ)
@@ -175,24 +170,13 @@ theorem tendsto_ip_eForm (hα : 0 < α) (hq : q < n) (hω : nsq ω = 1)
   rw [← ballInner_boundary hω hc (u · ω)]
   refine (tendsto_integral_eScalar_mul hα hq hω (continuousOn_ballInner hu T)).congr fun s ↦ ?_
   rw [ip_eq_integral]
-  refine setIntegral_congr_fun measurableSet_dom fun ζ _ ↦ ?_
+  refine setIntegral_congr_fun measurableSet_domBall fun ζ _ ↦ ?_
   have : (fun J ↦ eForm α q ((s : ℂ) • ω) T J ζ) = eScalar n α q ((s : ℂ) • ω) ζ • T := by
     ext J; rfl
   simp only [this, ballInner_smul]
   ring
 
 /-! ### Domination -/
-
-theorem norm_wedge_le {a : Fin n → ℂ} {v : Finset (Fin n) → ℂ} {δ M : ℝ} (hδ : 0 ≤ δ)
-    (ha : ∀ j, ‖a j‖ ≤ δ) (hv : ∀ J, ‖v J‖ ≤ M) (J : Finset (Fin n)) :
-    ‖wedge a v J‖ ≤ n * (δ * M) := by
-  have hM : 0 ≤ M := (norm_nonneg _).trans (hv ∅)
-  refine (norm_sum_le _ _).trans ((sum_le_card_nsmul _ _ (δ * M) fun j _ ↦ ?_).trans ?_)
-  · rw [norm_mul, norm_mul, sgn, norm_pow, norm_neg, norm_one, one_pow, one_mul]
-    exact mul_le_mul (ha j) (hv _) (norm_nonneg _) hδ
-  · rw [nsmul_eq_mul]
-    have : (#J : ℝ) ≤ n := by exact_mod_cast (card_le_univ J).trans_eq (Fintype.card_fin n)
-    gcongr
 
 theorem norm_apply_le_sqrt (z : Fin n → ℂ) (j : Fin n) : ‖z j‖ ≤ √(nsq z) :=
   Real.le_sqrt_of_sq_le
@@ -227,7 +211,7 @@ theorem norm_ballInner_wedge_le {v : Finset (Fin n) → ℂ} {M N : ℝ} (hζ : 
     simpa using norm_wedge_le zero_le_one (h1 ζ hζ) hv J
   have h5 : ∀ J, ‖wedge ζ (wedge z T) J‖ ≤ n * (2 * √a * (n * N)) := fun J ↦ by
     have : wedge ζ (wedge z T) = wedge (ζ - z) (wedge z T) := by
-      conv_lhs => rw [← sub_add_cancel ζ z, wedge_add_left, wedge_wedge_self, add_zero]
+      conv_lhs => rw [← sub_add_cancel ζ z, add_wedge, wedge_self, add_zero]
     rw [this]
     exact norm_wedge_le (by positivity) h2 h3 J
   have hcard : (#(Finset.univ : Finset (Finset (Fin n))) : ℝ) = 2 ^ n := by simp
@@ -305,7 +289,7 @@ theorem aestronglyMeasurable_kInt
   have h1 : AEStronglyMeasurable (scalarG (expM n α q) (q + 1) z)
       (volume.restrict (dom (rhoBall n))) :=
     ContinuousOn.aestronglyMeasurable (fun ζ hζ ↦ (hasFDerivAt_scalarG _ _ z
-      (re_pos' (mem_dom_iff.1 hζ) hz)).continuousAt.continuousWithinAt) measurableSet_dom
+      (re_pos' (mem_dom_iff.1 hζ) hz)).continuousAt.continuousWithinAt) measurableSet_domBall
   have h2 : Measurable (ballW n α) := by
     have := (continuous_nsq (n := n)).measurable
     unfold ballW
@@ -332,10 +316,7 @@ theorem integrableOn_kInt (hα : 0 < α) {M : ℝ}
     (T : Finset (Fin n) → ℂ) : IntegrableOn (kInt α q f ω T) (dom (rhoBall n)) := by
   obtain ⟨K, -, hK⟩ := exists_norm_kInt_le (q := q) hα hf T
   exact ((integrableOn_boundary hα hω).const_mul K).mono' (aestronglyMeasurable_kInt hm hω.le T)
-    ((ae_restrict_mem measurableSet_dom).mono fun ζ hζ ↦ hK ω hω.le ζ hζ)
-
-theorem wedge_smul_smul (s : ℂ) (T : Finset (Fin n) → ℂ) :
-    wedge (s • ω) T = s • wedge ω T := wedge_smul_left _ _ _
+    ((ae_restrict_mem measurableSet_domBall).mono fun ζ hζ ↦ hK ω hω.le ζ hζ)
 
 /-- `(f, κ_{sω}) → (f, κ_ω)`. -/
 theorem tendsto_ip_kappa (hα : 0 < α) (hn : 0 < n) {M : ℝ}
@@ -355,7 +336,7 @@ theorem tendsto_ip_kappa (hα : 0 < α) (hn : 0 < n) {M : ℝ}
     ((integrableOn_boundary hα hω).const_mul _) ?_
   · exact eventually_unit.mono fun s hs ↦ aestronglyMeasurable_kInt hm (hsm s hs) T
   · filter_upwards [eventually_unit] with s hs
-    filter_upwards [ae_restrict_mem measurableSet_dom] with ζ hζ
+    filter_upwards [ae_restrict_mem measurableSet_domBall] with ζ hζ
     refine (hK _ (hsm s hs) ζ hζ).trans ?_
     have h1 := norm_one_sub_le_two_mul (norm_bdot_le_one (dom_subset hζ) hω.le) hs.1.le hs.2.le
     rw [← bdot_smul] at h1
@@ -370,7 +351,7 @@ theorem tendsto_ip_kappa (hα : 0 < α) (hn : 0 < n) {M : ℝ}
     have h5 := ballW_nonneg hα hζ
     calc _ ≤ K * (ballW n α ζ * (2 ^ e * ‖1 - bdot ζ ω‖ ^ (-e))) := by gcongr
       _ = _ := by ring
-  · filter_upwards [ae_restrict_mem measurableSet_dom] with ζ hζ
+  · filter_upwards [ae_restrict_mem measurableSet_domBall] with ζ hζ
     have hre := re_pos' (mem_dom_iff.1 hζ) hω.le
     have hre' : 0 < (1 - bdot ω ζ).re := by rw [← conj_bdot]; simpa using hre
     have h0 : (1 - bdot ζ ω) ^ (q + 1) ≠ 0 := pow_ne_zero _ fun h ↦ by simp [h] at hre
@@ -386,15 +367,11 @@ theorem tendsto_ip_kappa (hα : 0 < α) (hn : 0 < n) {M : ℝ}
         h2).mul ((h3.pow (q + 1)).inv₀ h0)
     have h4 : Tendsto (fun s : ℝ ↦ ballInner ζ (f · ζ) (wedge ((s : ℂ) • ω) T)) (𝓝[<] 1)
         (𝓝 (ballInner ζ (f · ζ) (wedge ω T))) := by
-      simp only [wedge_smul_left, ballInner_smul, Complex.conj_ofReal]
+      simp only [smul_wedge, ballInner_smul, Complex.conj_ofReal]
       simpa using hs.mul_const (ballInner ζ (f · ζ) (wedge ω T))
     exact (((Complex.continuous_conj.tendsto _).comp (h1.const_mul _)).mul h4).const_mul _
 
 /-! ### The core formula -/
-
-theorem contract_basisForm_card (a : Fin n → ℂ) {J' : Finset (Fin n)} (hJ' : #J' = q + 1)
-    {I : Finset (Fin n)} (hI : #I ≠ q) : contract a (basisForm J') I = 0 :=
-  contract_basisForm_eq_zero (by omega)
 
 /-- **The core of (5.2)**, for all `α > 0`: the tangential boundary values of the canonical
 solution. -/
@@ -409,7 +386,7 @@ theorem wedge_boundary_eq (hα : 0 < α) (h : IsCanonical (rhoBall n) α f u) {M
     have := (card_le_univ J').trans_eq (Fintype.card_fin n)
     omega
   have hm := h.2.2.choose_spec.1.1.aestronglyMeasurable
-  have hc : contract (fun j ↦ conj (ω j)) T = 0 := contract_contract_self _ _
+  have hc : contract (fun j ↦ conj (ω j)) T = 0 := contract_self _ _
   have h1 : wedge ω (u · ω) J' = ∑ J, u J ω * conj (T J) := by
     rw [← sum_mul_conj_single (wedge ω (u · ω)) J', sum_wedge_mul_conj]
   rw [h1]
@@ -417,9 +394,9 @@ theorem wedge_boundary_eq (hα : 0 < α) (h : IsCanonical (rhoBall n) α f u) {M
     ((tendsto_ip_kappa (q := q) hα (by omega) hm hf hω T).congr' ?_)
   filter_upwards [eventually_unit] with s hs
   refine ip_kappa hα h (by rw [nsq_smul_unit _ hω]; nlinarith [hs.1, hs.2])
-    (fun J hJ ↦ contract_basisForm_card _ hJ' hJ) ?_
+    (fun J hJ ↦ contract_basisForm_eq_zero (by omega)) ?_
   have : (fun j ↦ conj (((s : ℂ) • ω) j)) = (s : ℂ) • fun j ↦ conj (ω j) := by
     ext j; simp
-  rw [this, contract_smul_left, hc, smul_zero]
+  rw [this, smul_contract, hc, smul_zero]
 
 end CH.Kernel

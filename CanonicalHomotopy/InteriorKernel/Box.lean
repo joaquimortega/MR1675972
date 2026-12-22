@@ -25,37 +25,23 @@ namespace CH.Kernel
 
 variable {n : ℕ} {α β : ℝ} {f g h p v E F G H V W : Form n} {z : Fin n → ℂ}
 
-theorem ae_of_eqOn {a b : (Fin n → ℂ) → ℂ} (hab : EqOn a b (dom (rhoBall n))) :
-    a =ᵐ[volume.restrict (dom (rhoBall n))] b := by
-  filter_upwards [ae_restrict_mem measurableSet_dom] with z hz using hab hz
-
-theorem dzbar_congr {a b : (Fin n → ℂ) → ℂ} (j : Fin n) (hab : EqOn a b (dom (rhoBall n)))
-    (hz : z ∈ dom (rhoBall n)) : dzbar j a z = dzbar j b z := by
-  have h : a =ᶠ[𝓝 z] b := by
-    filter_upwards [isOpen_dom.mem_nhds hz] with w hw using hab hw
-  rw [dzbar, dzbar, h.fderiv_eq]
-
-theorem dz_congr {a b : (Fin n → ℂ) → ℂ} (j : Fin n) (hab : EqOn a b (dom (rhoBall n)))
-    (hz : z ∈ dom (rhoBall n)) : dz j a z = dz j b z := by
-  have h : a =ᶠ[𝓝 z] b := by
-    filter_upwards [isOpen_dom.mem_nhds hz] with w hw using hab hw
-  rw [dz, dz, h.fderiv_eq]
-
 theorem dbar_congr {J : Finset (Fin n)}
     (hab : ∀ j ∈ J, EqOn (g (J.erase j)) (h (J.erase j)) (dom (rhoBall n))) :
     EqOn (dbar g J) (dbar h J) (dom (rhoBall n)) := fun z hz ↦
-  sum_congr rfl fun j hj ↦ by rw [dzbar_congr j (hab j hj) hz]
+  sum_congr rfl fun j hj ↦ by
+    rw [dzbar_congr ((hab j hj).eventuallyEq_of_mem (isOpen_domBall.mem_nhds hz))]
 
 theorem dbarStarBall_congr {J : Finset (Fin n)}
     (hab : ∀ j ∈ Jᶜ, EqOn (g (insert j J)) (h (insert j J)) (dom (rhoBall n))) :
     EqOn (dbarStarBall β g J) (dbarStarBall β h J) (dom (rhoBall n)) := fun z hz ↦
   sum_congr rfl fun j hj ↦ by
-    rw [hab j hj hz, dz_congr j (hab j hj) hz]
-    simp_rw [dz_congr _ (hab j hj) hz]
+    have h := (hab j hj).eventuallyEq_of_mem (isOpen_domBall.mem_nhds hz)
+    rw [hab j hj hz, dz_congr h]
+    simp_rw [dz_congr h]
 
 theorem differentiableAt_smooth (hg : SmoothUpTo (rhoBall n) g) (J : Finset (Fin n))
     (hz : z ∈ dom (rhoBall n)) : DifferentiableAt ℝ (g J) z :=
-  (((hg J).mono subset_closure).contDiffAt (isOpen_dom.mem_nhds hz)).differentiableAt (by simp)
+  (((hg J).mono subset_closure).contDiffAt (isOpen_domBall.mem_nhds hz)).differentiableAt (by simp)
 
 /-- `g ↦ z̄⌟g`, the derivative of `∂̄*_β` in `β`. -/
 noncomputable def ctr (g : Form n) : Form n := fun J z ↦
@@ -102,17 +88,19 @@ theorem isCanonical_of_box (hβ : 0 < β) (hV : SmoothUpTo (rhoBall n) V)
     IsCanonical (rhoBall n) β F W := by
   have hρ := isDefining_rhoBall n
   have hWG : IsWeakDbar (dom (rhoBall n)) W G :=
-    (IsWeakDbar.of_contDiffOn isOpen_dom
+    (IsWeakDbar.of_contDiffOn isOpen_domBall
       fun J ↦ ((hW J).mono subset_closure).of_le (by exact_mod_cast le_top)).congr_ae
-      (fun _ ↦ .rfl) fun J ↦ (ae_of_eqOn (hGW J)).symm
-  refine ⟨hF0, (isCoclosedL2_dbarStar hβ hV).congr_ae fun J ↦ (ae_of_eqOn (hWV J)).symm, G,
+      (fun _ ↦ .rfl) fun J ↦ ((hGW J).aeEq_restrict measurableSet_domBall).symm
+  refine ⟨hF0, (isCoclosedL2_dbarStar hβ hV).congr_ae fun J ↦
+    ((hWV J).aeEq_restrict measurableSet_domBall).symm, G,
     ⟨.of_smoothUpTo hρ hβ hF, ⟨.of_smoothUpTo hρ hβ hG, hWG.isWeakDbar_zero⟩, ?_⟩, hWG⟩
-  refine (isCoclosedL2_dbarStar hβ hE).congr_ae fun J ↦ ae_of_eqOn fun z hz ↦ ?_
+  refine (isCoclosedL2_dbarStar hβ hE).congr_ae fun J ↦
+    ae_restrict_of_forall_mem measurableSet_domBall fun z hz ↦ ?_
   simp only [Pi.sub_apply]
   by_cases hJ : J = ∅
   · subst hJ
     have h1 : dbarStarBall β E ∅ z = 0 := sum_eq_zero fun j _ ↦ by
-      have h2 : ∀ k, dz k (0 : (Fin n → ℂ) → ℂ) z = 0 := fun k ↦ dz_const k 0
+      have h2 : ∀ k, dz k (0 : (Fin n → ℂ) → ℂ) z = 0 := fun k ↦ dz_const 0
       simp [hE1, h2]
     rw [h1, hF0, hGW ∅ hz]
     simp [dbar]
@@ -156,7 +144,7 @@ theorem exists_box (hα : 0 < α) (hf : SmoothUpTo (rhoBall n) f) (h0 : f ∅ = 
         omega
       simp only [h3, ite_false]
       exact (hE' _).symm
-    filter_upwards [ae_restrict_mem measurableSet_dom, box_proj_eq_zero hα hp J] with z hz h4
+    filter_upwards [ae_restrict_mem measurableSet_domBall, box_proj_eq_zero hα hp J] with z hz h4
     have h5 := hb J hz
     simp only [Pi.add_apply, Pi.sub_apply, h4, Pi.zero_apply, sub_zero] at h5 ⊢
     rw [h2 hz, h5]
@@ -197,8 +185,8 @@ theorem exists_affine_family (hα : 0 < α) (hf : SmoothUpTo (rhoBall n) f) (h0 
     have h1 : W₀ (J.erase j) + (β : ℂ) • ctr V (J.erase j) =
         fun x ↦ W₀ (J.erase j) x + (β : ℂ) * ctr V (J.erase j) x := rfl
     have h2 := differentiableAt_smooth hW₁ (J.erase j) hz
-    rw [h1, dzbar_add j (differentiableAt_smooth hW₀ _ hz) (h2.const_mul _),
-      dzbar_mul j (by fun_prop) h2, dzbar_const]
+    rw [h1, dzbar_add (differentiableAt_smooth hW₀ _ hz) (h2.const_mul _),
+      dzbar_mul (by fun_prop) h2, dzbar_const]
     ring
   have hFG : ∀ β : ℝ, ∀ J, J ≠ ∅ → EqOn ((F₀ + (β : ℂ) • F₁) J)
       ((G₀ + (β : ℂ) • G₁) J + dbarStarBall β E J) (dom (rhoBall n)) := fun β J hJ z hz ↦ by
@@ -213,7 +201,8 @@ theorem exists_affine_family (hα : 0 < α) (hf : SmoothUpTo (rhoBall n) f) (h0 
     · subst hJ
       refine .of_forall fun z ↦ ?_
       simp [hF₀, hF₁, h0]
-    · refine (ae_of_eqOn fun z hz ↦ ?_).trans (hb J hJ).symm
+    · refine (EqOn.aeEq_restrict (g := (dbar (dbarStarBall α V) J + dbarStarBall α E J))
+        (fun z hz ↦ ?_) measurableSet_domBall).trans (hb J hJ).symm
       have h1 := hGW α J hz
       rw [dbar_congr (fun j _ ↦ hWV α (J.erase j)) hz] at h1
       exact (hFG α J hJ hz).trans (congrArg (· + dbarStarBall α E J z) h1)

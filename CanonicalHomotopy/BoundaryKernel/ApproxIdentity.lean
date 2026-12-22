@@ -88,7 +88,7 @@ theorem integral_ball_norm_rpow (hα : 0 < α) (hz : nsq z < 1) (a : ℝ) :
   rw [← integral_complex_ofReal]
   push_cast
   rw [← integral_ball_cpow hα hz a a]
-  refine setIntegral_congr_fun measurableSet_dom fun ζ hζ ↦ ?_
+  refine setIntegral_congr_fun measurableSet_domBall fun ζ hζ ↦ ?_
   have hre := re_pos (mem_dom_iff.1 hζ).le hz
   have h0 : 0 < ‖1 - bdot ζ z‖ := norm_pos_iff.2 fun h ↦ by simp [h] at hre
   have h1 := conj_scalarG a 0 z ζ hre
@@ -157,10 +157,10 @@ theorem integrableOn_boundary (hα : 0 < α) (hω : nsq ω = 1) :
       (continuousOn_norm_rpow (hlt k) (-(2 * a)))
     exact (integrableOn_ballW hα).mul_bdd
       (((continuousOn_norm_rpow (hlt k) _).mono dom_subset).aestronglyMeasurable
-        measurableSet_dom)
-      ((ae_restrict_mem measurableSet_dom).mono fun ζ hζ ↦ hM ζ (dom_subset hζ))
+        measurableSet_domBall)
+      ((ae_restrict_mem measurableSet_domBall).mono fun ζ hζ ↦ hM ζ (dom_subset hζ))
   have hG0 : ∀ k, 0 ≤ᵐ[volume.restrict (dom (rhoBall n))] G k := fun k ↦
-    (ae_restrict_mem measurableSet_dom).mono fun ζ hζ ↦
+    (ae_restrict_mem measurableSet_domBall).mono fun ζ hζ ↦
       mul_nonneg (ballW_nonneg hα hζ) (by positivity)
   have hGl : ∀ k, ∫⁻ ζ in dom (rhoBall n), ‖G k ζ‖ₑ = ENNReal.ofReal
       ‖ordinaryHypergeometric (a : ℂ) a ((n + α : ℝ) : ℂ) ((s k ^ 2 : ℝ) : ℂ)‖ := fun k ↦ by
@@ -171,7 +171,7 @@ theorem integrableOn_boundary (hα : 0 < α) (hω : nsq ω = 1) :
     exact Real.eNorm_eq_ofReal hζ
   have hlim : ∀ᵐ ζ ∂(volume.restrict (dom (rhoBall n))), Tendsto (fun k ↦ G k ζ) atTop
       (𝓝 (ballW n α ζ * ‖1 - bdot ζ ω‖ ^ (-(n + α - 1 / 2)))) := by
-    filter_upwards [ae_restrict_mem measurableSet_dom] with ζ hζ
+    filter_upwards [ae_restrict_mem measurableSet_domBall] with ζ hζ
     have h3 := re_pos' (mem_dom_iff.1 hζ) hω.le
     have h4 : 0 < ‖1 - bdot ζ ω‖ := norm_pos_iff.2 fun h ↦ by simp [h] at h3
     have h5 : -(2 * a) = -(n + α - 1 / 2) := by rw [ha]; ring
@@ -248,7 +248,7 @@ theorem tendsto_integral_eScalar (hα : 0 < α) (hq : q < n) (hω : nsq ω = 1) 
   simp only [Function.comp_apply]
   rw [← nsq_smul_unit s hω, show ((n + α : ℝ) : ℂ) = (n : ℂ) + α by push_cast; rfl, ← h3,
     ← integral_const_mul, ← integral_const_mul]
-  refine setIntegral_congr_fun measurableSet_dom fun ζ hζ ↦ ?_
+  refine setIntegral_congr_fun measurableSet_domBall fun ζ hζ ↦ ?_
   have hre := re_pos (mem_dom_iff.1 hζ).le hlt
   have h4 : (1 - bdot ((s : ℂ) • ω) ζ) ^ (-(((q : ℝ) + 1 : ℝ) : ℂ)) =
       ((1 - bdot ((s : ℂ) • ω) ζ) ^ (q + 1))⁻¹ := by
@@ -297,7 +297,7 @@ theorem exists_integral_norm_eScalar_le (hα : 0 < α) (hq : q < n) (hω : nsq �
       conj (eScalar n α q ((s : ℂ) • ω) ζ)‖ = κ * ((1 - s ^ 2) * ∫ ζ in dom (rhoBall n),
         ballW n α ζ * ‖1 - bdot ζ ((s : ℂ) • ω)‖ ^ (-(2 * a))) := by
     rw [← integral_const_mul, ← integral_const_mul]
-    refine setIntegral_congr_fun measurableSet_dom fun ζ hζ ↦ ?_
+    refine setIntegral_congr_fun measurableSet_domBall fun ζ hζ ↦ ?_
     rw [norm_mul, Complex.norm_conj, Complex.norm_real,
       Real.norm_of_nonneg (ballW_nonneg hα hζ), norm_eScalar hα hq hlt (dom_subset hζ),
       nsq_smul_unit _ hω, show -(2 * a) = -(n + α + 1) by rw [ha]; ring]
@@ -349,8 +349,8 @@ theorem tendsto_integral_eScalar_mul (hα : 0 < α) (hq : q < n) (hω : nsq ω =
       (continuousOn_eScalar (hlt s hs)))
   refine tendsto_integral_mul_of_peak (C := C) (M := M)
     (eventually_unit.mono hcont) hC (tendsto_integral_eScalar hα hq hω)
-    ((hF.mono dom_subset).aestronglyMeasurable measurableSet_dom)
-    ((ae_restrict_mem measurableSet_dom).mono fun ζ hζ ↦ hM ζ (dom_subset hζ)) fun ε hε ↦ ?_
+    ((hF.mono dom_subset).aestronglyMeasurable measurableSet_domBall)
+    ((ae_restrict_mem measurableSet_domBall).mono fun ζ hζ ↦ hM ζ (dom_subset hζ)) fun ε hε ↦ ?_
   -- a neighbourhood of `ω`
   obtain ⟨δ, hδ, hδF⟩ : ∃ δ > 0, ∀ ζ, nsq ζ ≤ 1 → nsq (ζ - ω) < δ → ‖F ζ - F ω‖ ≤ ε := by
     obtain ⟨δ, hδ, h⟩ := Metric.continuousOn_iff.1 hF ω hω.le ε hε
@@ -364,7 +364,7 @@ theorem tendsto_integral_eScalar_mul (hα : 0 < α) (hq : q < n) (hω : nsq ω =
     exact lt_of_pow_lt_pow_left₀ 2 hδ.le (h2.trans_lt h1)
   have hNm : MeasurableSet {ζ | nsq (ζ - ω) < δ} :=
     (isOpen_lt (continuous_nsq.comp (by fun_prop)) continuous_const).measurableSet
-  refine ⟨{ζ | nsq (ζ - ω) < δ}, hNm, (ae_restrict_mem measurableSet_dom).mono
+  refine ⟨{ζ | nsq (ζ - ω) < δ}, hNm, (ae_restrict_mem measurableSet_domBall).mono
     fun ζ hζ h ↦ hδF ζ (dom_subset hζ) h, ?_⟩
   set κ := cst n α q * expM n α q
   set A := ∫ ζ in dom (rhoBall n), ballW n α ζ
@@ -379,7 +379,7 @@ theorem tendsto_integral_eScalar_mul (hα : 0 < α) (hq : q < n) (hω : nsq ω =
       ‖(ballW n α ζ : ℂ) * conj (eScalar n α q ((s : ℂ) • ω) ζ)‖ ≤
         ballW n α ζ * (κ * ((1 - s ^ 2) * (δ / 4) ^ (-(n + α + 1)))) := by
     filter_upwards [ae_restrict_mem hNm.compl, ae_restrict_of_ae
-      (ae_restrict_mem measurableSet_dom)] with ζ hζ hζd
+      (ae_restrict_mem measurableSet_domBall)] with ζ hζ hζd
     rw [norm_mul, Complex.norm_conj, Complex.norm_real,
       Real.norm_of_nonneg (ballW_nonneg hα hζd)]
     exact mul_le_mul_of_nonneg_left (norm_eScalar_le_of_far hα hq hω hδ hs (dom_subset hζd)
@@ -395,7 +395,7 @@ theorem tendsto_integral_eScalar_mul (hα : 0 < α) (hq : q < n) (hω : nsq ω =
     _ ≤ ∫ ζ in dom (rhoBall n),
         ballW n α ζ * (κ * ((1 - s ^ 2) * (δ / 4) ^ (-(n + α + 1)))) :=
         setIntegral_le_integral ((integrableOn_ballW hα).mul_const _)
-          ((ae_restrict_mem measurableSet_dom).mono fun ζ hζ ↦
+          ((ae_restrict_mem measurableSet_domBall).mono fun ζ hζ ↦
             mul_nonneg (ballW_nonneg hα hζ) hκ)
     _ = _ := integral_mul_const _ _
 

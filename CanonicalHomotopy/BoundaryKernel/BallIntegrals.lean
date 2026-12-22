@@ -27,7 +27,7 @@ variable {n q : ℕ} {α : ℝ} {z ω : Fin n → ℂ}
 
 theorem ae_norm_bdot_le (z : Fin n → ℂ) :
     ∀ᵐ ζ ∂(volume.restrict (dom (rhoBall n))), ‖bdot z ζ‖ ≤ √(nsq z) := by
-  filter_upwards [ae_restrict_mem measurableSet_dom] with ζ hζ
+  filter_upwards [ae_restrict_mem measurableSet_domBall] with ζ hζ
   refine Real.le_sqrt_of_sq_le ((norm_bdot_sq_le z ζ).trans ?_)
   nlinarith [mem_dom_iff.1 hζ, nsq_nonneg z]
 

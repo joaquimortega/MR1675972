@@ -244,7 +244,7 @@ theorem lintegral_rpow_mul_norm_rpow_le {β b : ℝ} (hβ : 0 < β) (h : n + β 
     exact hint.const_mul _
   have hnn : 0 ≤ᵐ[volume.restrict (dom (rhoBall n))]
       fun z ↦ (1 - nsq z) ^ (β - 1) * F z :=
-    ae_restrict_of_forall_mem measurableSet_dom fun z hz ↦
+    ae_restrict_of_forall_mem measurableSet_domBall fun z hz ↦
       mul_nonneg (Real.rpow_nonneg (by linarith [mem_dom_iff.1 hz]) _)
         (Real.rpow_nonneg (norm_nonneg _) _)
   rw [← ofReal_integral_eq_lintegral_ofReal hint' hnn]
@@ -345,7 +345,7 @@ theorem lintegral_ball_le_tsum (hn : 0 < n) {ℓ c : ℝ} (hℓ : 0 < ℓ) (hc :
     · rw [hterm]
       exact mul_nonneg (mul_nonneg (ha0 k) (pow_nonneg hr0.le k))
         (mul_nonneg (Real.rpow_nonneg hs0.le _) (Real.rpow_nonneg hA0.le _))
-  refine (setLIntegral_mono' measurableSet_dom hpt).trans ?_
+  refine (setLIntegral_mono' measurableSet_domBall hpt).trans ?_
   rw [lintegral_tsum fun k ↦ ((hgm k).const_mul _).aemeasurable]
   refine _root_.tsum_le_tsum fun k ↦ ?_
   have : (0 : ℝ) ≤ k := k.cast_nonneg

@@ -9,6 +9,7 @@ public import CanonicalHomotopy.BoundaryKernel.Geometry
 public import CanonicalHomotopy.InteriorKernel.Disc
 public import CanonicalHomotopy.BallL2
 public import CanonicalHomotopy.UpDown
+public import CanonicalHomotopy.Regularity.Hardy
 
 /-!
 # The moments of the ball
@@ -36,11 +37,6 @@ noncomputable def ballW (n : ℕ) (α : ℝ) (ζ : Fin n → ℂ) : ℝ :=
 theorem ballC_pos (n : ℕ) (hα : 0 < α) : 0 < ballC n α :=
   div_pos (Real.Gamma_pos_of_pos (by positivity))
     (mul_pos (by positivity) (Real.Gamma_pos_of_pos hα))
-
-theorem measurableSet_dom : MeasurableSet (dom (rhoBall n)) := by
-  have : dom (rhoBall n) = {z | nsq z < 1} := by ext z; exact mem_dom_iff
-  rw [this]
-  exact (isOpen_lt continuous_nsq continuous_const).measurableSet
 
 theorem ballW_nonneg (hα : 0 < α) {ζ : Fin n → ℂ} (hζ : ζ ∈ dom (rhoBall n)) :
     0 ≤ ballW n α ζ :=
@@ -71,8 +67,8 @@ theorem integrableOn_ballW_mul (hα : 0 < α) {F : (Fin n → ℂ) → ℂ}
   obtain ⟨M, hM⟩ := isCompact_closedBall.exists_bound_of_continuousOn hF
   have hw : IntegrableOn (fun ζ ↦ (ballW n α ζ : ℂ)) (dom (rhoBall n)) :=
     (integrableOn_ballW hα).ofReal
-  exact hw.mul_bdd ((hF.mono dom_subset).aestronglyMeasurable measurableSet_dom)
-    ((ae_restrict_mem measurableSet_dom).mono fun ζ hζ ↦ hM ζ (dom_subset hζ))
+  exact hw.mul_bdd ((hF.mono dom_subset).aestronglyMeasurable measurableSet_domBall)
+    ((ae_restrict_mem measurableSet_domBall).mono fun ζ hζ ↦ hM ζ (dom_subset hζ))
 
 /-! ### Induction on the dimension -/
 
@@ -194,7 +190,7 @@ theorem integral_ball_monomial (hα : 0 < α) (a b : Fin n → ℕ) :
           (((∏ j, ((a' j)! : ℝ)) / (ascPochhammer ℝ (∑ j, a' j)).eval (n + (α + 1 + k)) : ℝ) : ℂ)
           else 0 := by
       rw [← ih hα' a' b', ← integral_const_mul]
-      refine setIntegral_congr_fun measurableSet_dom fun z hz ↦ ?_
+      refine setIntegral_congr_fun measurableSet_domBall fun z hz ↦ ?_
       have hr : 0 < -rhoBall n z := by have : rhoBall n z < 0 := hz; linarith
       have e1 : (-rhoBall n z) ^ α * √(-rhoBall n z) ^ (k + l) =
           (ballC n (α + 1 + k))⁻¹ * ballW n (α + 1 + k) z := by

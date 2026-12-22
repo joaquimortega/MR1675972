@@ -40,7 +40,7 @@ theorem isClosedL2_bergK (hα : 0 < α) (hz : nsq z < 1) :
   have hre := re_pos (dom_subset hζ) hz
   have hd := (hasFDerivAt_scalarG (n + α) 0 z hre).differentiableAt
   unfold bergK
-  rw [dzbar_mul j hd (by fun_prop), dzbar_const, dzbar_scalarG _ _ _ hre]
+  rw [dzbar_mul hd (by fun_prop), dzbar_const, dzbar_scalarG _ _ _ hre]
   simp
 
 theorem ballInner_basis_empty (ζ : Fin n → ℂ) (v : Finset (Fin n) → ℂ) :
@@ -49,8 +49,7 @@ theorem ballInner_basis_empty (ζ : Fin n → ℂ) (v : Finset (Fin n) → ℂ) 
     ext I; exact contract_basisForm_eq_zero (by simp)
   have h1 : ∑ j, conj (ζ j) * ζ j = (nsq ζ : ℝ) := bdot_self ζ
   rw [ballInner, sum_wedge_mul_conj, contract_wedge, h0, h1]
-  have h2 : wedge ζ 0 = 0 := by ext I; simp [wedge]
-  simp only [h2, sub_zero, Pi.smul_apply, smul_eq_mul, map_mul, Complex.conj_ofReal]
+  simp only [wedge_zero, sub_zero, Pi.smul_apply, smul_eq_mul, map_mul, Complex.conj_ofReal]
   simp_rw [mul_left_comm (v _) ((nsq ζ : ℝ) : ℂ)]
   rw [← mul_sum, sum_mul_conj_single]
   push_cast
@@ -68,7 +67,7 @@ theorem opP_empty (f : Form n) (hz : nsq z < 1) :
     opP α f ∅ z = ip (rhoBall n) α f (bergK α z) := by
   rw [opP, ite_eq_left rfl, pairing]
   refine ip_congr_ae (fun _ ↦ .rfl) fun I ↦ ?_
-  filter_upwards [ae_restrict_mem measurableSet_dom] with ζ hζ
+  filter_upwards [ae_restrict_mem measurableSet_domBall] with ζ hζ
   have h1 := congrArg conj (conj_scalarG (n + α) 0 z ζ (re_pos (dom_subset hζ) hz))
   rw [Complex.conj_conj] at h1
   simp only [bergK, h1, pow_zero, inv_one, mul_one]
@@ -131,7 +130,8 @@ theorem ip_poly_bergK (hα : 0 < α) (hh : IsPoly h) (h0 : dbar h = 0) (hz : nsq
     refine ContinuousOn.congr (Complex.continuous_conj.comp_continuousOn
       (continuousOn_scalarG (n + α) 0 hz)) fun ζ hζ ↦ ?_
     simp [conj_scalarG _ _ _ _ (re_pos (show nsq ζ ≤ 1 from hζ) hz)]
-  rw [ip_bergK, setIntegral_congr_fun measurableSet_dom h1, integral_finsetSum _ fun a _ ↦ ?_, hc]
+  rw [ip_bergK, setIntegral_congr_fun measurableSet_domBall h1, integral_finsetSum _ fun a _ ↦ ?_,
+    hc]
   · simp_rw [integral_const_mul, integral_ball_reproducing hα hz]
   · refine Integrable.const_mul ?_ _
     have := integrableOn_ballW_mul hα (F := fun ζ ↦
@@ -166,7 +166,7 @@ theorem integrableOn_ballInner {g : Form n} (hg : MemL2 (rhoBall n) α g) :
       (dom (rhoBall n)) := by
   refine ((hg.integrable).const_mul
     ((Real.Gamma (n + α) / (2 ^ n * Real.pi ^ n * Real.Gamma α) : ℝ) : ℂ)).congr ?_
-  filter_upwards [ae_restrict_mem measurableSet_dom] with ζ hζ
+  filter_upwards [ae_restrict_mem measurableSet_domBall] with ζ hζ
   exact const_mul_density g g hζ
 
 /-- `∫ |g_∅|² ≤ ‖g‖²`. -/
@@ -186,9 +186,9 @@ theorem lintegral_empty_le (hα : 0 < α) {g : Form n} (hg : MemL2 (rhoBall n) �
   have hi' : IntegrableOn (fun ζ ↦ ((ballW n α ζ : ℂ) *
       ballInner ζ (g · ζ) (g · ζ)).re) (dom (rhoBall n)) := hi.re
   rw [h2, ofReal_integral_eq_lintegral_ofReal hi']
-  · exact lintegral_mono_ae ((ae_restrict_mem measurableSet_dom).mono fun ζ hζ ↦
+  · exact lintegral_mono_ae ((ae_restrict_mem measurableSet_domBall).mono fun ζ hζ ↦
       ENNReal.ofReal_le_ofReal (h1 ζ hζ))
-  · exact (ae_restrict_mem measurableSet_dom).mono fun ζ hζ ↦
+  · exact (ae_restrict_mem measurableSet_domBall).mono fun ζ hζ ↦
       (mul_nonneg (ballW_nonneg hα hζ) (by positivity)).trans (h1 ζ hζ)
 
 theorem ballW_pos (hα : 0 < α) (hζ : ζ ∈ dom (rhoBall n)) : 0 < ballW n α ζ :=
@@ -208,7 +208,7 @@ theorem opP_ae_eq (hα : 0 < α) (hp : IsProj (rhoBall n) α f p) :
       (.of_forall fun k ↦ (hh3 k).le)
     have hg := hp0.sub hρ (hhm k)
     rw [ip_eq_integral, ← RCLike.re_eq_complex_re, ← integral_re (integrableOn_ballInner hg)]
-    refine setIntegral_nonneg measurableSet_dom fun ζ hζ ↦ ?_
+    refine setIntegral_nonneg measurableSet_domBall fun ζ hζ ↦ ?_
     rw [RCLike.re_eq_complex_re, Complex.re_ofReal_mul]
     exact mul_nonneg (ballW_nonneg hα hζ)
       ((sq_nonneg _).trans (norm_sq_empty_le (dom_subset hζ) _))
@@ -243,7 +243,7 @@ theorem opP_ae_eq (hα : 0 < α) (hp : IsProj (rhoBall n) α f p) :
     refine le_antisymm ?_ zero_le
     calc _ = ∫⁻ ζ in dom (rhoBall n), liminf
           (fun k ↦ ENNReal.ofReal (ballW n α ζ * ‖(p - h k) ∅ ζ‖ ^ 2)) atTop :=
-          setLIntegral_congr_fun measurableSet_dom fun ζ hζ ↦ (hlim ζ hζ).liminf_eq.symm
+          setLIntegral_congr_fun measurableSet_domBall fun ζ hζ ↦ (hlim ζ hζ).liminf_eq.symm
       _ ≤ liminf (fun k ↦ ∫⁻ ζ in dom (rhoBall n),
           ENNReal.ofReal (ballW n α ζ * ‖(p - h k) ∅ ζ‖ ^ 2)) atTop := lintegral_liminf_le' hm
       _ ≤ liminf (fun k ↦ ENNReal.ofReal (ip (rhoBall n) α (p - h k) (p - h k)).re) atTop :=
@@ -255,8 +255,8 @@ theorem opP_ae_eq (hα : 0 < α) (hp : IsProj (rhoBall n) α f p) :
   have hm0 : AEMeasurable (fun ζ ↦ ENNReal.ofReal (ballW n α ζ * ‖p ∅ ζ - opP α f ∅ ζ‖ ^ 2))
       (volume.restrict (dom (rhoBall n))) :=
     aemeasurable_of_tendsto_metrizable_ae atTop hm
-      ((ae_restrict_mem measurableSet_dom).mono fun ζ hζ ↦ hlim ζ hζ)
-  filter_upwards [(lintegral_eq_zero_iff' hm0).1 h0, ae_restrict_mem measurableSet_dom]
+      ((ae_restrict_mem measurableSet_domBall).mono fun ζ hζ ↦ hlim ζ hζ)
+  filter_upwards [(lintegral_eq_zero_iff' hm0).1 h0, ae_restrict_mem measurableSet_domBall]
     with ζ hζ hζd
   have h1 := ballW_pos hα hζd
   have h2 : ballW n α ζ * ‖p ∅ ζ - opP α f ∅ ζ‖ ^ 2 ≤ 0 := ENNReal.ofReal_eq_zero.1 hζ
@@ -280,7 +280,7 @@ theorem isProj_degree_zero (hα : 0 < α) (hp : IsProj (rhoBall n) α f p) (h0 :
   have hem : MemL2 (rhoBall n) α e := hp0.sub hρ hd
   have hec : IsClosedL2 (rhoBall n) α e := by
     refine ⟨hem, ?_⟩
-    have := IsWeakDbar.sub isOpen_dom hp.2.1.2 hw (hp0.locallyIntegrableOn hρ)
+    have := IsWeakDbar.sub isOpen_domBall hp.2.1.2 hw (hp0.locallyIntegrableOn hρ)
       (hz.locallyIntegrableOn hρ) (hd.locallyIntegrableOn hρ) (hz.locallyIntegrableOn hρ)
     rwa [sub_zero] at this
   have he0 : degPart 0 e = 0 := by

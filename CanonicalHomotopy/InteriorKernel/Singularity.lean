@@ -29,17 +29,17 @@ variable {n q : ℕ} {z ζ : Fin n → ℂ}
 
 theorem ballInner_add (ζ : Fin n → ℂ) (v w w' : Finset (Fin n) → ℂ) :
     ballInner ζ v (w + w') = ballInner ζ v w + ballInner ζ v w' := by
-  simp only [ballInner, wedge_add_right, Pi.add_apply, map_add, mul_add, sum_add_distrib]
+  simp only [ballInner, wedge_add, Pi.add_apply, map_add, mul_add, sum_add_distrib]
   ring
 
 theorem ballInner_add_left (ζ : Fin n → ℂ) (v v' w : Finset (Fin n) → ℂ) :
     ballInner ζ (v + v') w = ballInner ζ v w + ballInner ζ v' w := by
-  simp only [ballInner, wedge_add_right, Pi.add_apply, add_mul, sum_add_distrib, mul_add]
+  simp only [ballInner, wedge_add, Pi.add_apply, add_mul, sum_add_distrib, mul_add]
   ring
 
 theorem ballInner_smul_left (ζ : Fin n → ℂ) (v w : Finset (Fin n) → ℂ) (c : ℂ) :
     ballInner ζ (c • v) w = c * ballInner ζ v w := by
-  simp only [ballInner, wedge_smul_right, Pi.smul_apply, smul_eq_mul, mul_add, mul_sum]
+  simp only [ballInner, wedge_smul, Pi.smul_apply, smul_eq_mul, mul_add, mul_sum]
   congr 1 <;> exact sum_congr rfl fun J _ ↦ by ring
 
 theorem norm_ballInner_le {v w : Finset (Fin n) → ℂ} {M N : ℝ} (hζ : nsq ζ ≤ 1)
@@ -165,9 +165,9 @@ theorem numV_eq (h : 1 - bdot z ζ ≠ 0) (J : Finset (Fin n)) : numV z J ζ =
     rw [this, bdot_self]; push_cast; ring
   have h2 : wedge ζ (topV z J) = wedge (ζ - z) (topV z J) +
       ((1 - nsq z : ℝ) : ℂ) • wedge z (basisForm J) := by
-    conv_lhs => rw [← sub_add_cancel ζ z, wedge_add_left]
+    conv_lhs => rw [← sub_add_cancel ζ z, add_wedge]
     congr 1
-    rw [topV, wedge_add_right, wedge_smul_right, wedge_wedge_self, add_zero]
+    rw [topV, wedge_add, wedge_smul, wedge_self, add_zero]
   have h3 : (1 - bdot z ζ)⁻¹ * (1 - bdot z ζ) = 1 := inv_mul_cancel₀ h
   ext I
   rw [numV, h2]
@@ -254,7 +254,7 @@ theorem integrable_sing (hz : nsq z < 1) (hn : 0 < n) {h : (Fin n → ℂ) → �
   refine ((i1.const_mul ((1 + c ^ (ε - 1)) * |C|)).add (i2.const_mul (|C| * δ ^ e))).mono' ?_ ?_
   · refine AEStronglyMeasurable.mul (Measurable.aestronglyMeasurable ?_) hm.norm
     exact (measurable_const.sub continuous_nsq.measurable).pow_const _
-  · filter_upwards [ae_restrict_mem measurableSet_dom,
+  · filter_upwards [ae_restrict_mem measurableSet_domBall,
       ae_restrict_of_ae (compl_mem_ae_iff.2 (measure_singleton z))] with ζ hζ hζz
     have hr : 0 < 1 - nsq ζ := by linarith [mem_dom_iff.1 hζ]
     have hr1 : 1 - nsq ζ ≤ 1 := by linarith [nsq_nonneg ζ]

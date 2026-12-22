@@ -290,10 +290,10 @@ theorem family_props (hJ : #J < n) (k : ℕ) :
           (aestronglyMeasurable_ballInner hm (w := fun _ ↦ wedge z (basisForm J))
             fun _ ↦ measurable_const)))
   have hr : ∀ᵐ ζ ∂volume.restrict (dom (rhoBall n)), 0 < 1 - nsq ζ ∧ 1 - nsq ζ ≤ 1 := by
-    filter_upwards [ae_restrict_mem measurableSet_dom] with ζ hζ
+    filter_upwards [ae_restrict_mem measurableSet_domBall] with ζ hζ
     exact ⟨by linarith [mem_dom_iff.1 hζ], by linarith [nsq_nonneg ζ]⟩
   have hA : ∀ᵐ ζ ∂volume.restrict (dom (rhoBall n)), dlt z ≤ ‖1 - bdot ζ z‖ := by
-    filter_upwards [ae_restrict_mem measurableSet_dom] with ζ hζ
+    filter_upwards [ae_restrict_mem measurableSet_domBall] with ζ hζ
     exact dlt_le (dom_subset hζ)
   have hrm : AEMeasurable (fun ζ : Fin n → ℂ ↦ 1 - nsq ζ) (volume.restrict (dom (rhoBall n))) :=
     (measurable_const.sub continuous_nsq.measurable).aemeasurable
@@ -321,7 +321,7 @@ theorem integrableOn_iInt (hJ : #J < n) (hβ : 0 < β) :
     (integrable_finsetSum _ fun k _ ↦ ((hF k).1 β hβ).const_mul _).sub
       (integrable_finsetSum _ fun k _ ↦ ((hF k).2.1 β hβ).const_mul _)
   refine h.congr ?_
-  filter_upwards [ae_restrict_mem measurableSet_dom] with ζ hζ
+  filter_upwards [ae_restrict_mem measurableSet_domBall] with ζ hζ
   exact (iInt_expand hβ hz (mem_dom_iff.1 hζ) hJ).symm
 
 /-- **The operator (5.3) is real analytic in the weight.** -/
@@ -339,7 +339,7 @@ theorem analyticOnNhd_opKInt (hJ : #J < n) :
         (analyticAt_jc _ _ k β).mul ((hF k).2.2.2 β hβ))
   refine h.congr isOpen_Ioi fun β hβ ↦ ?_
   have hβ : 0 < β := hβ
-  rw [opKInt_eq hJu, setIntegral_congr_fun measurableSet_dom
+  rw [opKInt_eq hJu, setIntegral_congr_fun measurableSet_domBall
     fun ζ hζ ↦ iInt_expand hβ hz (mem_dom_iff.1 hζ) hJ, integral_sub
       (integrable_finsetSum _ fun k _ ↦ ((hF k).1 β hβ).const_mul _)
       (integrable_finsetSum _ fun k _ ↦ ((hF k).2.1 β hβ).const_mul _),

@@ -6,6 +6,7 @@ Authors: Joaquim Ortega-Cerdà
 module
 
 public import CanonicalHomotopy.BoundaryKernel.Exterior
+public import CanonicalHomotopy.Fibre.Wirtinger
 
 /-!
 # The contracted boundary kernel and its adjoint
@@ -63,26 +64,7 @@ theorem bdot_self (z : Fin n → ℂ) : bdot z z = (nsq z : ℝ) := by
 
 section Calculus
 
-variable {g h : (Fin n → ℂ) → ℂ} {ζ : Fin n → ℂ}
-
-theorem dz_mul (j : Fin n) (hg : DifferentiableAt ℝ g ζ) (hh : DifferentiableAt ℝ h ζ) :
-    dz j (fun x ↦ g x * h x) ζ = dz j g ζ * h ζ + g ζ * dz j h ζ := by
-  simp only [dz, fderiv_fun_mul hg hh, add_apply, smul_apply, smul_eq_mul]
-  ring
-
-theorem dzbar_mul (j : Fin n) (hg : DifferentiableAt ℝ g ζ) (hh : DifferentiableAt ℝ h ζ) :
-    dzbar j (fun x ↦ g x * h x) ζ = dzbar j g ζ * h ζ + g ζ * dzbar j h ζ := by
-  simp only [dzbar, fderiv_fun_mul hg hh, add_apply, smul_apply, smul_eq_mul]
-  ring
-
-theorem dzbar_add (j : Fin n) (hg : DifferentiableAt ℝ g ζ) (hh : DifferentiableAt ℝ h ζ) :
-    dzbar j (fun x ↦ g x + h x) ζ = dzbar j g ζ + dzbar j h ζ := by
-  simp only [dzbar, fderiv_fun_add hg hh, add_apply]
-  ring
-
-theorem dz_const (j : Fin n) (c : ℂ) : dz j (fun _ ↦ c) ζ = 0 := by simp [dz]
-
-theorem dzbar_const (j : Fin n) (c : ℂ) : dzbar j (fun _ ↦ c) ζ = 0 := by simp [dzbar]
+variable {ζ : Fin n → ℂ}
 
 /-- `ζ ↦ z̄·ζ`. -/
 noncomputable def bdotL (z : Fin n → ℂ) : (Fin n → ℂ) →L[ℂ] ℂ :=
@@ -204,10 +186,10 @@ theorem dbar_kappa (α : ℝ) (q : ℕ) (T : Finset (Fin n) → ℂ) (hζ : 0 < 
   have h1 : ∀ j I, dzbar j (kappa α q z T I) ζ = cst n α q * ((q + 1 : ℕ) * z j *
       scalarG (expM n α q) (q + 1 + 1) z ζ) * wedge z T I := fun j I ↦ by
     unfold kappa
-    rw [dzbar_mul j (hd.const_mul _) (by fun_prop), dzbar_mul j (by fun_prop) hd, dzbar_const,
+    rw [dzbar_mul (hd.const_mul _) (by fun_prop), dzbar_mul (by fun_prop) hd, dzbar_const,
       dzbar_const, dzbar_scalarG _ _ _ hζ]
     ring
-  have h2 := congrFun (wedge_wedge_self z T) J
+  have h2 := congrFun (wedge_self z T) J
   rw [wedge, Pi.zero_apply] at h2
   simp_rw [dbar, h1]
   calc _ = cst n α q * (q + 1 : ℕ) * scalarG (expM n α q) (q + 1 + 1) z ζ *
@@ -237,7 +219,7 @@ theorem dbarStarBall_kappa (α : ℝ) (hT : ∀ J, #J ≠ q → T J = 0)
   have h1 : ∀ j I, dz j (kappa α q z T I) ζ = cst n α q * (m * conj (z j) *
       scalarG (m + 1) (q + 1) z ζ) * wedge z T I := fun j I ↦ by
     unfold kappa
-    rw [dz_mul j (hd.const_mul _) (by fun_prop), dz_mul j (by fun_prop) hd, dz_const,
+    rw [dz_mul (hd.const_mul _) (by fun_prop), dz_mul (by fun_prop) hd, dz_const,
       dz_const, dz_scalarG _ _ _ hζ]
     ring
   have h2 : ∀ I, ∑ k, ζ k * dz k (kappa α q z T I) ζ + (α + n - (#J + 1)) * kappa α q z T I ζ =
@@ -258,21 +240,49 @@ theorem dbarStarBall_kappa (α : ℝ) (hT : ∀ J, #J ≠ q → T J = 0)
   rw [h5, contract_sub_left, contract_wedge, contract_wedge, hz]
   have h6 : ∑ j, conj (ζ j) * z j = bdot ζ z := rfl
   have h7 : ∑ j, conj (z j) * z j = (nsq z : ℝ) := bdot_self z
-  have h8 : wedge z 0 = 0 := by ext I; simp [wedge]
-  rw [h6, h7, h8, eForm, remForm, ← hm, ← scalarG_succ (m + 1) q z hζ]
+  rw [h6, h7, wedge_zero, eForm, remForm, ← hm, ← scalarG_succ (m + 1) q z hζ]
   simp only [Pi.sub_apply, Pi.smul_apply, smul_eq_mul, Pi.zero_apply]
   push_cast
   ring
 
+/-- `∑ dζ̄_j ∧ z ∧ (e_j ⌟ T) = -q z ∧ T` for `T` of degree `q`. -/
+theorem sum_sgn_mul_wedge_contract_single (z : Fin n → ℂ) (hT : ∀ J, #J ≠ q → T J = 0)
+    (J : Finset (Fin n)) :
+    ∑ j ∈ J, sgn j J * wedge z (contract (Pi.single j 1) T) (J.erase j) =
+      -(q * wedge z T J) := by
+  have h1 : ∑ j, wedge (Pi.single j 1) (contract (Pi.single j 1) T) = (q : ℂ) • T := by
+    ext K
+    rw [Finset.sum_apply]
+    simp_rw [wedge_single]
+    rw [sum_ite_mem, univ_inter, sum_wedge_contract_single]
+    by_cases hc : #K = q
+    · simp [hc]
+    · simp [hT K hc]
+  have h2 : ∀ V : Fin n → Finset (Fin n) → ℂ, wedge z (∑ j, V j) = ∑ j, wedge z (V j) :=
+    fun V ↦ by
+      ext K
+      simp only [wedge, Finset.sum_apply, mul_sum]
+      exact sum_comm
+  calc _ = (∑ j, wedge (Pi.single j 1) (wedge z (contract (Pi.single j 1) T))) J := by
+        rw [Finset.sum_apply]
+        simp_rw [wedge_single]
+        rw [sum_ite_mem, univ_inter]
+    _ = -wedge z (∑ j, wedge (Pi.single j 1) (contract (Pi.single j 1) T)) J := by
+        simp_rw [wedge_wedge (Pi.single _ 1) z]
+        rw [sum_neg_distrib, h2]
+        rfl
+    _ = _ := by rw [h1, wedge_smul]; rfl
+
 /-- `∂̄R = 0`. -/
 theorem dbar_remForm (α : ℝ) (hT : ∀ J, #J ≠ q → T J = 0) (hζ : 0 < (1 - bdot ζ z).re)
     (J : Finset (Fin n)) : dbar (remForm α q z T) J ζ = 0 := by
-  set m := expM n α q with hm
+  set m := expM n α q
   have hd := fun p ↦ (hasFDerivAt_scalarG (m + 1) p z hζ).differentiableAt
   -- the form `z ∧ (ζ̄ ⌟ T)` is conjugate linear in `ζ`
   have hl : ∀ I (x : Fin n → ℂ), wedge z (contract (fun j ↦ conj (x j)) T) I =
       ∑ k, conj (x k) * wedge z (contract (Pi.single k 1) T) I := fun I x ↦ by
-    simp_rw [wedge, contract_eq_sum_single (fun j ↦ conj (x j)), mul_sum]
+    simp_rw [wedge, contract_eq_sum (fun j ↦ conj (x j)), Finset.sum_apply, Pi.smul_apply,
+      smul_eq_mul, mul_sum]
     rw [sum_comm]
     exact sum_congr rfl fun k _ ↦ sum_congr rfl fun j _ ↦ by ring
   have hld : ∀ I, HasFDerivAt (fun x : Fin n → ℂ ↦
@@ -298,33 +308,14 @@ theorem dbar_remForm (α : ℝ) (hT : ∀ J, #J ≠ q → T J = 0) (hζ : 0 < (1
         wedge z (contract (fun j ↦ conj (x j)) T) I) ζ :=
       (hd (q + 1)).mul (hld I).differentiableAt
     unfold remForm
-    rw [dzbar_mul j (by fun_prop) (d1.fun_add d2), dzbar_const, zero_mul, zero_add,
-      dzbar_add j d1 d2,
-      dzbar_mul j (hd q) (by fun_prop), dzbar_mul j (hd (q + 1)) (hld I).differentiableAt,
+    rw [dzbar_mul (by fun_prop) (d1.fun_add d2), dzbar_const, zero_mul, zero_add,
+      dzbar_add d1 d2,
+      dzbar_mul (hd q) (by fun_prop), dzbar_mul (hd (q + 1)) (hld I).differentiableAt,
       dzbar_const, dzbar_scalarG _ _ _ hζ, dzbar_scalarG _ _ _ hζ, h0]
     ring
   -- `∑ dζ̄_j ∧ z ∧ (e_j ⌟ T) = -q z ∧ T`
-  have h2 : ∑ j ∈ J, sgn j J * wedge z (contract (Pi.single j 1) T) (J.erase j) =
-      -(q * wedge z T J) := by
-    have h3 : ∀ j ∈ J, sgn j J * wedge z (contract (Pi.single j 1) T) (J.erase j) =
-        -∑ k ∈ J.erase j, sgn k J * z k * (sgn j (J.erase k) *
-          contract (Pi.single j 1) T ((J.erase k).erase j)) := fun j hj ↦ by
-      rw [wedge, mul_sum, ← sum_neg_distrib]
-      refine sum_congr rfl fun k hk ↦ ?_
-      obtain ⟨hkj, hk⟩ := mem_erase.1 hk
-      rw [sgn_erase hj, sgn_erase hk, erase_right_comm]
-      rcases lt_or_gt_of_ne hkj with h | h
-      · rw [ite_eq_right h.not_gt, ite_eq_left h]; ring
-      · rw [ite_eq_left h, ite_eq_right h.not_gt]; ring
-    rw [sum_congr rfl h3, sum_neg_distrib, sum_comm' (t' := J) (s' := fun k ↦ J.erase k)
-      (fun j k ↦ by simp only [mem_erase]; tauto), wedge, mul_sum]
-    congr 1
-    refine sum_congr rfl fun k _ ↦ ?_
-    rw [← mul_sum, sum_wedge_contract_single]
-    by_cases hc : #(J.erase k) = q
-    · rw [hc]; ring
-    · rw [hT _ hc]; ring
-  have h4 := congrFun (wedge_wedge_self z (contract (fun j ↦ conj (ζ j)) T)) J
+  have h2 := sum_sgn_mul_wedge_contract_single z hT J
+  have h4 := congrFun (wedge_self z (contract (fun j ↦ conj (ζ j)) T)) J
   rw [wedge, Pi.zero_apply] at h4
   simp_rw [dbar, h1]
   calc _ = -(cst n α q * m) * (q * scalarG (m + 1) (q + 1) z ζ * wedge z T J +

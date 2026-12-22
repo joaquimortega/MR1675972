@@ -96,15 +96,13 @@ approximate identity at ω and (f,κ_z) → (f,κ_ω) by dominated convergence. 
   approximate identity applied to the *continuous function* ζ ↦ B_ζ(u(ζ),T) suffices.
 
 ## 1. `Exterior.lean`: algebra of covectors
-Families v : Finset (Fin n) → ℂ. `sgn_mul_self`, `conj_sgn`, `sgn_insert`, `sgn_insert_self`, `sgn_erase`, `sgn_erase_self`: parity of
-#{i ∈ J | i < k} when j is added or removed: it changes iff j < k.
-* `contract_wedge`: a⌟(b∧v) = (Σa_jb_j)v − b∧(a⌟v). At J: terms j ∉ J, k ∈ J∪{j}. Those with k = j give Σ_{j∉J}a_jb_jv_J; in the others the two signs
-  differ by −1 from those of b∧(a⌟v), where the terms with equal indices give −Σ_{j∈J}a_jb_jv_J.
-* `sum_sum_antisymm`: Σ_{i,j∈s}t_{ij} = 0 if t is antisymmetric. Hence `wedge_wedge_self` (a∧a∧v = 0) and `contract_contract_self`.
-* Linearity: `wedge_add_left`, `wedge_add_right`, `wedge_smul_left`, `wedge_smul_right`, `contract_smul_left`, `contract_smul_right`, `contract_sub_left`. `wedge_wedge_comm`: polarization of a∧a∧v = 0.
-* `sum_wedge_contract_single`: Σ_{k∈J}sgn(k,J)(e_k⌟v)_{J∖k} = #J·v_J. `contract_eq_sum_single`: a⌟v = Σa_k(e_k⌟v).
-* `sum_wedge_mul_conj`: Σ_J(a∧v)_J w̄_J = Σ_J v_J conj((ā⌟w)_J); reindex (J,j∈J) ↔ (J∖j, j).
+Families v : Finset (Fin n) → ℂ. The signs, `contract_wedge`, `wedge_self`, `contract_self`, `wedge_wedge` and the linearity of `wedge` and
+`contract` are those of `Fibre/Algebra.lean` (module M01).
+* `contract_sub_left`: linearity of `contract` in the covector, for differences.
+* `sum_wedge_contract_single`: Σ_{k∈J}sgn(k,J)(e_k⌟v)_{J∖k} = #J·v_J. 
+* `sum_wedge_mul_conj`: Σ_J(a∧v)_J w̄_J = Σ_J v_J conj((ā⌟w)_J); `formInner_wedge_left` for the Euclidean metric.
 * `sum_mul_conj_single`: Σ_I v_I conj((e_J)_I) = v_J, e_J = `basisForm J`. `contract_basisForm_eq_zero`, `wedge_eq_zero_of_card`: degrees.
+* `conj_wedge`, `conj_contract`, `conj_basisForm`, `conj_wedge_basisForm`: conjugation.
 
 ## 2. `Series.lean`: integrals of products of binomial series
 * `binCoeff a k` = (a)_k/k!. `hasSum_binCoeff`: (1−x)^{−a} = Σ(a)_k/k! x^k for |x| < 1 (principal branch). `summable_norm_binCoeff`: absolute convergence on |x| ≤ R < 1.
@@ -120,7 +118,7 @@ Families v : Finset (Fin n) → ℂ. `sgn_mul_self`, `conj_sgn`, `sgn_insert`, `
 S_{m,p}(ζ) = `scalarG m p z ζ` = Ā^{−m}A^{−p} (m real, p ∈ ℕ). For T of degree q:
  κ = c S_{m,q+1} z∧T (`kappa`), e = c m(1−|z|²) S_{m+1,q+1} T (`eForm`), R = −c m(S_{m+1,q}T + S_{m+1,q+1} z∧(ζ̄⌟T)) (`remForm`).
 
-* `conj_bdot`, `bdot_self`; `dz_mul`, `dzbar_mul`, `dzbar_add`, `dz_const`, `dzbar_const`; `bdotL`, `bdotR`, `bdot_single`: ζ ↦ z̄·ζ and ζ ↦ ζ̄·z are real linear.
+* `conj_bdot`, `bdot_self`; `bdotL`, `bdotR`, `bdot_single`: ζ ↦ z̄·ζ and ζ ↦ ζ̄·z are real linear.
 * `hasFDerivAt_scalarG` for Re A > 0 (so Ā is in the slit plane): chain rule. `dz_scalarG`: ∂_jS_{m,p} = m z̄_jS_{m+1,p}. `dzbar_scalarG`: ∂̄_jS_{m,p} = p z_jS_{m,p+1}.
   `scalarG_succ`: A S_{m,p+1} = S_{m,p}. `scalarG_add_one`: Ā S_{m+1,p} = S_{m,p}.
 * `dbar_kappa`: ∂̄κ = c(q+1)S_{m,q+2} z∧(z∧T) = 0.
@@ -131,7 +129,7 @@ S_{m,p}(ζ) = `scalarG m p z ζ` = Ā^{−m}A^{−p} (m real, p ∈ ℕ). For T 
   (ζ̄−z̄)⌟(z∧T) = (ζ̄·z)T − z∧(ζ̄⌟T) − |z|²T = (1−|z|²)T − A T − z∧(ζ̄⌟T). Use `scalarG_succ`. ∎
 * **`dbar_remForm`**: ∂̄R = 0 for Re A > 0. *Proof.* ζ ↦ z∧(ζ̄⌟T) is conjugate linear with ∂̄_j-derivative z∧(e_j⌟T). So
   ∂̄R = −c m[ q S_{m+1,q+1} z∧T + (q+1)S_{m+1,q+2} z∧z∧(ζ̄⌟T) + S_{m+1,q+1}Σ_jdζ̄_j∧z∧(e_j⌟T) ]. The second term is 0, and
-  Σ_je_j∧z∧(e_j⌟T) = −z∧Σ_je_j∧(e_j⌟T) = −q z∧T (`sum_wedge_contract_single`). ∎
+  Σ_je_j∧z∧(e_j⌟T) = −z∧Σ_je_j∧(e_j⌟T) = −q z∧T (`sum_wedge_contract_single`; this is `sum_sgn_mul_wedge_contract_single`). ∎
 
 ## 4. `Geometry.lean`
 `rhoBall_eq`, `mem_dom_iff`, `closure_dom_subset`, `smul_mem_dom`, `mem_closure_dom_iff` (closure of D is |z| ≤ 1: sz → z), `norm_bdot_sq_le` (Cauchy–Schwarz),
@@ -176,7 +174,7 @@ S_{m,p}(ζ) = `scalarG m p z ζ` = Ā^{−m}A^{−p} (m real, p ∈ ℕ). For T 
 * `ballInner`, `const_mul_density`, `ip_eq_integral`: from `density_rhoBall`; the factors 2ⁿ cancel. `ballInner_smul`, `ballInner_sum`.
 * `ballInner_boundary`: |ω| = 1, ω̄⌟T = 0 ⇒ B_ω(v,T) = ⟨ω∧v,ω∧T⟩ = ⟨v,ω̄⌟(ω∧T)⟩ = ⟨v,T⟩.
 * `tendsto_ip_eForm`: (u,e_{sω}) → Σ_Ju_J(ω)T̄_J for u continuous on the closed ball. e_{sω} = eScalar_{sω}·T with T *fixed*, orthogonal to ω and to sω.
-* `norm_wedge_le`; `norm_ballInner_wedge_le`: |v_J| ≤ M, |T_J| ≤ N, |ζ|,|z| ≤ 1 ⇒ |B_ζ(v,z∧T)| ≤ K|A|^{1/2}, K = 2ⁿ(4nMN + 2n³MN). Indeed r ≤ 2|A| ≤ 4|A|^{1/2}
+* `norm_ballInner_wedge_le`: |v_J| ≤ M, |T_J| ≤ N, |ζ|,|z| ≤ 1 ⇒ |B_ζ(v,z∧T)| ≤ K|A|^{1/2}, K = 2ⁿ(4nMN + 2n³MN). Indeed r ≤ 2|A| ≤ 4|A|^{1/2}
   (|A| ≤ 2), and ζ∧(z∧T) = (ζ−z)∧(z∧T) with |ζ−z| ≤ 2|A|^{1/2}.
 * `kInt`: the integrand of (f,κ_z), `ip_kappa_eq`. `exists_norm_kInt_le`: |kInt| ≤ K'w_α|A|^{−(n+α−1/2)}, uniformly in |z| ≤ 1, since m+q+1 = n+α.
   `aestronglyMeasurable_kInt`. `integrableOn_kInt`: absolute convergence of (5.2) at |ω| = 1.
@@ -226,61 +224,11 @@ The other declarations. The implicit variables are those declared at the top of 
 ### `BoundaryKernel/Exterior.lean`
 
 ```lean
-theorem sgn_mul_self (j : Fin n) (J : Finset (Fin n)) : sgn j J * sgn j J = 1
-
-theorem conj_sgn (j : Fin n) (J : Finset (Fin n)) : conj (sgn j J) = sgn j J
-
-theorem sgn_insert {j : Fin n} {J : Finset (Fin n)} (hj : j ∉ J) (k : Fin n) :
-    sgn k (insert j J) = if j < k then -sgn k J else sgn k J
-
-theorem sgn_insert_self (j : Fin n) (J : Finset (Fin n)) : sgn j (insert j J) = sgn j J
-
-theorem sgn_erase {j : Fin n} {J : Finset (Fin n)} (hj : j ∈ J) (k : Fin n) :
-    sgn k (J.erase j) = if j < k then -sgn k J else sgn k J
-
-theorem sgn_erase_self (j : Fin n) (J : Finset (Fin n)) : sgn j (J.erase j) = sgn j J
-
-theorem contract_wedge (a b : Fin n → ℂ) (v : Finset (Fin n) → ℂ) :
-    contract a (wedge b v) = (∑ j, a j * b j) • v - wedge b (contract a v)
-
-theorem sum_sum_antisymm {ι : Type*} (s : Finset ι) (t : ι → ι → ℂ)
-    (h : ∀ i ∈ s, ∀ j ∈ s, t i j = -t j i) : ∑ i ∈ s, ∑ j ∈ s, t i j = 0
-
-theorem wedge_wedge_self (a : Fin n → ℂ) (v : Finset (Fin n) → ℂ) :
-    wedge a (wedge a v) = 0
-
-theorem contract_contract_self (a : Fin n → ℂ) (v : Finset (Fin n) → ℂ) :
-    contract a (contract a v) = 0
-
-theorem wedge_add_left (a b : Fin n → ℂ) (v : Finset (Fin n) → ℂ) :
-    wedge (a + b) v = wedge a v + wedge b v
-
-theorem wedge_smul_left (c : ℂ) (a : Fin n → ℂ) (v : Finset (Fin n) → ℂ) :
-    wedge (c • a) v = c • wedge a v
-
-theorem wedge_add_right (a : Fin n → ℂ) (v w : Finset (Fin n) → ℂ) :
-    wedge a (v + w) = wedge a v + wedge a w
-
-theorem wedge_smul_right (c : ℂ) (a : Fin n → ℂ) (v : Finset (Fin n) → ℂ) :
-    wedge a (c • v) = c • wedge a v
-
-theorem wedge_wedge_comm (a b : Fin n → ℂ) (v : Finset (Fin n) → ℂ) :
-    wedge a (wedge b v) = -wedge b (wedge a v)
-
-theorem contract_smul_right (c : ℂ) (a : Fin n → ℂ) (v : Finset (Fin n) → ℂ) :
-    contract a (c • v) = c • contract a v
-
 theorem contract_sub_left (a b : Fin n → ℂ) (v : Finset (Fin n) → ℂ) :
     contract (a - b) v = contract a v - contract b v
 
-theorem contract_smul_left (c : ℂ) (a : Fin n → ℂ) (v : Finset (Fin n) → ℂ) :
-    contract (c • a) v = c • contract a v
-
 theorem sum_wedge_contract_single (v : Finset (Fin n) → ℂ) (J : Finset (Fin n)) :
     ∑ k ∈ J, sgn k J * contract (Pi.single k 1) v (J.erase k) = #J * v J
-
-theorem contract_eq_sum_single (a : Fin n → ℂ) (v : Finset (Fin n) → ℂ) (J : Finset (Fin n)) :
-    contract a v J = ∑ k, a k * contract (Pi.single k 1) v J
 
 theorem sum_wedge_mul_conj (a : Fin n → ℂ) (v w : Finset (Fin n) → ℂ) :
     ∑ J, wedge a v J * conj (w J) =
@@ -294,6 +242,17 @@ theorem contract_basisForm_eq_zero {a : Fin n → ℂ} {I J : Finset (Fin n)} (h
 
 theorem wedge_eq_zero_of_card {a : Fin n → ℂ} {v : Finset (Fin n) → ℂ} {q : ℕ}
     (hv : ∀ J, #J ≠ q → v J = 0) {J : Finset (Fin n)} (hJ : #J ≠ q + 1) : wedge a v J = 0
+
+theorem conj_wedge (a : Fin n → ℂ) (v : Finset (Fin n) → ℂ) (I : Finset (Fin n)) :
+    conj (wedge a v I) = wedge (fun j ↦ conj (a j)) (fun K ↦ conj (v K)) I
+
+theorem conj_contract (a : Fin n → ℂ) (v : Finset (Fin n) → ℂ) (I : Finset (Fin n)) :
+    conj (contract a v I) = contract (fun j ↦ conj (a j)) (fun K ↦ conj (v K)) I
+
+theorem conj_basisForm (J I : Finset (Fin n)) : conj (basisForm J I) = basisForm J I
+
+theorem conj_wedge_basisForm (z : Fin n → ℂ) (J I : Finset (Fin n)) :
+    conj (wedge (fun j ↦ conj (z j)) (basisForm J) I) = wedge z (basisForm J) I
 ```
 
 ### `BoundaryKernel/Series.lean`
@@ -370,19 +329,6 @@ noncomputable def remForm (α : ℝ) (q : ℕ) (z : Fin n → ℂ) (T : Finset (
 theorem conj_bdot (ζ z : Fin n → ℂ) : conj (bdot ζ z) = bdot z ζ
 
 theorem bdot_self (z : Fin n → ℂ) : bdot z z = (nsq z : ℝ)
-
-theorem dz_mul (j : Fin n) (hg : DifferentiableAt ℝ g ζ) (hh : DifferentiableAt ℝ h ζ) :
-    dz j (fun x ↦ g x * h x) ζ = dz j g ζ * h ζ + g ζ * dz j h ζ
-
-theorem dzbar_mul (j : Fin n) (hg : DifferentiableAt ℝ g ζ) (hh : DifferentiableAt ℝ h ζ) :
-    dzbar j (fun x ↦ g x * h x) ζ = dzbar j g ζ * h ζ + g ζ * dzbar j h ζ
-
-theorem dzbar_add (j : Fin n) (hg : DifferentiableAt ℝ g ζ) (hh : DifferentiableAt ℝ h ζ) :
-    dzbar j (fun x ↦ g x + h x) ζ = dzbar j g ζ + dzbar j h ζ
-
-theorem dz_const (j : Fin n) (c : ℂ) : dz j (fun _ ↦ c) ζ = 0
-
-theorem dzbar_const (j : Fin n) (c : ℂ) : dzbar j (fun _ ↦ c) ζ = 0
 
 noncomputable def bdotL (z : Fin n → ℂ) : (Fin n → ℂ) →L[ℂ] ℂ :=
   ∑ j, conj (z j) • ContinuousLinearMap.proj (R := ℂ) (φ := fun _ : Fin n ↦ ℂ) j
@@ -496,8 +442,6 @@ noncomputable def ballW (n : ℕ) (α : ℝ) (ζ : Fin n → ℂ) : ℝ :=
   Real.Gamma (n + α) / (π ^ n * Real.Gamma α) * (1 - nsq ζ) ^ (α - 1)
 
 theorem ballC_pos (n : ℕ) (hα : 0 < α) : 0 < ballC n α
-
-theorem measurableSet_dom : MeasurableSet (dom (rhoBall n))
 
 theorem ballW_nonneg (hα : 0 < α) {ζ : Fin n → ℂ} (hζ : ζ ∈ dom (rhoBall n)) :
     0 ≤ ballW n α ζ
@@ -653,8 +597,6 @@ theorem tendsto_integral_eScalar_mul (hα : 0 < α) (hq : q < n) (hω : nsq ω =
 ### `BoundaryKernel/Core.lean`
 
 ```lean
-theorem isOpen_dom : IsOpen (dom (rhoBall n))
-
 theorem contDiffAt_bdot_left (z ζ : Fin n → ℂ) : ContDiffAt ℝ ∞ (fun x ↦ bdot x z) ζ
 
 theorem contDiffAt_bdot_right (z ζ : Fin n → ℂ) : ContDiffAt ℝ ∞ (fun x ↦ bdot z x) ζ
@@ -708,10 +650,6 @@ theorem tendsto_ip_eForm (hα : 0 < α) (hq : q < n) (hω : nsq ω = 1)
     (hu : ∀ J, ContinuousOn (u J) {ζ | nsq ζ ≤ 1}) :
     Tendsto (fun s : ℝ ↦ ip (rhoBall n) α u (eForm α q ((s : ℂ) • ω) T)) (𝓝[<] 1)
       (𝓝 (∑ J, u J ω * conj (T J)))
-
-theorem norm_wedge_le {a : Fin n → ℂ} {v : Finset (Fin n) → ℂ} {δ M : ℝ} (hδ : 0 ≤ δ)
-    (ha : ∀ j, ‖a j‖ ≤ δ) (hv : ∀ J, ‖v J‖ ≤ M) (J : Finset (Fin n)) :
-    ‖wedge a v J‖ ≤ n * (δ * M)
 
 theorem norm_apply_le_sqrt (z : Fin n → ℂ) (j : Fin n) : ‖z j‖ ≤ √(nsq z)
 
@@ -767,9 +705,6 @@ theorem wedge_boundary_eq (hα : 0 < α) (h : IsCanonical (rhoBall n) α f u) {M
 ### `BoundaryKernel/Tangential.lean`
 
 ```lean
-theorem conj_wedge_basisForm (z : Fin n → ℂ) (J I : Finset (Fin n)) :
-    conj (wedge (fun j ↦ conj (z j)) (basisForm J) I) = wedge z (basisForm J) I
-
 theorem conj_kernelBdry (J I : Finset (Fin n)) (h : 0 < (1 - bdot ζ z).re) :
     conj (kernelBdry α J ζ z I) = kappa α #J z (basisForm J) I ζ
 
