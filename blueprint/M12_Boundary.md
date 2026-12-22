@@ -1046,3 +1046,15 @@ theorem prop42_smooth (hρ : IsDefining ρ) (f : Form n) :
     (∃ F, SmoothUpTo ρ F ∧ ∀ J, F J =ᵐ[volume.restrict (dom ρ)] f J) ↔
       ∃ G, IsSmoothB (rhoUp ρ) G ∧ TangEq (rhoUp ρ) G (lift f)
 ```
+
+## Implementation notes
+
+### `Existence` and `Limit` (T1, T2; section 15 is unchanged)
+
+* One limit lemma serves both integrations by parts, `level_integral_mul`: continuous `k_m`, zero near `(-∞,0]`, with `0 ≤ k_m ≤ K` and `k_m → K` on `(0,∞)`. It gives
+  `integral_shell_mul` (`K = ε⁻¹ 1_{(0,ε)}`, `k_m = ε⁻¹ max 0 (min 1 (min ((m+1)s-1) ((m+1)(ε-s))))`) and `integral_rpow_mul` (`K = αt^{α-1}`, `k_m = α·powCut α m`).
+* `exists_isLevelMeasure`: the case ∂D = ∅ is not separate. A compact `L ⊂ (∂D)ᶜ` is put in the interior of a compact `L' ⊂ (∂D)ᶜ` (`exists_compact_between`), and the Urysohn
+  function is 1 on `L` and 0 off `L'`; no distance to ∂D is used. `σ((∂D)ᶜ) = 0` and finiteness follow from the regularity of `RealRMK.rieszMeasure`.
+* `exists_volume_shell_le`, `exists_mul_integral_rpow_le`: no case distinction; integrate `c ≤ |a|²+t` over the shell, resp. `c t^{α-1} ≤ t^{α-1}|a|² + t^α`.
+* `tendsto_mul_integral_rpow`, smooth `H`: `∫(H - Σψ_ja_j) dσ₀ = 0` follows from the level property (the shell integrals vanish for small ε), not from continuity up to ∂D.
+* Public helpers for the other files: `level_integrable_bdryMeasure`, `level_tendsto_shell` (complex `F`).
