@@ -32,7 +32,24 @@ theorem exists_mul_lintegral_kMaj_le (hn : 0 < n) (hδ : 0 < δ) (α κ : ℝ) :
       ENNReal.ofReal ℓ * ∫⁻ z in dom (rhoBall n),
         ENNReal.ofReal ((1 - nsq z) ^ (ℓ - 1) * kMaj n α κ ζ z) ≤
       ENNReal.ofReal (C * (1 - nsq ζ) ^ (ℓ - 1 / 2)) := by
-  sorry
+  obtain ⟨C, hC, h⟩ := exists_mul_lintegral_ball_le hn (α - 1 / 2 - κ) hδ
+  refine ⟨C, hC, fun ℓ hℓ hα ζ hζ ↦ ?_⟩
+  have hr : 0 < 1 - nsq ζ := by linarith
+  have h1 := h ℓ (α - 1 / 2 - κ - ℓ) hℓ (by linarith) (by ring) ζ hζ
+  have e : ∀ z : Fin n → ℂ, ENNReal.ofReal ((1 - nsq z) ^ (ℓ - 1) * kMaj n α κ ζ z) =
+      ENNReal.ofReal ((1 - nsq ζ) ^ (α - 1 - κ)) * ENNReal.ofReal ((1 - nsq z) ^ (ℓ - 1) *
+        ‖1 - bdot ζ z‖ ^ (-(n + (α - 1 / 2 - κ))) * (1 - absASq ζ z) ^ (1 / 2 - n : ℝ)) := by
+    intro z
+    rw [← ENNReal.ofReal_mul (by positivity), kMaj,
+      show -(n + (α - 1 / 2 - κ)) = 1 / 2 + κ - n - α by ring]
+    congr 1
+    ring
+  simp_rw [e]
+  rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top, mul_left_comm]
+  refine (mul_le_mul_right h1 _).trans_eq ?_
+  rw [← ENNReal.ofReal_mul (by positivity), mul_left_comm, ← Real.rpow_add hr]
+  congr 3
+  ring
 
 /-- (6.6) for the integral operator, uniformly for `ℓ → 0`. -/
 theorem estimate66_kernel_uniform (hn : 0 < n) (hα : 0 < α) (hκ : κ = 0 ∨ κ = 1 / 2)
@@ -127,6 +144,26 @@ theorem estimate67 (hn : 0 < n) (hα : 1 / 2 < α) (hp : p = 0 ∨ 1 < α) :
     ∃ C, 0 ≤ C ∧ ∀ (q : ℕ) (f : PQForm n), PQSmooth f → IsBidegree p q f →
       ∫ z, pqNrm (opK α f) z ∂sphereMeasure n ≤
         C * ∫ z in dom (rhoBall n), (-rhoBall n z) ^ (-(1 / 2) : ℝ) * pqNrm f z := by
-  sorry
+  obtain ⟨δ, hδ, h1, h2⟩ : ∃ δ : ℝ, 0 < δ ∧ δ + 1 / 2 + δ ≤ α ∧ (p = 0 ∨ δ + 1 + δ ≤ α) := by
+    by_cases h : p = 0
+    · exact ⟨(α - 1 / 2) / 2, by linarith, by linarith, .inl h⟩
+    · have := hp.resolve_left h
+      exact ⟨(α - 1) / 2, by linarith, by linarith, .inr (by linarith)⟩
+  obtain ⟨C, hC, h⟩ := estimate66_uniform (α := α) hn (by linarith) hδ p
+  refine ⟨2 * C, by positivity, fun q f hf hpq ↦ ?_⟩
+  refine le_of_tendsto (tendsto_integral_sphereMeasure hn
+    (continuousOn_pqNrm (pqSmooth_opK α f))) ?_
+  filter_upwards [Ioo_mem_nhdsGT hδ] with ℓ hℓ
+  have h3 := h ℓ hℓ.1 (by linarith [hℓ.2]) (h2.imp id fun h ↦ by linarith [hℓ.2]) q f hf hpq
+  have h4 : ∫ z in dom (rhoBall n), (-rhoBall n z) ^ (ℓ - 1 / 2) * pqNrm f z ≤
+      ∫ z in dom (rhoBall n), (-rhoBall n z) ^ (-(1 / 2) : ℝ) * pqNrm f z := by
+    refine setIntegral_mono_on (integrableOn_rpow_mul_pqNrm (by linarith [hℓ.1]) hf)
+      (integrableOn_rpow_mul_pqNrm (by norm_num) hf) Kernel.measurableSet_dom fun z hz ↦ ?_
+    have hz0 : 0 < -rhoBall n z := neg_pos.2 hz
+    have hz1 : -rhoBall n z ≤ 1 := by rw [neg_rhoBall]; linarith [Kernel.nsq_nonneg z]
+    exact mul_le_mul_of_nonneg_right
+      (Real.rpow_le_rpow_of_exponent_ge hz0 hz1 (by linarith [hℓ.1])) (pqNrm_nonneg f z)
+  simp_rw [← neg_rhoBall]
+  linarith [mul_le_mul_of_nonneg_left h4 hC]
 
 end CH
