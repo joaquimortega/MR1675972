@@ -100,17 +100,13 @@ theorem dzbar_conj : dzbar j (fun w ↦ conj (g w)) z = conj (dz j g z) := by
   simp only [dz, dzbar, fderiv_conj_apply, map_div₀, map_sub, map_mul, Complex.conj_I,
     Complex.conj_ofNat]; ring
 
-theorem fderiv_coord (z v : Fin n → ℂ) (k : Fin n) :
-    fderiv ℝ (fun w : Fin n → ℂ ↦ w k) z v = v k := by
-  have : (fun w : Fin n → ℂ ↦ w k) = ContinuousLinearMap.proj (R := ℝ) (φ := fun _ ↦ ℂ) k := rfl
-  rw [this, ContinuousLinearMap.fderiv]; rfl
-
 theorem dz_coord : dz j (fun w ↦ w k) z = if j = k then 1 else 0 := by
-  simp only [dz, fderiv_coord, Pi.single_apply, eq_comm (a := k)]
+  simp only [dz, (hasFDerivAt_apply k z).fderiv, ContinuousLinearMap.proj_apply, Pi.single_apply,
+    eq_comm (a := k)]
   split_ifs <;> simp
 
 theorem dzbar_coord : dzbar j (fun w ↦ w k) z = 0 := by
-  simp only [dzbar, fderiv_coord, Pi.single_apply]
+  simp only [dzbar, (hasFDerivAt_apply k z).fderiv, ContinuousLinearMap.proj_apply, Pi.single_apply]
   split_ifs <;> simp
 
 theorem dz_conj_coord : dz j (fun w ↦ conj (w k)) z = 0 := by

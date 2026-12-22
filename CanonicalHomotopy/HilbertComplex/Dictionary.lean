@@ -74,16 +74,6 @@ instance hasOrthogonalProjection_kerL2 (hρ : IsDefining ρ) :
     (kerL2 hρ α).HasOrthogonalProjection :=
   Submodule.HasOrthogonalProjection.ofCompleteSpace _
 
-theorem toL2_congr (hρ : IsDefining ρ) (hf : MemL2 ρ α f) (hg : MemL2 ρ α g) (h : f = g) :
-    hf.toL2 hρ = hg.toL2 hρ := by
-  subst h
-  rfl
-
-/-- The class of the zero form. -/
-theorem toL2_zero (hρ : IsDefining ρ) : (MemL2.zero (ρ := ρ) (α := α)).toL2 hρ = 0 :=
-  (toL2_congr hρ _ (MemL2.zero.const_smul 0) (zero_smul ℂ (0 : Form n)).symm).trans
-    ((toL2_const_smul hρ MemL2.zero 0).trans (zero_smul ℂ _))
-
 /-- The classes of functions, that is of forms of degree `0`. -/
 def functionsL2 (hρ : IsDefining ρ) (α : ℝ) : Submodule ℂ (L2 ρ α) where
   carrier := {F | ∃ (f : Form n) (hf : MemL2 ρ α f), IsDegree 0 f ∧ hf.toL2 hρ = F}

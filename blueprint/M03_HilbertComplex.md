@@ -256,8 +256,8 @@ def functionsL2 (hρ : IsDefining ρ) (α : ℝ) : Submodule ℂ (L2 ρ α) wher
     exact ⟨c • f, hf.const_smul c, fun J hJ ↦ by simp [h J hJ], toL2_const_smul hρ hf c⟩
 ```
 
-`kerL2` is `N` and the orthogonal complement of `functionsL2` is `S`. `mem_kerL2`, `toL2_congr`,
-`toL2_zero`, and the instances `completeSpace_kerL2`, `hasOrthogonalProjection_kerL2`,
+`kerL2` is `N` and the orthogonal complement of `functionsL2` is `S`. `mem_kerL2`, `toL2_zero`
+(in `Adjoint/Basic.lean`), and the instances `completeSpace_kerL2`, `hasOrthogonalProjection_kerL2`,
 `hasOrthogonalProjection_functionsL2` are technical.
 
 ```lean

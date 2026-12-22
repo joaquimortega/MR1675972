@@ -629,9 +629,8 @@ theorem dzbar_moll (hU : LocallyIntegrable U) (j : Fin n) (z : Fin n → ℂ) :
       ∫ w, U w * dzbar j (fun y ↦ ((b.normed volume y : ℝ) : ℂ)) (z - w)
 
 theorem norm_integral_smul_sq_le {E H : Type*} [MeasurableSpace E] {μ : Measure E}
-    [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H] {Φ : E → ℝ} {X : E → H}
-    (h0 : ∀ w, 0 ≤ Φ w) (hΦ : Integrable Φ μ) (h1 : ∫ w, Φ w ∂μ = 1)
-    (hX : Integrable (fun w ↦ Φ w • X w) μ) (hX2 : Integrable (fun w ↦ Φ w * ‖X w‖ ^ 2) μ) :
+    [NormedAddCommGroup H] [InnerProductSpace ℂ H] {Φ : E → ℝ} {X : E → H} (h0 : ∀ w, 0 ≤ Φ w)
+    (h1 : ∫ w, Φ w ∂μ = 1) (hX2 : Integrable (fun w ↦ Φ w * ‖X w‖ ^ 2) μ) :
     ‖∫ w, Φ w • X w ∂μ‖ ^ 2 ≤ ∫ w, Φ w * ‖X w‖ ^ 2 ∂μ
 
 theorem norm_density_moll_le (hρ : IsDefining ρ) {z : Fin n → ℂ} (hz : z ∈ dom ρ)

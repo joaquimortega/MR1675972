@@ -102,10 +102,18 @@ end Moll
 
 /-- Jensen's inequality for the square of the norm. -/
 theorem norm_integral_smul_sq_le {E H : Type*} [MeasurableSpace E] {μ : Measure E}
-    [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H] {Φ : E → ℝ} {X : E → H}
-    (h0 : ∀ w, 0 ≤ Φ w) (hΦ : Integrable Φ μ) (h1 : ∫ w, Φ w ∂μ = 1)
-    (hX : Integrable (fun w ↦ Φ w • X w) μ) (hX2 : Integrable (fun w ↦ Φ w * ‖X w‖ ^ 2) μ) :
+    [NormedAddCommGroup H] [InnerProductSpace ℂ H] {Φ : E → ℝ} {X : E → H} (h0 : ∀ w, 0 ≤ Φ w)
+    (h1 : ∫ w, Φ w ∂μ = 1) (hX2 : Integrable (fun w ↦ Φ w * ‖X w‖ ^ 2) μ) :
     ‖∫ w, Φ w • X w ∂μ‖ ^ 2 ≤ ∫ w, Φ w * ‖X w‖ ^ 2 ∂μ := by
+  have hpos : 0 ≤ ∫ w, Φ w * ‖X w‖ ^ 2 ∂μ :=
+    integral_nonneg fun w ↦ mul_nonneg (h0 w) (by positivity)
+  by_cases hH : CompleteSpace H
+  swap
+  · simpa [integral_of_not_completeSpace hH] using hpos
+  by_cases hX : Integrable (fun w ↦ Φ w • X w) μ
+  swap
+  · simpa [integral_undef hX] using hpos
+  have hΦ : Integrable Φ μ := .of_integral_ne_zero (h1 ▸ one_ne_zero)
   set m := ∫ w, Φ w • X w ∂μ
   let _ : InnerProductSpace ℝ H := InnerProductSpace.rclikeToReal ℂ H
   have h2 : ∫ w, inner ℝ m (Φ w • X w) ∂μ = ‖m‖ ^ 2 := by
@@ -142,8 +150,6 @@ theorem norm_density_moll_le (hρ : IsDefining ρ) {z : Fin n → ℂ} (hz : z �
   have hX : Integrable X := integrable_piLp_iff.2 hXK
   have hΦc : Continuous fun w ↦ b.normed volume (z - w) :=
     b.continuous_normed.comp (continuous_const.sub continuous_id)
-  have hΦi : Integrable fun w ↦ b.normed volume (z - w) :=
-    b.integrable_normed.comp_sub_left z
   have hΦ1 : ∫ w, b.normed volume (z - w) = 1 := by
     rw [integral_sub_left_eq_self (fun y ↦ b.normed volume y) volume z, b.integral_normed]
   obtain ⟨B, hB⟩ := b.hasCompactSupport_normed (μ := volume) |>.exists_bound_of_continuous
@@ -181,7 +187,7 @@ theorem norm_density_moll_le (hρ : IsDefining ρ) {z : Fin n → ℂ} (hz : z �
           (Filter.Eventually.of_forall hΦB)
       exact h2
   rw [hsq G, hGX]
-  exact (norm_integral_smul_sq_le (fun w ↦ b.nonneg_normed _) hΦi hΦ1 hX1 hX2).trans
+  exact (norm_integral_smul_sq_le (fun w ↦ b.nonneg_normed _) hΦ1 hX2).trans
     (integral_mono hX2 hHi hle)
 
 /-! ### Weak convergence -/

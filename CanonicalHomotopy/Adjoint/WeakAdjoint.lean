@@ -26,86 +26,100 @@ variable {n : ℕ} {ρ : (Fin n → ℂ) → ℝ} {α : ℝ} {f g u v : Form n} 
 
 /-! ### Translations into the domain -/
 
+/-- The inward direction at a point of `D`. -/
+private theorem exists_inward_of_mem (hρ : IsDefining ρ) {p : Fin n → ℂ} (hpD : p ∈ dom ρ) :
+    ∃ (ν : Fin n → ℂ) (r C : ℝ), 0 < r ∧ 0 < C ∧ ∀ z ∈ closure (dom ρ), dist z p < r →
+      ∀ s, dist s ν < r → ∀ ε, 0 < ε → ε < r → z - ε • s ∈ dom ρ ∧
+        -ρ z ≤ C * -ρ (z - ε • s) ∧ ε ≤ C * -ρ (z - ε • s) := by
+  obtain ⟨T, hT0, hT⟩ := exists_neg_rho_le hρ
+  have hp0 : 0 < -ρ p := neg_pos.2 hpD
+  obtain ⟨δ, hδ, h1⟩ := Metric.continuousAt_iff.1
+    (hρ.contDiff.continuous.neg.continuousAt (x := p)) (-ρ p / 2) (by positivity)
+  have key (w) (hw : dist w p < δ) : -ρ p / 2 < -ρ w := by
+    have h2 := h1 hw
+    rw [Real.dist_eq, abs_lt] at h2
+    have h3 : -(-ρ p / 2) < -ρ w - -ρ p := h2.1
+    linarith
+  refine ⟨0, min 1 (δ / 2), max T 1 / (-ρ p / 2), by positivity, by positivity,
+    fun z hz hzp s hs ε hε hεr ↦ ?_⟩
+  have hr1 : min 1 (δ / 2) ≤ 1 := min_le_left _ _
+  have hr2 : min 1 (δ / 2) ≤ δ / 2 := min_le_right _ _
+  have hs1 : ‖s‖ < 1 := by rw [dist_zero_right] at hs; linarith
+  have hw : dist (z - ε • s) p < δ := by
+    calc dist (z - ε • s) p ≤ dist (z - ε • s) z + dist z p := dist_triangle _ _ _
+      _ = ε * ‖s‖ + dist z p := by
+          rw [dist_eq_norm, sub_sub_cancel_left, norm_neg, norm_smul, Real.norm_of_nonneg hε.le]
+      _ < δ := by nlinarith [norm_nonneg s]
+  have h3 := key _ hw
+  have h4 : max T 1 ≤ max T 1 / (-ρ p / 2) * -ρ (z - ε • s) := by
+    rw [div_mul_eq_mul_div, le_div_iff₀ (by positivity)]
+    exact mul_le_mul_of_nonneg_left h3.le (by positivity)
+  exact ⟨neg_pos.1 (lt_trans (by positivity) h3), ((hT z hz).trans (le_max_left _ _)).trans h4,
+    ((hεr.le.trans hr1).trans (le_max_right _ _)).trans h4⟩
+
+/-- The inward direction at a point of `∂D`. -/
+private theorem exists_inward_of_mem_frontier (hρ : IsDefining ρ) {p : Fin n → ℂ}
+    (hf : p ∈ frontier (dom ρ)) :
+    ∃ (ν : Fin n → ℂ) (r C : ℝ), 0 < r ∧ 0 < C ∧ ∀ z ∈ closure (dom ρ), dist z p < r →
+      ∀ s, dist s ν < r → ∀ ε, 0 < ε → ε < r → z - ε • s ∈ dom ρ ∧
+        -ρ z ≤ C * -ρ (z - ε • s) ∧ ε ≤ C * -ρ (z - ε • s) := by
+  obtain ⟨v, hv⟩ := DFunLike.ne_iff.1 (hρ.fderiv_ne_zero p hf)
+  have hv' : fderiv ℝ ρ p v ≠ 0 := hv
+  set ν := (2 / fderiv ℝ ρ p v) • v
+  have hν : fderiv ℝ ρ p ν = 2 := by
+    rw [map_smul, smul_eq_mul, div_mul_cancel₀ _ hv']
+  have hc : Continuous fun q : (Fin n → ℂ) × (Fin n → ℂ) ↦ fderiv ℝ ρ q.1 q.2 :=
+    ((hρ.contDiff.continuous_fderiv (by simp)).comp continuous_fst).clm_apply continuous_snd
+  obtain ⟨δ, hδ, h1⟩ := Metric.continuousAt_iff.1 (hc.continuousAt (x := (p, ν))) 1 one_pos
+  have key (z s) (hz : dist z p < δ) (hs : dist s ν < δ) : 1 < fderiv ℝ ρ z s := by
+    have h2 := h1 (show dist (z, s) (p, ν) < δ from max_lt hz hs)
+    rw [hν, Real.dist_eq, abs_lt] at h2
+    linarith [h2.1]
+  have hN : 0 < ‖ν‖ + 2 := by positivity
+  refine ⟨ν, min (min 1 δ) (δ / (‖ν‖ + 2)), 1, by positivity, one_pos,
+    fun z hz hzp s hs ε hε hεr ↦ ?_⟩
+  set r := min (min 1 δ) (δ / (‖ν‖ + 2))
+  have hr1 : r ≤ 1 := (min_le_left _ _).trans (min_le_left _ _)
+  have hr2 : r ≤ δ := (min_le_left _ _).trans (min_le_right _ _)
+  have hr3 : r * (‖ν‖ + 2) ≤ δ := by
+    rw [← le_div_iff₀ hN]; exact min_le_right _ _
+  have hr0 : 0 < r := hε.trans hεr
+  have hs1 : ‖s‖ ≤ ‖ν‖ + 1 := by
+    have h2 := norm_le_norm_add_norm_sub' s ν
+    rw [dist_eq_norm] at hs
+    linarith
+  have hseg (θ) (h0 : 0 ≤ θ) (hθ : θ ≤ ε) : dist (z - θ • s) p < δ := by
+    calc dist (z - θ • s) p ≤ dist (z - θ • s) z + dist z p := dist_triangle _ _ _
+      _ = θ * ‖s‖ + dist z p := by
+          rw [dist_eq_norm, sub_sub_cancel_left, norm_neg, norm_smul, Real.norm_of_nonneg h0]
+      _ < r * (‖ν‖ + 1) + r := by
+          refine add_lt_add_of_le_of_lt ?_ hzp
+          exact mul_le_mul (hθ.trans hεr.le) hs1 (norm_nonneg _) hr0.le
+      _ ≤ δ := by linarith
+  have hd (θ : ℝ) : HasDerivAt (fun θ : ℝ ↦ ρ (z - θ • s)) (-(fderiv ℝ ρ (z - θ • s) s)) θ := by
+    have h2 : HasDerivAt (fun θ : ℝ ↦ z - θ • s) (-s) θ := by
+      simpa using ((hasDerivAt_id θ).smul_const s).const_sub z
+    have h3 := (hρ.contDiff.differentiable (by simp)
+      (z - θ • s)).hasFDerivAt.comp_hasDerivAt θ h2
+    rw [map_neg] at h3
+    exact h3
+  obtain ⟨θ, hθ, h2⟩ := exists_hasDerivAt_eq_slope (fun θ : ℝ ↦ ρ (z - θ • s)) _ hε
+    (fun θ _ ↦ (hd θ).continuousAt.continuousWithinAt) (fun θ _ ↦ hd θ)
+  have h3 := key (z - θ • s) s (hseg θ hθ.1.le hθ.2.le) (hs.trans_le hr2)
+  simp only [zero_smul, sub_zero] at h2
+  rw [eq_div_iff hε.ne'] at h2
+  have h4 : ρ (z - ε • s) < ρ z - ε := by nlinarith
+  have h5 := rho_nonpos hρ hz
+  refine ⟨show ρ (z - ε • s) < 0 by linarith, by linarith, by linarith⟩
+
 /-- Near every point of the closure there is a direction pointing into `D`. -/
 theorem exists_inward (hρ : IsDefining ρ) {p : Fin n → ℂ} (hp : p ∈ closure (dom ρ)) :
     ∃ (ν : Fin n → ℂ) (r C : ℝ), 0 < r ∧ 0 < C ∧ ∀ z ∈ closure (dom ρ), dist z p < r →
       ∀ s, dist s ν < r → ∀ ε, 0 < ε → ε < r → z - ε • s ∈ dom ρ ∧
         -ρ z ≤ C * -ρ (z - ε • s) ∧ ε ≤ C * -ρ (z - ε • s) := by
   by_cases hpD : p ∈ dom ρ
-  · obtain ⟨T, hT0, hT⟩ := exists_neg_rho_le hρ
-    have hp0 : 0 < -ρ p := neg_pos.2 hpD
-    obtain ⟨δ, hδ, h1⟩ := Metric.continuousAt_iff.1
-      (hρ.contDiff.continuous.neg.continuousAt (x := p)) (-ρ p / 2) (by positivity)
-    have key (w) (hw : dist w p < δ) : -ρ p / 2 < -ρ w := by
-      have h2 := h1 hw
-      rw [Real.dist_eq, abs_lt] at h2
-      have h3 : -(-ρ p / 2) < -ρ w - -ρ p := h2.1
-      linarith
-    refine ⟨0, min 1 (δ / 2), max T 1 / (-ρ p / 2), by positivity, by positivity,
-      fun z hz hzp s hs ε hε hεr ↦ ?_⟩
-    have hr1 : min 1 (δ / 2) ≤ 1 := min_le_left _ _
-    have hr2 : min 1 (δ / 2) ≤ δ / 2 := min_le_right _ _
-    have hs1 : ‖s‖ < 1 := by rw [dist_zero_right] at hs; linarith
-    have hw : dist (z - ε • s) p < δ := by
-      calc dist (z - ε • s) p ≤ dist (z - ε • s) z + dist z p := dist_triangle _ _ _
-        _ = ε * ‖s‖ + dist z p := by
-            rw [dist_eq_norm, sub_sub_cancel_left, norm_neg, norm_smul, Real.norm_of_nonneg hε.le]
-        _ < δ := by nlinarith [norm_nonneg s]
-    have h3 := key _ hw
-    have h4 : max T 1 ≤ max T 1 / (-ρ p / 2) * -ρ (z - ε • s) := by
-      rw [div_mul_eq_mul_div, le_div_iff₀ (by positivity)]
-      exact mul_le_mul_of_nonneg_left h3.le (by positivity)
-    exact ⟨neg_pos.1 (lt_trans (by positivity) h3), ((hT z hz).trans (le_max_left _ _)).trans h4,
-      ((hεr.le.trans hr1).trans (le_max_right _ _)).trans h4⟩
-  · have hf : p ∈ frontier (dom ρ) := ⟨hp, fun hi ↦ hpD (interior_subset hi)⟩
-    obtain ⟨v, hv⟩ := DFunLike.ne_iff.1 (hρ.fderiv_ne_zero p hf)
-    have hv' : fderiv ℝ ρ p v ≠ 0 := hv
-    set ν := (2 / fderiv ℝ ρ p v) • v
-    have hν : fderiv ℝ ρ p ν = 2 := by
-      rw [map_smul, smul_eq_mul, div_mul_cancel₀ _ hv']
-    have hc : Continuous fun q : (Fin n → ℂ) × (Fin n → ℂ) ↦ fderiv ℝ ρ q.1 q.2 :=
-      ((hρ.contDiff.continuous_fderiv (by simp)).comp continuous_fst).clm_apply continuous_snd
-    obtain ⟨δ, hδ, h1⟩ := Metric.continuousAt_iff.1 (hc.continuousAt (x := (p, ν))) 1 one_pos
-    have key (z s) (hz : dist z p < δ) (hs : dist s ν < δ) : 1 < fderiv ℝ ρ z s := by
-      have h2 := h1 (show dist (z, s) (p, ν) < δ from max_lt hz hs)
-      rw [hν, Real.dist_eq, abs_lt] at h2
-      linarith [h2.1]
-    have hN : 0 < ‖ν‖ + 2 := by positivity
-    refine ⟨ν, min (min 1 δ) (δ / (‖ν‖ + 2)), 1, by positivity, one_pos,
-      fun z hz hzp s hs ε hε hεr ↦ ?_⟩
-    set r := min (min 1 δ) (δ / (‖ν‖ + 2))
-    have hr1 : r ≤ 1 := (min_le_left _ _).trans (min_le_left _ _)
-    have hr2 : r ≤ δ := (min_le_left _ _).trans (min_le_right _ _)
-    have hr3 : r * (‖ν‖ + 2) ≤ δ := by
-      rw [← le_div_iff₀ hN]; exact min_le_right _ _
-    have hr0 : 0 < r := hε.trans hεr
-    have hs1 : ‖s‖ ≤ ‖ν‖ + 1 := by
-      have h2 := norm_le_norm_add_norm_sub' s ν
-      rw [dist_eq_norm] at hs
-      linarith
-    have hseg (θ) (h0 : 0 ≤ θ) (hθ : θ ≤ ε) : dist (z - θ • s) p < δ := by
-      calc dist (z - θ • s) p ≤ dist (z - θ • s) z + dist z p := dist_triangle _ _ _
-        _ = θ * ‖s‖ + dist z p := by
-            rw [dist_eq_norm, sub_sub_cancel_left, norm_neg, norm_smul, Real.norm_of_nonneg h0]
-        _ < r * (‖ν‖ + 1) + r := by
-            refine add_lt_add_of_le_of_lt ?_ hzp
-            exact mul_le_mul (hθ.trans hεr.le) hs1 (norm_nonneg _) hr0.le
-        _ ≤ δ := by linarith
-    have hd (θ : ℝ) : HasDerivAt (fun θ : ℝ ↦ ρ (z - θ • s)) (-(fderiv ℝ ρ (z - θ • s) s)) θ := by
-      have h2 : HasDerivAt (fun θ : ℝ ↦ z - θ • s) (-s) θ := by
-        simpa using ((hasDerivAt_id θ).smul_const s).const_sub z
-      have h3 := (hρ.contDiff.differentiable (by simp)
-        (z - θ • s)).hasFDerivAt.comp_hasDerivAt θ h2
-      rw [map_neg] at h3
-      exact h3
-    obtain ⟨θ, hθ, h2⟩ := exists_hasDerivAt_eq_slope (fun θ : ℝ ↦ ρ (z - θ • s)) _ hε
-      (fun θ _ ↦ (hd θ).continuousAt.continuousWithinAt) (fun θ _ ↦ hd θ)
-    have h3 := key (z - θ • s) s (hseg θ hθ.1.le hθ.2.le) (hs.trans_le hr2)
-    simp only [zero_smul, sub_zero] at h2
-    rw [eq_div_iff hε.ne'] at h2
-    have h4 : ρ (z - ε • s) < ρ z - ε := by nlinarith
-    have h5 := rho_nonpos hρ hz
-    refine ⟨show ρ (z - ε • s) < 0 by linarith, by linarith, by linarith⟩
+  · exact exists_inward_of_mem hρ hpD
+  · exact exists_inward_of_mem_frontier hρ ⟨hp, fun hi ↦ hpD (interior_subset hi)⟩
 
 /-! ### The regularization of a localized form -/
 
@@ -128,6 +142,82 @@ theorem integrable_cutBy (hρ : IsDefining ρ) {C ε : ℝ} (hC : 0 < C) (hε : 
     (isOpen_dom hρ).isLocallyClosed).1 (ha J) _ hs
       ((isCompact_closure_dom hρ).of_isClosed_subset hcl (hs.trans subset_closure)))
 
+/-- `dbar_moll_eq` at a point whose kernel is in `D`. -/
+private theorem dbar_moll_eq_of_mem (hρ : IsDefining ρ) {C ε : ℝ} (hC : 0 < C) (hε : 0 < ε)
+    (huv : IsWeakDbar (dom ρ) u v) (hu : ∀ J, LocallyIntegrableOn (u J) (dom ρ))
+    {c : Fin n → ℂ} (b : ContDiffBump c) {z : Fin n → ℂ}
+    (h : ∀ w, z - w ∈ Metric.closedBall c b.rOut → w ∈ dom ρ ∧ ε ≤ C * -ρ w)
+    (J : Finset (Fin n)) :
+    dbar (fun K ↦ moll b (cutBy ρ C ε u K)) J z = moll b (cutBy ρ C ε v J) z := by
+  have hUi := integrable_cutBy hρ hC hε hu
+  simp only [dbar, fun K j ↦ dzbar_moll b (hUi K).locallyIntegrable j z]
+  set ψ : (Fin n → ℂ) → ℂ := fun w ↦ ((b.normed volume (z - w) : ℝ) : ℂ) with hψdef
+  have hψs : tsupport ψ ⊆ {w | z - w ∈ Metric.closedBall c b.rOut} := by
+    refine closure_minimal (fun w hw ↦ ?_)
+      (Metric.isClosed_closedBall.preimage (continuous_const.sub continuous_id))
+    by_contra hw'
+    exact hw (bump_eq_zero b hw')
+  have hψ : IsTest (dom ρ) ψ := by
+    refine ⟨(contDiff_bump b).comp (contDiff_const.sub contDiff_id), ?_,
+      hψs.trans fun w hw ↦ (h w hw).1⟩
+    refine (isCompact_closedBall (z - c) b.rOut).of_isClosed_subset (isClosed_tsupport _)
+      (hψs.trans fun w hw ↦ ?_)
+    have h1 : dist (z - w) c ≤ b.rOut := hw
+    rw [Metric.mem_closedBall, dist_comm, dist_eq_norm]
+    rw [dist_eq_norm] at h1
+    convert h1 using 2; abel
+  have hd (j : Fin n) (w) : dzbar j ψ w =
+      -dzbar j (fun y ↦ ((b.normed volume y : ℝ) : ℂ)) (z - w) :=
+    dzbar_comp_sub ((contDiff_bump b).differentiable (by simp)) j z w
+  have e1 : moll b (cutBy ρ C ε v J) z = ∫ w in dom ρ, v J w * ψ w := by
+    rw [setIntegral_mul_isTest hψ]
+    refine integral_congr_ae (Filter.Eventually.of_forall fun w ↦ ?_)
+    by_cases hw : z - w ∈ Metric.closedBall c b.rOut
+    · simp only [cutBy, hψdef]
+      rw [indicator_of_mem (show w ∈ {w | ε ≤ C * -ρ w} from (h w hw).2)]
+    · simp only [hψdef]
+      rw [bump_eq_zero b hw, mul_zero, mul_zero]
+  have e2 (j : Fin n) (K) : ∫ w, cutBy ρ C ε u K w *
+      dzbar j (fun y ↦ ((b.normed volume y : ℝ) : ℂ)) (z - w) =
+        -∫ w in dom ρ, u K w * dzbar j ψ w := by
+    rw [setIntegral_mul_isTest (hψ.dzbar j), ← integral_neg]
+    refine integral_congr_ae (Filter.Eventually.of_forall fun w ↦ ?_)
+    simp only
+    rw [hd, mul_neg, neg_neg]
+    by_cases hw : z - w ∈ Metric.closedBall c b.rOut
+    · rw [cutBy, indicator_of_mem (show w ∈ {w | ε ≤ C * -ρ w} from (h w hw).2)]
+    · rw [dzbar_bump_eq_zero b j hw, mul_zero, mul_zero]
+  simp only [e2]
+  rw [e1, huv ψ hψ J, ← sum_neg_distrib]
+  exact sum_congr rfl fun j _ ↦ by ring
+
+/-- `dbar_moll_eq` where the form vanishes on the kernel. -/
+private theorem dbar_moll_eq_of_vanish (hρ : IsDefining ρ) {C ε : ℝ} (hC : 0 < C) (hε : 0 < ε)
+    (hu : ∀ J, LocallyIntegrableOn (u J) (dom ρ))
+    {c : Fin n → ℂ} (b : ContDiffBump c) {z : Fin n → ℂ}
+    (h : ∀ w, z - w ∈ Metric.closedBall c b.rOut → w ∈ dom ρ → ∀ J, u J w = 0 ∧ v J w = 0)
+    (J : Finset (Fin n)) :
+    dbar (fun K ↦ moll b (cutBy ρ C ε u K)) J z = moll b (cutBy ρ C ε v J) z := by
+  simp only [dbar, fun K j ↦ dzbar_moll b ((integrable_cutBy hρ hC hε hu K).locallyIntegrable)
+    j z]
+  have hz0 (a : Form n) (ha : ∀ w, z - w ∈ Metric.closedBall c b.rOut → w ∈ dom ρ →
+      ∀ J, a J w = 0) (K) (w) (hw : z - w ∈ Metric.closedBall c b.rOut) :
+      cutBy ρ C ε a K w = 0 := by
+    by_cases hwS : w ∈ {w | ε ≤ C * -ρ w}
+    · rw [cutBy, indicator_of_mem hwS, ha w hw (subset_dom_of_pos hC hε hwS)]
+    · rw [cutBy, indicator_of_notMem hwS]
+  have e1 : moll b (cutBy ρ C ε v J) z = 0 := by
+    refine integral_eq_zero_of_ae (Filter.Eventually.of_forall fun w ↦ ?_)
+    by_cases hw : z - w ∈ Metric.closedBall c b.rOut
+    · simp [hz0 v (fun w hw hwD J ↦ (h w hw hwD J).2) J w hw]
+    · simp only [Pi.zero_apply]; rw [bump_eq_zero b hw, mul_zero]
+  rw [e1]
+  refine sum_eq_zero fun j _ ↦ ?_
+  rw [integral_eq_zero_of_ae (Filter.Eventually.of_forall fun w ↦ ?_), mul_zero]
+  by_cases hw : z - w ∈ Metric.closedBall c b.rOut
+  · simp [hz0 u (fun w hw hwD J ↦ (h w hw hwD J).1) _ w hw]
+  · simp only [Pi.zero_apply]; rw [dzbar_bump_eq_zero b j hw, mul_zero]
+
 /-- `∂̄` commutes with the regularization, at points whose kernel is in `D`, or where the form
 vanishes on the kernel. -/
 theorem dbar_moll_eq (hρ : IsDefining ρ) {C ε : ℝ} (hC : 0 < C) (hε : 0 < ε)
@@ -137,65 +227,9 @@ theorem dbar_moll_eq (hρ : IsDefining ρ) {C ε : ℝ} (hC : 0 < C) (hε : 0 < 
       ∀ w, z - w ∈ Metric.closedBall c b.rOut → w ∈ dom ρ → ∀ J, u J w = 0 ∧ v J w = 0)
     (J : Finset (Fin n)) :
     dbar (fun K ↦ moll b (cutBy ρ C ε u K)) J z = moll b (cutBy ρ C ε v J) z := by
-  have hUi := integrable_cutBy hρ hC hε hu
-  simp only [dbar, fun K j ↦ dzbar_moll b (hUi K).locallyIntegrable j z]
   rcases h with h | h
-  · set ψ : (Fin n → ℂ) → ℂ := fun w ↦ ((b.normed volume (z - w) : ℝ) : ℂ) with hψdef
-    have hψs : tsupport ψ ⊆ {w | z - w ∈ Metric.closedBall c b.rOut} := by
-      refine closure_minimal (fun w hw ↦ ?_)
-        (Metric.isClosed_closedBall.preimage (continuous_const.sub continuous_id))
-      by_contra hw'
-      exact hw (bump_eq_zero b hw')
-    have hψ : IsTest (dom ρ) ψ := by
-      refine ⟨(contDiff_bump b).comp (contDiff_const.sub contDiff_id), ?_,
-        hψs.trans fun w hw ↦ (h w hw).1⟩
-      refine (isCompact_closedBall (z - c) b.rOut).of_isClosed_subset (isClosed_tsupport _)
-        (hψs.trans fun w hw ↦ ?_)
-      have h1 : dist (z - w) c ≤ b.rOut := hw
-      rw [Metric.mem_closedBall, dist_comm, dist_eq_norm]
-      rw [dist_eq_norm] at h1
-      convert h1 using 2; abel
-    have hd (j : Fin n) (w) : dzbar j ψ w =
-        -dzbar j (fun y ↦ ((b.normed volume y : ℝ) : ℂ)) (z - w) :=
-      dzbar_comp_sub ((contDiff_bump b).differentiable (by simp)) j z w
-    have e1 : moll b (cutBy ρ C ε v J) z = ∫ w in dom ρ, v J w * ψ w := by
-      rw [setIntegral_mul_isTest hψ]
-      refine integral_congr_ae (Filter.Eventually.of_forall fun w ↦ ?_)
-      by_cases hw : z - w ∈ Metric.closedBall c b.rOut
-      · simp only [cutBy, hψdef]
-        rw [indicator_of_mem (show w ∈ {w | ε ≤ C * -ρ w} from (h w hw).2)]
-      · simp only [hψdef]
-        rw [bump_eq_zero b hw, mul_zero, mul_zero]
-    have e2 (j : Fin n) (K) : ∫ w, cutBy ρ C ε u K w *
-        dzbar j (fun y ↦ ((b.normed volume y : ℝ) : ℂ)) (z - w) =
-          -∫ w in dom ρ, u K w * dzbar j ψ w := by
-      rw [setIntegral_mul_isTest (hψ.dzbar j), ← integral_neg]
-      refine integral_congr_ae (Filter.Eventually.of_forall fun w ↦ ?_)
-      simp only
-      rw [hd, mul_neg, neg_neg]
-      by_cases hw : z - w ∈ Metric.closedBall c b.rOut
-      · rw [cutBy, indicator_of_mem (show w ∈ {w | ε ≤ C * -ρ w} from (h w hw).2)]
-      · rw [dzbar_bump_eq_zero b j hw, mul_zero, mul_zero]
-    simp only [e2]
-    rw [e1, huv ψ hψ J, ← sum_neg_distrib]
-    exact sum_congr rfl fun j _ ↦ by ring
-  · have hz0 (a : Form n) (ha : ∀ w, z - w ∈ Metric.closedBall c b.rOut → w ∈ dom ρ →
-        ∀ J, a J w = 0) (K) (w) (hw : z - w ∈ Metric.closedBall c b.rOut) :
-        cutBy ρ C ε a K w = 0 := by
-      by_cases hwS : w ∈ {w | ε ≤ C * -ρ w}
-      · rw [cutBy, indicator_of_mem hwS, ha w hw (subset_dom_of_pos hC hε hwS)]
-      · rw [cutBy, indicator_of_notMem hwS]
-    have e1 : moll b (cutBy ρ C ε v J) z = 0 := by
-      refine integral_eq_zero_of_ae (Filter.Eventually.of_forall fun w ↦ ?_)
-      by_cases hw : z - w ∈ Metric.closedBall c b.rOut
-      · simp [hz0 v (fun w hw hwD J ↦ (h w hw hwD J).2) J w hw]
-      · simp only [Pi.zero_apply]; rw [bump_eq_zero b hw, mul_zero]
-    rw [e1]
-    refine sum_eq_zero fun j _ ↦ ?_
-    rw [integral_eq_zero_of_ae (Filter.Eventually.of_forall fun w ↦ ?_), mul_zero]
-    by_cases hw : z - w ∈ Metric.closedBall c b.rOut
-    · simp [hz0 u (fun w hw hwD J ↦ (h w hw hwD J).1) _ w hw]
-    · simp only [Pi.zero_apply]; rw [dzbar_bump_eq_zero b j hw, mul_zero]
+  · exact dbar_moll_eq_of_mem hρ hC hε huv hu b h J
+  · exact dbar_moll_eq_of_vanish hρ hC hε hu b h J
 
 /-- The regularization is bounded in `L²_α`. -/
 theorem ip_moll_le (hρ : IsDefining ρ) (hα : 0 < α) (hu : MemL2 ρ α u) {C ε K : ℝ} (hC : 0 < C)
@@ -285,6 +319,43 @@ theorem exists_smul_eq {ε r : ℝ} (hε : 0 < ε) (hr : 0 < r) {ν y : Fin n �
     have := mul_pos hε hr
     linarith
 
+/-- A scale `e` small in terms of `r` and `R`. -/
+private theorem exists_scale {r R : ℝ} (hr : 0 < r) (hR : 0 < R) :
+    ∃ e, 0 < e ∧ 4 * e ≤ r ∧ 4 * e ≤ 1 ∧ 4 * e * R ≤ r := by
+  set e := min (min r 1) (r / R) / 4 with hedef
+  have he : 0 < e := by positivity
+  have he1 : 4 * e ≤ r := by
+    have : min (min r 1) (r / R) ≤ r := (min_le_left _ _).trans (min_le_left _ _)
+    rw [hedef]; linarith
+  have he2 : 4 * e ≤ 1 := by
+    have : min (min r 1) (r / R) ≤ 1 := (min_le_left _ _).trans (min_le_right _ _)
+    rw [hedef]; linarith
+  have he3 : 4 * e * R ≤ r := by
+    have : min (min r 1) (r / R) ≤ r / R := min_le_right _ _
+    rw [← le_div_iff₀ hR, hedef]; linarith
+  exact ⟨e, he, he1, he2, he3⟩
+
+/-- Near `p`, the points of the kernel are in `D`, and not closer to `∂D` than the centre. -/
+private theorem mem_dom_of_mem_kernel {p ν : Fin n → ℂ} {r C ε : ℝ}
+    (hin : ∀ z ∈ closure (dom ρ), dist z p < r → ∀ s, dist s ν < r → ∀ ε, 0 < ε → ε < r →
+      z - ε • s ∈ dom ρ ∧ -ρ z ≤ C * -ρ (z - ε • s) ∧ ε ≤ C * -ρ (z - ε • s))
+    (hr : 0 < r) (hε : 0 < ε) (hεr : ε < r) {z w : Fin n → ℂ} (hz : z ∈ dom ρ) (hzp : dist z p < r)
+    (hw : ‖z - w - ε • ν‖ ≤ ε * r / 2) :
+    w ∈ dom ρ ∧ -ρ z ≤ C * -ρ w ∧ ε ≤ C * -ρ w := by
+  obtain ⟨s, hs, hsν, -⟩ := exists_smul_eq hε hr hw
+  have h1 := hin z (subset_closure hz) hzp s hsν ε hε hεr
+  have h2 : z - ε • s = w := by rw [← hs, sub_sub_cancel]
+  rwa [h2] at h1
+
+/-- Away from `p`, the points of the kernel stay away from `p`. -/
+private theorem le_dist_of_mem_kernel {p ν z w : Fin n → ℂ} {r ε : ℝ} (hr : 0 < r) (hε : 0 < ε)
+    (hR : (‖ν‖ + r) * ε ≤ r / 2) (hzp : ¬dist z p < r) (hw : ‖z - w - ε • ν‖ ≤ ε * r / 2) :
+    r / 2 ≤ dist w p := by
+  obtain ⟨s, -, -, h1⟩ := exists_smul_eq hε hr hw
+  have h2 := dist_triangle z w p
+  rw [dist_eq_norm z w] at h2
+  linarith [not_lt.1 hzp]
+
 /-- The identity of Proposition 3.4 for forms supported near one point. -/
 theorem ip_eq_of_local (hρ : IsDefining ρ) (hα : 1 ≤ α) (hf : MemL2 ρ α f) (hg : MemL2 ρ α g)
     (h : ∀ w : Form n, SmoothUpTo ρ w → ip ρ α w g = ip ρ α (dbar w) f)
@@ -297,17 +368,7 @@ theorem ip_eq_of_local (hρ : IsDefining ρ) (hα : 1 ≤ α) (hf : MemL2 ρ α 
   have hα0 : 0 < α := by linarith
   set R := ‖ν‖ + r
   have hR : 0 < R := by positivity
-  set e := min (min r 1) (r / R) / 4 with hedef
-  have he : 0 < e := by positivity
-  have he1 : 4 * e ≤ r := by
-    have : min (min r 1) (r / R) ≤ r := (min_le_left _ _).trans (min_le_left _ _)
-    rw [hedef]; linarith
-  have he2 : 4 * e ≤ 1 := by
-    have : min (min r 1) (r / R) ≤ 1 := (min_le_left _ _).trans (min_le_right _ _)
-    rw [hedef]; linarith
-  have he3 : 4 * e * R ≤ r := by
-    have : min (min r 1) (r / R) ≤ r / R := min_le_right _ _
-    rw [← le_div_iff₀ hR, hedef]; linarith
+  obtain ⟨e, he, he1, he2, he3⟩ := exists_scale hr hR
   set ε : ℕ → ℝ := fun k ↦ e / (k + 1) with hεdef
   have hε (k) : 0 < ε k := by positivity
   have hεe (k) : ε k ≤ e := div_le_self he.le (by linarith [Nat.cast_nonneg (α := ℝ) k])
@@ -325,20 +386,17 @@ theorem ip_eq_of_local (hρ : IsDefining ρ) (hα : 1 ≤ α) (hf : MemL2 ρ α 
   have hker (k y) (hy : y ∈ Metric.closedBall (ε k • ν) (b k).rOut) :
       ∃ s, y = ε k • s ∧ dist s ν < r ∧ ‖y‖ ≤ R * ε k :=
     exists_smul_eq (hε k) hr (by rwa [Metric.mem_closedBall, hrO, dist_eq_norm] at hy)
+  have hmem (k z w) (hw : z - w ∈ Metric.closedBall (ε k • ν) (b k).rOut) :
+      ‖z - w - ε k • ν‖ ≤ ε k * r / 2 := by
+    rwa [Metric.mem_closedBall, hrO, dist_eq_norm] at hw
   have hgood (k z) (hz : z ∈ dom ρ) (hzp : dist z p < r) (w)
       (hw : z - w ∈ Metric.closedBall (ε k • ν) (b k).rOut) :
-      w ∈ dom ρ ∧ -ρ z ≤ C * -ρ w ∧ ε k ≤ C * -ρ w := by
-    obtain ⟨s, hs, hsν, -⟩ := hker k _ hw
-    have h1 := hin z (subset_closure hz) hzp s hsν (ε k) (hε k) (by linarith [hεe k])
-    have h2 : z - ε k • s = w := by rw [← hs, sub_sub_cancel]
-    rwa [h2] at h1
+      w ∈ dom ρ ∧ -ρ z ≤ C * -ρ w ∧ ε k ≤ C * -ρ w :=
+    mem_dom_of_mem_kernel hin hr (hε k) (by linarith [hεe k]) hz hzp (hmem k z w hw)
   have hbad (k z) (hzp : ¬dist z p < r) (w)
       (hw : z - w ∈ Metric.closedBall (ε k • ν) (b k).rOut) : r / 2 ≤ dist w p := by
-    obtain ⟨s, -, -, h1⟩ := hker k _ hw
-    have h2 := dist_triangle z w p
-    rw [dist_eq_norm z w] at h2
     have h3 : R * ε k ≤ R * e := mul_le_mul_of_nonneg_left (hεe k) hR.le
-    linarith [not_lt.1 hzp]
+    exact le_dist_of_mem_kernel hr (hε k) (by linarith) hzp (hmem k z w hw)
   obtain ⟨K, hK, hKle⟩ := exists_density_translate_le hρ hα hC.le hR.le
   have hbound (a : Form n) (ha : MemL2 ρ α a)
       (ha0 : ∀ z ∈ dom ρ, r / 2 ≤ dist z p → ∀ J, a J z = 0) (k) :=
@@ -482,7 +540,7 @@ theorem prop34_iff (hρ : IsDefining ρ) (hα : 1 ≤ α) (hf : MemL2 ρ α f) (
       ∀ φ : Form n, (∀ J, IsTest (dom ρ) (φ J)) → ip ρ α φ g = ip ρ α (dbar φ) f := by
   have hD := isOpen_dom hρ
   exact ⟨fun h φ hφ ↦ h.2.2 φ (dbar φ) (MemL2.of_isTest hρ hφ)
-    (MemL2.of_isTest hρ (isTest_dbar hD hφ))
+    (MemL2.of_isTest hρ (isTest_dbar hφ))
     (.of_contDiffOn hD fun J ↦ ((hφ J).1.of_le (by simp)).contDiffOn), prop34 hρ hα hf hg⟩
 
 end CH
