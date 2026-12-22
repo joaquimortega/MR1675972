@@ -6,6 +6,7 @@ Authors: Joaquim Ortega-Cerdà
 module
 
 public import CanonicalHomotopy.Remarks.Sharp
+public import TauCeti.Geometry.Manifold.Riemannian.Surface.LogCutoff.Profile
 
 /-!
 # Remark 2: `∂̄ : L²_{ℓ,ω} → 𝒦_α` is not surjective for `0 < α ≤ 1`
@@ -81,20 +82,6 @@ theorem deriv_smoothTransition_of_neg {t : ℝ} (h : t < 0) :
     filter_upwards [gt_mem_nhds h] with s hs using
       Real.smoothTransition.zero_of_nonpos (le_of_lt hs)
   rw [this.deriv_eq, deriv_const]
-
-theorem exists_deriv_smoothTransition_le :
-    ∃ M, 0 < M ∧ ∀ t, |deriv Real.smoothTransition t| ≤ M := by
-  obtain ⟨M, hM⟩ := (isCompact_Icc (a := (0 : ℝ)) (b := 1)).exists_bound_of_continuousOn
-    ((Real.smoothTransition.contDiff (n := 1)).continuous_deriv le_rfl).continuousOn
-  refine ⟨|M| + 1, by positivity, fun t ↦ ?_⟩
-  rcases lt_or_ge t 0 with h | h
-  · rw [deriv_smoothTransition_of_neg h, abs_zero]; positivity
-  rcases le_or_gt t 1 with h' | h'
-  · exact (hM t ⟨h, h'⟩).trans ((le_abs_self M).trans (by linarith))
-  · have : Real.smoothTransition =ᶠ[𝓝 t] fun _ ↦ 1 := by
-      filter_upwards [lt_mem_nhds h'] with s hs using
-        Real.smoothTransition.one_of_one_le (le_of_lt hs)
-    rw [this.deriv_eq, deriv_const, abs_zero]; positivity
 
 /-- The profile of the test function: `-1` for `s ≤ 1 - 2ε` and `0` for `s ≥ 1 - ε`. -/
 def profile (ε : ℝ) (s : ℝ) : ℝ := Real.smoothTransition ((s - 1) / ε + 2) - 1
@@ -185,6 +172,75 @@ theorem young_shell (hα1 : α ≤ 1) (hε : 0 < ε) (hε1 : 2 * ε < 1) (hA : 0
     field_simp; ring
   linarith
 
+private theorem norm_volume_add_integral_bump_le (hε : 0 < ε) (hε1 : 2 * ε < 1) :
+    ‖(volume.real (dom (rhoBall n)) : ℂ) + ∫ z in dom (rhoBall n), bump n ε z‖ ≤
+      2 * ε * n * volume.real (dom (rhoBall n)) := by
+  set D := dom (rhoBall n)
+  set V := volume.real D
+  set S := shell n (2 * ε)
+  have hD : MeasurableSet D := measurableSet_domBall
+  have hS : MeasurableSet S := measurableSet_shell _
+  have hSD : S ⊆ D := shell_subset _
+  have hvS : volume.real S ≤ n * (2 * ε) * V := volume_real_shell_le (by linarith) hε1
+  have hφ := isTest_bump (n := n) hε
+  have i1 : IntegrableOn (fun _ : Fin n → ℂ ↦ (1 : ℂ)) D :=
+    integrableOn_const volume_dom_rhoBall_ne_top
+  have i2 : IntegrableOn (bump n ε) D :=
+    (hφ.1.continuous.integrable_of_hasCompactSupport hφ.2.1).integrableOn
+  have e : (V : ℂ) + ∫ z in D, bump n ε z = ∫ z in D, (1 + bump n ε z) := by
+    rw [integral_add i1 i2]; simp [V]
+  rw [e]
+  calc _ ≤ ∫ z in D, S.indicator (fun _ ↦ (1 : ℝ)) z := norm_integral_le_of_norm_le
+        ((integrableOn_const volume_dom_rhoBall_ne_top).indicator hS)
+        ((ae_restrict_iff' hD).2 (.of_forall fun z hz ↦ norm_one_add_bump_le hε hz))
+    _ = volume.real S := by
+        rw [setIntegral_indicator hS, Set.inter_eq_self_of_subset_right hSD]; simp
+    _ ≤ _ := hvS.trans_eq (by ring)
+
+private theorem norm_integral_mul_dzbar_bump_le (hα1 : α ≤ 1)
+    (hM : ∀ t, |deriv Real.smoothTransition t| ≤ M) (hε : 0 < ε) (hε1 : 2 * ε < 1) (hA : 0 < A)
+    (j : Fin n) {u : (Fin n → ℂ) → ℂ}
+    (hu : IntegrableOn (fun z ↦ (-rhoBall n z) ^ (α - 2) * ‖u z‖ ^ 2) (dom (rhoBall n))) :
+    ‖∫ z in dom (rhoBall n), u z * dzbar j (bump n ε) z‖ ≤
+      M * A * (∫ z in shell n (2 * ε), (-rhoBall n z) ^ (α - 2) * ‖u z‖ ^ 2) +
+        M * n * volume.real (dom (rhoBall n)) / A := by
+  set D := dom (rhoBall n)
+  set V := volume.real D
+  set S := shell n (2 * ε)
+  set g : (Fin n → ℂ) → ℝ := fun z ↦ (-rhoBall n z) ^ (α - 2) * ‖u z‖ ^ 2
+  have hD : MeasurableSet D := measurableSet_domBall
+  have hS : MeasurableSet S := measurableSet_shell _
+  have hSD : S ⊆ D := shell_subset _
+  have hM0 : 0 ≤ M := (abs_nonneg _).trans (hM 0)
+  have hvS : volume.real S ≤ n * (2 * ε) * V := volume_real_shell_le (by linarith) hε1
+  have hSfin : volume S ≠ ⊤ := measure_ne_top_of_subset hSD volume_dom_rhoBall_ne_top
+  have i3 : IntegrableOn (fun z ↦ M * (A * g z + 1 / (2 * A * ε))) S :=
+    (((hu.mono_set hSD).const_mul A).add (integrableOn_const hSfin)).const_mul M
+  calc _ ≤ ∫ z in D, S.indicator (fun z ↦ M * (A * g z + 1 / (2 * A * ε))) z := by
+        refine norm_integral_le_of_norm_le ((integrable_indicator_iff hS).2 ?_)
+          ((ae_restrict_iff' hD).2 (.of_forall fun z hz ↦ ?_))
+        · rw [IntegrableOn, Measure.restrict_restrict hS, Set.inter_eq_self_of_subset_left hSD]
+          exact i3
+        · rw [norm_mul]
+          have h1 := norm_dzbar_bump_le hM hε j hz
+          by_cases h : z ∈ S
+          · rw [Set.indicator_of_mem h] at h1 ⊢
+            calc _ ≤ ‖u z‖ * (M / ε) := by gcongr
+              _ = M * (‖u z‖ / ε) := by ring
+              _ ≤ _ := by
+                gcongr
+                exact young_shell hα1 hε hε1 hA (neg_pos.2 h.1) h.2
+          · rw [Set.indicator_of_notMem h] at h1 ⊢
+            rw [le_antisymm h1 (norm_nonneg _), mul_zero]
+    _ = M * (A * ∫ z in S, g z) + M / (2 * A * ε) * volume.real S := by
+        rw [setIntegral_indicator hS, Set.inter_eq_self_of_subset_right hSD, integral_const_mul,
+          integral_add ((hu.mono_set hSD).const_mul A) (integrableOn_const hSfin),
+          integral_const_mul]
+        simp
+        ring
+    _ ≤ M * (A * ∫ z in S, g z) + M / (2 * A * ε) * (n * (2 * ε) * V) := by gcongr
+    _ = _ := by field_simp
+
 theorem volume_le_of_weak (hα1 : α ≤ 1) (hM : ∀ t, |deriv Real.smoothTransition t| ≤ M)
     (hε : 0 < ε) (hε1 : 2 * ε < 1) (hA : 0 < A) (j : Fin n) {u : (Fin n → ℂ) → ℂ}
     (hu : IntegrableOn (fun z ↦ (-rhoBall n z) ^ (α - 2) * ‖u z‖ ^ 2) (dom (rhoBall n)))
@@ -196,57 +252,9 @@ theorem volume_le_of_weak (hα1 : α ≤ 1) (hM : ∀ t, |deriv Real.smoothTrans
           2 * ε * n * volume.real (dom (rhoBall n)) := by
   set D := dom (rhoBall n)
   set V := volume.real D
-  set S := shell n (2 * ε)
-  set g : (Fin n → ℂ) → ℝ := fun z ↦ (-rhoBall n z) ^ (α - 2) * ‖u z‖ ^ 2
-  have hD : MeasurableSet D := measurableSet_domBall
-  have hS : MeasurableSet S := measurableSet_shell _
-  have hSD : S ⊆ D := shell_subset _
-  have hM0 : 0 ≤ M := (abs_nonneg _).trans (hM 0)
-  have hvS : volume.real S ≤ n * (2 * ε) * V := volume_real_shell_le (by linarith) hε1
-  have hSfin : volume S ≠ ⊤ := measure_ne_top_of_subset hSD volume_dom_rhoBall_ne_top
   have hφ := isTest_bump (n := n) hε
-  have i1 : IntegrableOn (fun _ : Fin n → ℂ ↦ (1 : ℂ)) D :=
-    integrableOn_const volume_dom_rhoBall_ne_top
-  have i2 : IntegrableOn (bump n ε) D :=
-    (hφ.1.continuous.integrable_of_hasCompactSupport hφ.2.1).integrableOn
-  have b1 : ‖(V : ℂ) + ∫ z in D, bump n ε z‖ ≤ 2 * ε * n * V := by
-    have e : (V : ℂ) + ∫ z in D, bump n ε z = ∫ z in D, (1 + bump n ε z) := by
-      rw [integral_add i1 i2]; simp [V]
-    rw [e]
-    calc _ ≤ ∫ z in D, S.indicator (fun _ ↦ (1 : ℝ)) z := norm_integral_le_of_norm_le
-          ((integrableOn_const volume_dom_rhoBall_ne_top).indicator hS)
-          ((ae_restrict_iff' hD).2 (.of_forall fun z hz ↦ norm_one_add_bump_le hε hz))
-      _ = volume.real S := by
-          rw [setIntegral_indicator hS, Set.inter_eq_self_of_subset_right hSD]; simp
-      _ ≤ _ := hvS.trans_eq (by ring)
-  have i3 : IntegrableOn (fun z ↦ M * (A * g z + 1 / (2 * A * ε))) S :=
-    (((hu.mono_set hSD).const_mul A).add (integrableOn_const hSfin)).const_mul M
-  have b2 : ‖∫ z in D, u z * dzbar j (bump n ε) z‖ ≤
-      M * A * (∫ z in S, g z) + M * n * V / A := by
-    calc _ ≤ ∫ z in D, S.indicator (fun z ↦ M * (A * g z + 1 / (2 * A * ε))) z := by
-          refine norm_integral_le_of_norm_le ((integrable_indicator_iff hS).2 ?_)
-            ((ae_restrict_iff' hD).2 (.of_forall fun z hz ↦ ?_))
-          · rw [IntegrableOn, Measure.restrict_restrict hS, Set.inter_eq_self_of_subset_left hSD]
-            exact i3
-          · rw [norm_mul]
-            have h1 := norm_dzbar_bump_le hM hε j hz
-            by_cases h : z ∈ S
-            · rw [Set.indicator_of_mem h] at h1 ⊢
-              calc _ ≤ ‖u z‖ * (M / ε) := by gcongr
-                _ = M * (‖u z‖ / ε) := by ring
-                _ ≤ _ := by
-                  gcongr
-                  exact young_shell hα1 hε hε1 hA (neg_pos.2 h.1) h.2
-            · rw [Set.indicator_of_notMem h] at h1 ⊢
-              rw [le_antisymm h1 (norm_nonneg _), mul_zero]
-      _ = M * (A * ∫ z in S, g z) + M / (2 * A * ε) * volume.real S := by
-          rw [setIntegral_indicator hS, Set.inter_eq_self_of_subset_right hSD, integral_const_mul,
-            integral_add ((hu.mono_set hSD).const_mul A) (integrableOn_const hSfin),
-            integral_const_mul]
-          simp
-          ring
-      _ ≤ M * (A * ∫ z in S, g z) + M / (2 * A * ε) * (n * (2 * ε) * V) := by gcongr
-      _ = _ := by field_simp
+  have b1 := norm_volume_add_integral_bump_le (n := n) hε hε1
+  have b2 := norm_integral_mul_dzbar_bump_le hα1 hM hε hε1 hA j hu
   have hV : V = ‖(V : ℂ)‖ := by rw [Complex.norm_real, Real.norm_of_nonneg measureReal_nonneg]
   have e : (V : ℂ) = ((V : ℂ) + ∫ z in D, bump n ε z) + ∫ z in D, u z * dzbar j (bump n ε) z := by
     rw [hw _ hφ]; ring
@@ -259,7 +267,9 @@ theorem not_weak_of_integrableOn (hα1 : α ≤ 1) (j : Fin n) {u : (Fin n → �
     (hu : IntegrableOn (fun z ↦ (-rhoBall n z) ^ (α - 2) * ‖u z‖ ^ 2) (dom (rhoBall n)))
     (hw : ∀ φ, IsTest (dom (rhoBall n)) φ →
       ∫ z in dom (rhoBall n), φ z = -∫ z in dom (rhoBall n), u z * dzbar j φ z) : False := by
-  obtain ⟨M, hM0, hM⟩ := exists_deriv_smoothTransition_le
+  set M := TauCeti.logCutoffConst
+  have hM0 : 0 < M := TauCeti.logCutoffConst_pos
+  have hM := TauCeti.abs_deriv_smoothTransition_le_logCutoffConst
   set V := volume.real (dom (rhoBall n))
   have hV : 0 < V := volume_real_dom_pos
   set A : ℝ := M * n + 1

@@ -136,7 +136,7 @@ f = dz̄_j. The paper takes f = ∂̄h̄ for any h ≠ 0 with h(0) = 0, C¹ up t
 `volume_real_shell_le`: for 0 ≤ t < 1 the shell S_t = {0 < r ≤ t} has volume ≤ ntV, V = λ(𝔹). *Proof.* S_t = 𝔹 ∖ √(1-t)𝔹, of volume V - (1-t)ⁿV (`Measure.addHaar_smul`, real dimension 2n), and
 (1-t)ⁿ ≥ 1-nt (`one_add_mul_le_pow`).
 
-*Test functions.* θ = `Real.smoothTransition`, |θ'| ≤ M on ℝ. For 0<2ε<1, φ(z) = θ((s-1)/ε+2) - 1 (`bump`): φ = -1 for r ≥ 2ε, φ = 0 for r ≤ ε, so it is a test function;
+*Test functions.* θ = `Real.smoothTransition`, |θ'| ≤ M on ℝ (`TauCeti.logCutoffConst`). For 0<2ε<1, φ(z) = θ((s-1)/ε+2) - 1 (`bump`): φ = -1 for r ≥ 2ε, φ = 0 for r ≤ ε, so it is a test function;
 |1+φ| ≤ 1_{S_{2ε}}; ∂̄_jφ = θ'(·)z_j/ε, so |∂̄_jφ| ≤ (M/ε)1_{S_{2ε}}.
 
 `young_shell`: α ≤ 1, 0<r≤2ε<1, A>0 ⇒ x/ε ≤ A r^{α-2}x² + 1/(2Aε). *Proof.* r^{α-2} ≥ r^{-1} ≥ 1/(2ε), and A x²/(2ε) + 1/(2Aε) - x/ε = (Ax-1)²/(2Aε) ≥ 0. Here α ≤ 1 is used.
@@ -402,9 +402,6 @@ theorem volume_real_shell_le {t : ℝ} (h0 : 0 ≤ t) (h1 : t < 1) :
 
 theorem deriv_smoothTransition_of_neg {t : ℝ} (h : t < 0) :
     deriv Real.smoothTransition t = 0
-
-theorem exists_deriv_smoothTransition_le :
-    ∃ M, 0 < M ∧ ∀ t, |deriv Real.smoothTransition t| ≤ M
 
 def profile (ε : ℝ) (s : ℝ) : ℝ := Real.smoothTransition ((s - 1) / ε + 2) - 1
 
