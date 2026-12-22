@@ -322,6 +322,167 @@ theorem prop54 (hρ : IsDefining ρ) (hα : 1 < α) (hf : MemL2 ρ α f) {g : Fo
 
 end
 
+/-! ### Section 2, pp. 250-251: the boundary measure, (f,g)_b as the limit of (f,g)_α, ∂̄_b -/
+
+section
+variable {n : ℕ} {ρ : (Fin n → ℂ) → ℝ}
+
+/-- The measure `σ₀` exists for every defining function. -/
+theorem exists_isLevelMeasure (hρ : IsDefining ρ) : ∃ σ, IsLevelMeasure ρ σ := by sorry
+
+end
+
+section
+variable {n : ℕ} {ρ : (Fin n → ℂ) → ℝ} {f g h u v p : Form n}
+
+/-- The corrected formula of p. 250: `(f, g)_α → (f, g)_b` as `α → 0`. -/
+theorem tendsto_ip_ipB (hρ : IsDefining ρ) (hn : n ≠ 0)
+    (hf : ∀ J, ContinuousOn (f J) (closure (dom ρ)))
+    (hg : ∀ J, ContinuousOn (g J) (closure (dom ρ))) :
+    Tendsto (fun α : ℝ ↦ ip ρ α f g) (𝓝[>] 0) (𝓝 (ipB ρ f g)) := by sorry
+
+end
+
+section
+variable {n : ℕ} {ρ : (Fin n → ℂ) → ℝ} {f g h u v p : Form n}
+
+/-- For smooth forms `∂̄_b(u|_b) = (∂̄u)|_b` in the sense of distributions. -/
+theorem isWeakDbarB_dbar (hρ : IsDefining ρ) (hu : ∀ J, ContDiff ℝ ∞ (u J)) :
+    IsWeakDbarB ρ u (dbar u) := by sorry
+
+end
+
+/-! ### Section 2, p. 251: P_b, S_b, K_b and the homotopy relation (`SolvableB` is quoted from [13]) -/
+
+section
+variable {n : ℕ} {ρ : (Fin n → ℂ) → ℝ} {f g h u v p : Form n}
+
+/-- The boundary Bergman projection `P_b f` exists for every `f ∈ L²_b`: it is the orthogonal
+projection onto the `∂̄_b`-closed forms (p. 251). -/
+theorem exists_isProjB (hρ : IsDefining ρ) (hf : MemL2B ρ f) : ∃ p, IsProjB ρ f p := by sorry
+
+end
+
+section
+variable {n : ℕ} {ρ : (Fin n → ℂ) → ℝ} {f g h u v p : Form n}
+
+/-- The projection `S_b f` onto `Ker ∂̄*_b` exists for every `f ∈ L²_b` (p. 251). -/
+theorem exists_isSzegoB (hρ : IsDefining ρ) (hf : MemL2B ρ f) : ∃ s, IsSzegoB ρ f s := by sorry
+
+end
+
+section
+variable {n : ℕ} {ρ : (Fin n → ℂ) → ℝ} {f g h u v p : Form n}
+
+/-- The operator `K_b` is defined on `L²_b`, if the range of `∂̄_b` is `(Ker ∂̄*_b)^⊥`. -/
+theorem exists_isCanonicalB (hρ : IsDefining ρ) (hs : SolvableB ρ) (hf : MemL2B ρ f) :
+    ∃ u, IsCanonicalB ρ f u := by sorry
+
+end
+
+section
+variable {n : ℕ} {ρ : (Fin n → ℂ) → ℝ} {f g h u v p : Form n}
+
+/-- The homotopy relation of p. 251, `∂̄_b K_b f + K_b ∂̄_b f = f - P_b f - S_b f`, for `n ≥ 2`.
+Here `P_b` acts on the component of degree `0` and `S_b` on that of degree `n - 1`. -/
+theorem homotopyB (hρ : IsDefining ρ) (hn : 2 ≤ n) (hs : SolvableB ρ) {s w : Form n}
+    (hfg : IsWeakDbarB ρ f g) (hp : IsProjB ρ (degPart 0 f) p)
+    (hS : IsSzegoB ρ (degPart (n - 1) f) s)
+    (hv : IsCanonicalB ρ g v) (hw : IsCanonicalB ρ f w) :
+    IsWeakDbarB ρ w (f - p - s - v) := by sorry
+
+end
+
+/-! ### Section 4 for α = 1: Proposition 4.1, Theorem 4.3; Proposition 4.2 -/
+
+section
+variable {n : ℕ} {ρ : (Fin n → ℂ) → ℝ} {f g h u v p : Form n}
+variable {F G : Form (n + 1)}
+
+/-- **Proposition 4.1 (i)** for `α = 1`, the membership. -/
+theorem prop41_i_mem_one (hρ : IsDefining ρ) : MemL2B (rhoUp ρ) (lift f) ↔ MemL2 ρ 1 f := by sorry
+
+end
+
+section
+variable {n : ℕ} {ρ : (Fin n → ℂ) → ℝ} {f g h u v p : Form n}
+variable {F G : Form (n + 1)}
+
+/-- **Proposition 4.1 (i)** for `α = 1`: `(f, g)_1 = (f̃, g̃)_b`. -/
+theorem prop41_i_one (hρ : IsDefining ρ) (f g : Form n) :
+    ipB (rhoUp ρ) (lift f) (lift g) = ip ρ 1 f g := by sorry
+
+end
+
+section
+variable {n : ℕ} {ρ : (Fin n → ℂ) → ℝ} {f g h u v p : Form n}
+variable {F G : Form (n + 1)} {φ : (Fin (n + 1) → ℂ) → ℂ}
+
+/-- **Proposition 4.1 (ii)** for the boundary. -/
+theorem prop41_ii_one (hρ : IsDefining ρ) (hf : MemL2 ρ 1 f) (hg : MemL2 ρ 1 g) :
+    IsWeakDbarB (rhoUp ρ) (lift f) (lift g) ↔ IsWeakDbar (dom ρ) f g := by sorry
+
+end
+
+section
+variable {n : ℕ} {ρ : (Fin n → ℂ) → ℝ} {f g h u v p : Form n}
+
+/-- **Proposition 4.1 (iii)** for `α = 1`: `(∂̄*_1 f)~|_b = ∂̄*_b f̃|_b` for `f ∈ 𝓔_*`. -/
+theorem prop41_iii_one (hρ : IsDefining ρ) (hf : SmoothUpTo ρ f) :
+    IsAdjointDbarB (rhoUp ρ) (lift f) (lift (dbarStar ρ 1 f)) := by sorry
+
+end
+
+section
+variable {n : ℕ} {ρ : (Fin n → ℂ) → ℝ} {f g h u v p : Form n}
+
+/-- **Proposition 4.1 (iv)** for `α = 1`. -/
+theorem prop41_iv_one (hρ : IsDefining ρ) :
+    IsCoclosedB (rhoUp ρ) (lift f) ↔ IsCoclosedL2 ρ 1 f := by sorry
+
+end
+
+section
+variable {n : ℕ} {ρ : (Fin n → ℂ) → ℝ} {f g h u v p : Form n}
+
+/-- **Theorem 4.3** for `α = 1`, formula (4.3): `(K_1 f)~|_b = K_b f̃|_b`. -/
+theorem theorem43_canonical_one (hρ : IsDefining ρ) (hs : Solvable ρ 1) (h0 : f ∅ = 0) :
+    IsCanonicalB (rhoUp ρ) (lift f) (lift u) ↔ IsCanonical ρ 1 f u := by sorry
+
+end
+
+section
+variable {n : ℕ} {ρ : (Fin n → ℂ) → ℝ} {f g h u v p : Form n}
+
+/-- **Proposition 4.1 (v)** and **Theorem 4.3** for `P_1`, `α = 1`. -/
+theorem theorem43_proj_one (hρ : IsDefining ρ) :
+    IsProjB (rhoUp ρ) (lift f) (lift u) ↔ IsProj ρ 1 f u := by sorry
+
+end
+
+section
+variable {n : ℕ} {ρ : (Fin n → ℂ) → ℝ} {f g h u v p : Form n}
+variable {F : Form (n + 1)}
+
+/-- **Proposition 4.2**, the correspondence: `f ↦ f̃|_b` is a bijection of `L²_1(D)` onto the
+invariant forms of `L²_b(∂D̃)`. Uniqueness of `f` is `tangEq_lift_iff`. -/
+theorem prop42 (hρ : IsDefining ρ) :
+    MemL2B (rhoUp ρ) F ∧ IsRotInvariant ρ F ↔
+      ∃ f, MemL2 ρ 1 f ∧ TangEq (rhoUp ρ) F (lift f) := by sorry
+
+end
+
+section
+variable {n : ℕ} {ρ : (Fin n → ℂ) → ℝ}
+
+/-- **Proposition 4.2**, smoothness, for every `D`: `f` is smooth on the closure of `D` if and only
+if `f̃|_b` is smooth on `∂D̃` (both up to null sets). -/
+theorem prop42_smooth (hρ : IsDefining ρ) (f : Form n) :
+    (∃ F, SmoothUpTo ρ F ∧ ∀ J, F J =ᵐ[volume.restrict (dom ρ)] f J) ↔
+      ∃ G, IsSmoothB (rhoUp ρ) G ∧ TangEq (rhoUp ρ) G (lift f) := by sorry
+
+end
+
 /-! ### Section 5: the kernels (5.1), (5.2), (5.3), Theorems 5.1 and 5.2 -/
 
 section

@@ -392,9 +392,6 @@ theorem ae_eq_zero_of_ip_self (hρ : IsDefining ρ) (hα : 0 < α) (hf : MemL2 �
 
 /-! ### Homogeneous components -/
 
-/-- The component of degree `q` of a form. -/
-def degPart (q : ℕ) (f : Form n) : Form n := fun J ↦ if #J = q then f J else 0
-
 theorem isDegree_degPart (q : ℕ) (f : Form n) : IsDegree q (degPart q f) := by
   intro J hJ
   simp [degPart, hJ]

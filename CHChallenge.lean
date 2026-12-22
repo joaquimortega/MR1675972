@@ -47,6 +47,9 @@ variable {n : ℕ}
 /-- `f` is a `(0,q)`-form. -/
 def IsDegree (q : ℕ) (f : Form n) : Prop := ∀ J, #J ≠ q → f J = 0
 
+/-- The component of degree `q` of a form. -/
+def degPart (q : ℕ) (f : Form n) : Form n := fun J ↦ if #J = q then f J else 0
+
 /-- The derivative `∂g/∂z_j`. -/
 def dz (j : Fin n) (g : (Fin n → ℂ) → ℂ) (z : Fin n → ℂ) : ℂ :=
   (fderiv ℝ g z (Pi.single j 1) - Complex.I * fderiv ℝ g z (Pi.single j Complex.I)) / 2
@@ -338,6 +341,152 @@ def opRd (α : ℝ) (f : PQForm n) : PQForm n :=
   opKbar α (pqD f) + opK α (pqDbar f) - (1 / 2 : ℂ) •
     (opKbar α (pqD (opK α (pqDbar f))) + opK α (pqDbar (opKbar α (pqD f))))
 
+end CH
+
+/-!
+# The boundary complex: definitions
+
+Complex tangential `(0,q)`-forms on `∂D`, the inner product `(f, g)_b`, `∂̄_b`, `P_b`, `S_b` and
+`K_b`; see `blueprint/M12_Boundary.md`, section 1. This file imports only `CanonicalHomotopy.Defs`.
+
+## Conventions
+
+* A complex tangential form is represented by a form `f : Form n`, of which only the values on `∂D`
+  matter, and of these only the covector `∂̄ρ ∧ f` (p. 250): `f` and `g` represent the same
+  tangential form if `TangEq ρ f g`.
+* `bdryMeasure ρ` is the measure `σ₀` on `∂D` with `dm = dσ₀ dt`, `t = -ρ` (Lebesgue measure
+  `dm`). The measure `dσ = dS/|dρ|_β` of the paper is `2ⁿ det β · σ₀`.
+* `(f, g)_b` is `(n-1)!/(2ⁿπⁿ) ∫ ⟨∂̄ρ ∧ f, ∂̄ρ ∧ g⟩_β dσ`, the limit of `(f, g)_α` as `α → 0`.
+-/
+
+section
+
+open MeasureTheory Set Finset Matrix Filter
+open scoped ComplexConjugate ComplexOrder ContDiff Topology
+
+namespace CH
+
+variable {n : ℕ}
+
+/-! ## The measure on `∂D` -/
+
+/-- `σ` is the measure on `∂D` with `dm = dσ dt`, `t = -ρ`: the limit of the normalized Lebesgue
+measures of the shells `{0 < -ρ < ε}`. -/
+structure IsLevelMeasure (ρ : (Fin n → ℂ) → ℝ) (σ : Measure (Fin n → ℂ)) : Prop where
+  isFiniteMeasure : IsFiniteMeasure σ
+  ae_mem : ∀ᵐ x ∂σ, x ∈ frontier (dom ρ)
+  tendsto : ∀ φ : (Fin n → ℂ) → ℝ, Continuous φ →
+    Tendsto (fun ε : ℝ ↦ ε⁻¹ * ∫ z in {z | -ε < ρ z ∧ ρ z < 0}, φ z) (𝓝[>] 0) (𝓝 (∫ x, φ x ∂σ))
+
+open scoped Classical in
+/-- The measure `σ₀ = dS/|∇ρ|` on `∂D`. It exists for every defining function:
+`exists_isLevelMeasure`. -/
+def bdryMeasure (ρ : (Fin n → ℂ) → ℝ) : Measure (Fin n → ℂ) :=
+  if h : ∃ σ, IsLevelMeasure ρ σ then h.choose else 0
+
+/-! ## Complex tangential forms -/
+
+/-- The covector `∂̄ρ ∧ f` at `x`, which determines `f|_b`. -/
+def tang (ρ : (Fin n → ℂ) → ℝ) (f : Form n) (x : Fin n → ℂ) : Finset (Fin n) → ℂ :=
+  wedge (dbarRho ρ x) (f · x)
+
+/-- `f|_b = g|_b` almost everywhere on `∂D`. -/
+def TangEq (ρ : (Fin n → ℂ) → ℝ) (f g : Form n) : Prop :=
+  ∀ᵐ x ∂bdryMeasure ρ, tang ρ f x = tang ρ g x
+
+/-- The integrand of `(f, g)_b`, `⟨∂̄ρ ∧ f, ∂̄ρ ∧ g⟩_β 2ⁿ det β`, without the constant. -/
+def densityB (ρ : (Fin n → ℂ) → ℝ) (f g : Form n) (x : Fin n → ℂ) : ℂ :=
+  formInner (betaMatrix ρ x)⁻¹ (tang ρ f x) (tang ρ g x) * (2 ^ n * (betaMatrix ρ x).det)
+
+/-- The inner product `(f, g)_b`. -/
+def ipB (ρ : (Fin n → ℂ) → ℝ) (f g : Form n) : ℂ :=
+  (((n - 1).factorial : ℝ) / (2 ^ n * Real.pi ^ n) : ℝ) * ∫ x, densityB ρ f g x ∂bdryMeasure ρ
+
+/-- `f|_b ∈ L²_b(∂D)`. -/
+structure MemL2B (ρ : (Fin n → ℂ) → ℝ) (f : Form n) : Prop where
+  aestronglyMeasurable : ∀ K, AEStronglyMeasurable (fun x ↦ tang ρ f x K) (bdryMeasure ρ)
+  integrable : Integrable (densityB ρ f f) (bdryMeasure ρ)
+
+/-- `f|_b` is smooth: the coefficients of `∂̄ρ ∧ f` on `∂D` are restrictions of functions that are
+smooth on the closure of `D`. -/
+def IsSmoothB (ρ : (Fin n → ℂ) → ℝ) (f : Form n) : Prop :=
+  ∀ K, ∃ G : (Fin n → ℂ) → ℂ, ContDiffOn ℝ ∞ G (closure (dom ρ)) ∧
+    ∀ x ∈ frontier (dom ρ), tang ρ f x K = G x
+
+/-! ## The operator `∂̄_b` and its adjoint -/
+
+/-- `∂̄_b u = f` in the sense of distributions on `∂D`:
+`∫ (∂̄ρ ∧ f) φ dσ₀ = ∫ ∂̄φ ∧ (∂̄ρ ∧ u) dσ₀` for all smooth functions `φ`. -/
+def IsWeakDbarB (ρ : (Fin n → ℂ) → ℝ) (u f : Form n) : Prop :=
+  ∀ φ : (Fin n → ℂ) → ℂ, ContDiff ℝ ∞ φ → ∀ K,
+    ∫ x, tang ρ f x K * φ x ∂bdryMeasure ρ =
+      ∫ x, wedge (fun j ↦ dzbar j φ x) (tang ρ u x) K ∂bdryMeasure ρ
+
+/-- `f|_b ∈ 𝒦_b = L²_b ∩ Ker ∂̄_b`. -/
+def IsClosedB (ρ : (Fin n → ℂ) → ℝ) (f : Form n) : Prop := MemL2B ρ f ∧ IsWeakDbarB ρ f 0
+
+/-- `f|_b ∈ 𝒦_b^⊥`. -/
+def IsCoclosedB (ρ : (Fin n → ℂ) → ℝ) (f : Form n) : Prop :=
+  MemL2B ρ f ∧ ∀ g, IsClosedB ρ g → ipB ρ f g = 0
+
+/-- `f ∈ Dom ∂̄*_b` and `∂̄*_b f = g`, for the von Neumann adjoint. -/
+def IsAdjointDbarB (ρ : (Fin n → ℂ) → ℝ) (f g : Form n) : Prop :=
+  MemL2B ρ f ∧ MemL2B ρ g ∧ ∀ u v, MemL2B ρ u → MemL2B ρ v →
+    IsWeakDbarB ρ u v → ipB ρ u g = ipB ρ v f
+
+/-! ## The operators `P_b`, `S_b`, `K_b` -/
+
+/-- `p` is the orthogonal projection of `f` on `𝒦_b`; on functions it is `P_b f`. -/
+def IsProjB (ρ : (Fin n → ℂ) → ℝ) (f p : Form n) : Prop :=
+  MemL2B ρ f ∧ IsClosedB ρ p ∧ IsCoclosedB ρ (f - p)
+
+/-- `s` is the orthogonal projection of `f` on `Ker ∂̄*_b`; on `(0,n-1)`-forms it is `S_b f`. -/
+def IsSzegoB (ρ : (Fin n → ℂ) → ℝ) (f s : Form n) : Prop :=
+  MemL2B ρ f ∧ IsAdjointDbarB ρ s 0 ∧ ∀ k, IsAdjointDbarB ρ k 0 → ipB ρ (f - s) k = 0
+
+/-- `K_b f = u`: `u` is orthogonal to `𝒦_b` and `∂̄_b u = f - s` with `s ∈ Ker ∂̄*_b`. So `u` is the
+minimal solution of `∂̄_b u = f` if `f` is in the range of `∂̄_b`, and `0` if `∂̄*_b f = 0`. -/
+def IsCanonicalB (ρ : (Fin n → ℂ) → ℝ) (f u : Form n) : Prop :=
+  MemL2B ρ f ∧ IsCoclosedB ρ u ∧ ∃ s, IsAdjointDbarB ρ s 0 ∧ IsWeakDbarB ρ u (f - s)
+
+/-- The result on `∂̄_b` quoted from [13] on p. 250: the range of `∂̄_b` is `(Ker ∂̄*_b)^⊥`, and in
+the degrees `1, …, n-2` it is `𝒦_b`. It is a hypothesis where it is used. -/
+def SolvableB (ρ : (Fin n → ℂ) → ℝ) : Prop :=
+  (∀ f, MemL2B ρ f → (∀ s, IsAdjointDbarB ρ s 0 → ipB ρ f s = 0) →
+    ∃ u, MemL2B ρ u ∧ IsWeakDbarB ρ u f) ∧
+  ∀ q, 1 ≤ q → q + 2 ≤ n → ∀ f, IsDegree q f → IsClosedB ρ f →
+    ∃ u, MemL2B ρ u ∧ IsWeakDbarB ρ u f
+
+/-! ## Forms on `∂D̃` -/
+
+/-- The uniform probability measure on the unit circle of `ℂ`. -/
+def circleMeasure : Measure ℂ :=
+  ENNReal.ofReal (1 / (2 * Real.pi)) •
+    (volume.restrict (Ioc (-Real.pi) Real.pi)).map fun θ : ℝ ↦ Complex.exp (θ * Complex.I)
+
+/-- The operator `M` of Proposition 5.4 for `α = 1`, the adjoint of `f ↦ f̃|_b`: the mean of
+`a - (τ̄/√(-ρ)) ∂̄ρ ∧ b` over the circle `|τ| = 1`, for `g = a + dw̄ ∧ b`. -/
+def opMB (ρ : (Fin n → ℂ) → ℝ) (g : Form (n + 1)) : Form n := fun J z ↦
+  ∫ τ, (g (J.map Fin.castSuccEmb) (Fin.snoc z (√(-ρ z) * τ)) -
+    conj τ / √(-ρ z) * wedge (dbarRho ρ z) (fun I ↦ (-1) ^ #I *
+      g (insert (Fin.last n) (I.map Fin.castSuccEmb)) (Fin.snoc z (√(-ρ z) * τ))) J)
+    ∂circleMeasure
+
+/-- The pull-back of `g` by the rotation `r(z, w) = (z, c w)`, `|c| = 1`. -/
+def rotPull (c : ℂ) (g : Form (n + 1)) : Form (n + 1) := fun J x ↦
+  (if Fin.last n ∈ J then conj c else 1) * g J (Fin.snoc (Fin.init x) (c * x (Fin.last n)))
+
+/-- `g|_b` is an invariant form on `∂D̃`. -/
+def IsRotInvariant (ρ : (Fin n → ℂ) → ℝ) (g : Form (n + 1)) : Prop :=
+  ∀ c : ℂ, ‖c‖ = 1 → TangEq (rhoUp ρ) (rotPull c g) g
+
+end CH
+
+end
+
+open Filter Topology
+
+namespace CH
 
 /-! ## Main results -/
 
@@ -662,6 +811,167 @@ variable {n : ℕ} {ρ : (Fin n → ℂ) → ℝ} {α : ℝ} {f : Form n} {g : F
 theorem prop54 (hρ : IsDefining ρ) (hα : 1 < α) (hf : MemL2 ρ α f) {g : Form (n + 1)}
     (hg : MemL2 (rhoUp ρ) (α - 1) g) :
     MemL2 ρ α (opM ρ α g) ∧ ip (rhoUp ρ) (α - 1) (lift f) g = ip ρ α f (opM ρ α g) := by sorry
+
+end
+
+/-! ### Section 2, pp. 250-251: the boundary measure, (f,g)_b as the limit of (f,g)_α, ∂̄_b -/
+
+section
+variable {n : ℕ} {ρ : (Fin n → ℂ) → ℝ}
+
+/-- The measure `σ₀` exists for every defining function. -/
+theorem exists_isLevelMeasure (hρ : IsDefining ρ) : ∃ σ, IsLevelMeasure ρ σ := by sorry
+
+end
+
+section
+variable {n : ℕ} {ρ : (Fin n → ℂ) → ℝ} {f g h u v p : Form n}
+
+/-- The corrected formula of p. 250: `(f, g)_α → (f, g)_b` as `α → 0`. -/
+theorem tendsto_ip_ipB (hρ : IsDefining ρ) (hn : n ≠ 0)
+    (hf : ∀ J, ContinuousOn (f J) (closure (dom ρ)))
+    (hg : ∀ J, ContinuousOn (g J) (closure (dom ρ))) :
+    Tendsto (fun α : ℝ ↦ ip ρ α f g) (𝓝[>] 0) (𝓝 (ipB ρ f g)) := by sorry
+
+end
+
+section
+variable {n : ℕ} {ρ : (Fin n → ℂ) → ℝ} {f g h u v p : Form n}
+
+/-- For smooth forms `∂̄_b(u|_b) = (∂̄u)|_b` in the sense of distributions. -/
+theorem isWeakDbarB_dbar (hρ : IsDefining ρ) (hu : ∀ J, ContDiff ℝ ∞ (u J)) :
+    IsWeakDbarB ρ u (dbar u) := by sorry
+
+end
+
+/-! ### Section 2, p. 251: P_b, S_b, K_b and the homotopy relation (`SolvableB` is quoted from [13]) -/
+
+section
+variable {n : ℕ} {ρ : (Fin n → ℂ) → ℝ} {f g h u v p : Form n}
+
+/-- The boundary Bergman projection `P_b f` exists for every `f ∈ L²_b`: it is the orthogonal
+projection onto the `∂̄_b`-closed forms (p. 251). -/
+theorem exists_isProjB (hρ : IsDefining ρ) (hf : MemL2B ρ f) : ∃ p, IsProjB ρ f p := by sorry
+
+end
+
+section
+variable {n : ℕ} {ρ : (Fin n → ℂ) → ℝ} {f g h u v p : Form n}
+
+/-- The projection `S_b f` onto `Ker ∂̄*_b` exists for every `f ∈ L²_b` (p. 251). -/
+theorem exists_isSzegoB (hρ : IsDefining ρ) (hf : MemL2B ρ f) : ∃ s, IsSzegoB ρ f s := by sorry
+
+end
+
+section
+variable {n : ℕ} {ρ : (Fin n → ℂ) → ℝ} {f g h u v p : Form n}
+
+/-- The operator `K_b` is defined on `L²_b`, if the range of `∂̄_b` is `(Ker ∂̄*_b)^⊥`. -/
+theorem exists_isCanonicalB (hρ : IsDefining ρ) (hs : SolvableB ρ) (hf : MemL2B ρ f) :
+    ∃ u, IsCanonicalB ρ f u := by sorry
+
+end
+
+section
+variable {n : ℕ} {ρ : (Fin n → ℂ) → ℝ} {f g h u v p : Form n}
+
+/-- The homotopy relation of p. 251, `∂̄_b K_b f + K_b ∂̄_b f = f - P_b f - S_b f`, for `n ≥ 2`.
+Here `P_b` acts on the component of degree `0` and `S_b` on that of degree `n - 1`. -/
+theorem homotopyB (hρ : IsDefining ρ) (hn : 2 ≤ n) (hs : SolvableB ρ) {s w : Form n}
+    (hfg : IsWeakDbarB ρ f g) (hp : IsProjB ρ (degPart 0 f) p)
+    (hS : IsSzegoB ρ (degPart (n - 1) f) s)
+    (hv : IsCanonicalB ρ g v) (hw : IsCanonicalB ρ f w) :
+    IsWeakDbarB ρ w (f - p - s - v) := by sorry
+
+end
+
+/-! ### Section 4 for α = 1: Proposition 4.1, Theorem 4.3; Proposition 4.2 -/
+
+section
+variable {n : ℕ} {ρ : (Fin n → ℂ) → ℝ} {f g h u v p : Form n}
+variable {F G : Form (n + 1)}
+
+/-- **Proposition 4.1 (i)** for `α = 1`, the membership. -/
+theorem prop41_i_mem_one (hρ : IsDefining ρ) : MemL2B (rhoUp ρ) (lift f) ↔ MemL2 ρ 1 f := by sorry
+
+end
+
+section
+variable {n : ℕ} {ρ : (Fin n → ℂ) → ℝ} {f g h u v p : Form n}
+variable {F G : Form (n + 1)}
+
+/-- **Proposition 4.1 (i)** for `α = 1`: `(f, g)_1 = (f̃, g̃)_b`. -/
+theorem prop41_i_one (hρ : IsDefining ρ) (f g : Form n) :
+    ipB (rhoUp ρ) (lift f) (lift g) = ip ρ 1 f g := by sorry
+
+end
+
+section
+variable {n : ℕ} {ρ : (Fin n → ℂ) → ℝ} {f g h u v p : Form n}
+variable {F G : Form (n + 1)} {φ : (Fin (n + 1) → ℂ) → ℂ}
+
+/-- **Proposition 4.1 (ii)** for the boundary. -/
+theorem prop41_ii_one (hρ : IsDefining ρ) (hf : MemL2 ρ 1 f) (hg : MemL2 ρ 1 g) :
+    IsWeakDbarB (rhoUp ρ) (lift f) (lift g) ↔ IsWeakDbar (dom ρ) f g := by sorry
+
+end
+
+section
+variable {n : ℕ} {ρ : (Fin n → ℂ) → ℝ} {f g h u v p : Form n}
+
+/-- **Proposition 4.1 (iii)** for `α = 1`: `(∂̄*_1 f)~|_b = ∂̄*_b f̃|_b` for `f ∈ 𝓔_*`. -/
+theorem prop41_iii_one (hρ : IsDefining ρ) (hf : SmoothUpTo ρ f) :
+    IsAdjointDbarB (rhoUp ρ) (lift f) (lift (dbarStar ρ 1 f)) := by sorry
+
+end
+
+section
+variable {n : ℕ} {ρ : (Fin n → ℂ) → ℝ} {f g h u v p : Form n}
+
+/-- **Proposition 4.1 (iv)** for `α = 1`. -/
+theorem prop41_iv_one (hρ : IsDefining ρ) :
+    IsCoclosedB (rhoUp ρ) (lift f) ↔ IsCoclosedL2 ρ 1 f := by sorry
+
+end
+
+section
+variable {n : ℕ} {ρ : (Fin n → ℂ) → ℝ} {f g h u v p : Form n}
+
+/-- **Theorem 4.3** for `α = 1`, formula (4.3): `(K_1 f)~|_b = K_b f̃|_b`. -/
+theorem theorem43_canonical_one (hρ : IsDefining ρ) (hs : Solvable ρ 1) (h0 : f ∅ = 0) :
+    IsCanonicalB (rhoUp ρ) (lift f) (lift u) ↔ IsCanonical ρ 1 f u := by sorry
+
+end
+
+section
+variable {n : ℕ} {ρ : (Fin n → ℂ) → ℝ} {f g h u v p : Form n}
+
+/-- **Proposition 4.1 (v)** and **Theorem 4.3** for `P_1`, `α = 1`. -/
+theorem theorem43_proj_one (hρ : IsDefining ρ) :
+    IsProjB (rhoUp ρ) (lift f) (lift u) ↔ IsProj ρ 1 f u := by sorry
+
+end
+
+section
+variable {n : ℕ} {ρ : (Fin n → ℂ) → ℝ} {f g h u v p : Form n}
+variable {F : Form (n + 1)}
+
+/-- **Proposition 4.2**, the correspondence: `f ↦ f̃|_b` is a bijection of `L²_1(D)` onto the
+invariant forms of `L²_b(∂D̃)`. Uniqueness of `f` is `tangEq_lift_iff`. -/
+theorem prop42 (hρ : IsDefining ρ) :
+    MemL2B (rhoUp ρ) F ∧ IsRotInvariant ρ F ↔
+      ∃ f, MemL2 ρ 1 f ∧ TangEq (rhoUp ρ) F (lift f) := by sorry
+
+end
+
+section
+variable {n : ℕ} {ρ : (Fin n → ℂ) → ℝ}
+
+/-- **Proposition 4.2**, smoothness, for every `D`: `f` is smooth on the closure of `D` if and only
+if `f̃|_b` is smooth on `∂D̃` (both up to null sets). -/
+theorem prop42_smooth (hρ : IsDefining ρ) (f : Form n) :
+    (∃ F, SmoothUpTo ρ F ∧ ∀ J, F J =ᵐ[volume.restrict (dom ρ)] f J) ↔
+      ∃ G, IsSmoothB (rhoUp ρ) G ∧ TangEq (rhoUp ρ) G (lift f) := by sorry
 
 end
 

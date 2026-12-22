@@ -419,6 +419,8 @@ private theorem hilbert_closed_of_tendsto (hρ : IsDefining ρ) {F : ℕ → For
   rw [mul_zero] at hlim
   exact (norm_le_zero_iff.1 (ge_of_tendsto' hlim hle)).symm
 
+/-- The boundary Bergman projection `P_b f` exists for every `f ∈ L²_b`: it is the orthogonal
+projection onto the `∂̄_b`-closed forms (p. 251). -/
 theorem exists_isProjB (hρ : IsDefining ρ) (hf : MemL2B ρ f) : ∃ p, IsProjB ρ f p := by
   have hadd : ∀ a b : Form n, IsClosedB ρ a → IsClosedB ρ b → IsClosedB ρ (a + b) := by
     intro a b ha hb
@@ -435,6 +437,7 @@ theorem exists_isProjB (hρ : IsDefining ρ) (hf : MemL2B ρ f) : ∃ p, IsProjB
     (fun _ _ hF hf' ht ↦ hilbert_closed_of_tendsto hρ hF hf' ht) hf
   exact ⟨p, hf, hp, hf.sub hρ hp.1, h⟩
 
+/-- The projection `S_b f` onto `Ker ∂̄*_b` exists for every `f ∈ L²_b` (p. 251). -/
 theorem exists_isSzegoB (hρ : IsDefining ρ) (hf : MemL2B ρ f) : ∃ s, IsSzegoB ρ f s := by
   have hP : ∀ s : Form n, IsAdjointDbarB ρ s 0 ↔ MemL2B ρ s ∧ ∀ u v, MemL2B ρ u → MemL2B ρ v →
       IsWeakDbarB ρ u v → ipB ρ v s = 0 := fun s ↦ space_isAdjointDbarB_zero_iff hρ
