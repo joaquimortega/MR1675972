@@ -299,13 +299,15 @@ theorem IsCanonical.lieDz (hα : 0 < α) (j : Fin n) (hf : BallSmooth f) (hu : B
   · exact (hu.lieDz j).isWeakDbar.congr_ae (AEForm.refl _)
       ((lieDz_ballEq h3 j).trans (lieDz_dbar_ballEq hu j)).symm.aeForm
 
-/-- **Theorem 6.1 (6.2)**: `∂/∂z_j K_α = K_{α+1} ∂/∂ζ_j`. -/
+/-- **Theorem 6.1 (6.2)**: `∂/∂z_j K_α = K_{α+1} ∂/∂ζ_j`. Here `u` is the smooth
+representative of `K_α f`, which exists by Theorem 5.2. -/
 theorem theorem61_canonical (hα : 0 < α) (j : Fin n) (hf : SmoothUpTo (rhoBall n) f)
     (hu : SmoothUpTo (rhoBall n) u) (h : IsCanonical (rhoBall n) α f u) :
     IsCanonical (rhoBall n) (α + 1) (lieDz j f) (lieDz j u) :=
   h.lieDz hα j hf.ballSmooth hu.ballSmooth
 
-/-- **Theorem 6.1 (6.1)**: `∂/∂z_j P_α = P_{α+1} ∂/∂ζ_j`, for forms of any degree. -/
+/-- **Theorem 6.1 (6.1)**: `∂/∂z_j P_α = P_{α+1} ∂/∂ζ_j`, for forms of any degree. Here `u` is
+the smooth representative of the projection, which exists by Theorem 5.2. -/
 theorem theorem61_proj (hα : 0 < α) (j : Fin n) (hf : SmoothUpTo (rhoBall n) f)
     (hu : SmoothUpTo (rhoBall n) u) (h : IsProj (rhoBall n) α f u) :
     IsProj (rhoBall n) (α + 1) (lieDz j f) (lieDz j u) :=

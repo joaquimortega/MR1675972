@@ -157,9 +157,20 @@ def IsProj (ρ : (Fin n → ℂ) → ℝ) (α : ℝ) (f p : Form n) : Prop :=
   MemL2 ρ α f ∧ IsClosedL2 ρ α p ∧ IsCoclosedL2 ρ α (f - p)
 
 /-- `K_α f = u`, the canonical homotopy operator: `∂̄u` is the projection of `f` on `𝒦_α` and `u`
-is orthogonal to `𝒦_α`. Here `f` has no component of degree `0`. -/
+is orthogonal to `𝒦_α`. Here `f` has no component of degree `0`: that component is `0` everywhere,
+not only almost everywhere on `D`. -/
 def IsCanonical (ρ : (Fin n → ℂ) → ℝ) (α : ℝ) (f u : Form n) : Prop :=
   f ∅ = 0 ∧ IsCoclosedL2 ρ α u ∧ ∃ p, IsProj ρ α f p ∧ IsWeakDbar (dom ρ) u p
+
+/-- `K*_α f = v`: the Hilbert space adjoint of `K_α`, on forms without component of degree `0`. -/
+def IsCanonicalAdj (ρ : (Fin n → ℂ) → ℝ) (α : ℝ) (f v : Form n) : Prop :=
+  MemL2 ρ α f ∧ MemL2 ρ α v ∧ v ∅ = 0 ∧
+    ∀ g u, IsCanonical ρ α g u → ip ρ α u f = ip ρ α g v
+
+/-- `E_α f = e`, where `E_α = K_α K*_α + K*_α K_α` and `K_α` is `0` on functions. -/
+def IsGreen (ρ : (Fin n → ℂ) → ℝ) (α : ℝ) (f e : Form n) : Prop :=
+  ∃ s t k₁ k₂, IsCanonicalAdj ρ α f s ∧ IsCanonical ρ α s k₁ ∧
+    IsCanonical ρ α (fun J ↦ if J = ∅ then 0 else f J) t ∧ IsCanonicalAdj ρ α t k₂ ∧ e = k₁ + k₂
 
 /-- `f ∈ Dom ∂̄*_α` and `∂̄*_α f = g`, for the von Neumann adjoint. -/
 def IsAdjointDbar (ρ : (Fin n → ℂ) → ℝ) (α : ℝ) (f g : Form n) : Prop :=
@@ -211,14 +222,18 @@ def jacobiAt (m : ℕ) (α β t : ℝ) : ℝ :=
 /-- `dζ_J`, as a covector at a point. -/
 def basisForm (J : Finset (Fin n)) : Finset (Fin n) → ℂ := Pi.single J 1
 
-/-- The coefficient of `dz̄_J` in the kernel (5.2), `q = #J`, as a form in `dζ`. -/
+/-- The coefficient of `dz̄_J` in the kernel (5.2), `q = #J`, as a form in `dζ`. The power
+`(dz̄·dζ)^q` is read as `q! ∑ dz̄_J ⊗ dζ_J`, the
+`dz̄_j` commuting with the `dζ_k` (NOTEBOOK N-55). -/
 def kernelBdry (α : ℝ) (J : Finset (Fin n)) (ζ z : Fin n → ℂ) : Finset (Fin n) → ℂ :=
   let q := #J
   ((q.factorial * Real.Gamma (α + n - q - 1) / Real.Gamma (n + α) : ℝ) /
     ((1 - bdot ζ z) ^ ((α + n - q - 1 : ℝ) : ℂ) * (1 - bdot z ζ) ^ (q + 1))) •
       wedge (fun j ↦ conj (z j)) (basisForm J)
 
-/-- The coefficient of `dz̄_J` in the kernel (5.3), `q = #J`, as a form in `dζ`. -/
+/-- The coefficient of `dz̄_J` in the kernel (5.3), `q = #J`, as a form in `dζ`. The power
+`(dz̄·dζ)^q` is read as `q! ∑ dz̄_J ⊗ dζ_J`, the
+`dz̄_j` commuting with the `dζ_k` (NOTEBOOK N-55). -/
 def kernelInt (α : ℝ) (J : Finset (Fin n)) (ζ z : Fin n → ℂ) : Finset (Fin n) → ℂ :=
   let q := #J
   let zb := fun j ↦ conj (z j)
@@ -306,15 +321,17 @@ def opQbar (α : ℝ) (f : PQForm n) : PQForm n := pqConj (opQ α (pqConj f))
 def opMdd (α : ℝ) (f : PQForm n) : PQForm n :=
   (Complex.I / 2) • (opKbar α (opK (α + 1) f) - opK α (opKbar (α + 1) f))
 
-/-- `D_α`, the projection on the `d`-closed forms. For `q ≥ 1` this is
-`(∂K̄_α ∂̄K_α + ∂̄K_α ∂K̄_α)/2`, for functions `P_α P̄_α`. -/
+/-- `D_α = (Q̄_α Q_α + Q_α Q̄_α)/2`, where `Q_α = opQ α` is `∂̄K_α` on `(p,q)`-forms with `q ≥ 1`
+and `P_α` on `(p,0)`-forms. On `(q,q)`-forms with `q ≥ 1` it is `(∂K̄_α ∂̄K_α + ∂̄K_α ∂K̄_α)/2`, as
+in the paper; on functions both products are the projection on the constants, `P_α P̄_α`. -/
 def opD (α : ℝ) (f : PQForm n) : PQForm n :=
   (1 / 2 : ℂ) • (opQbar α (opQ α f) + opQ α (opQbar α f))
 
-/-- `Π_α = ∂̄K_α + ∂K̄_α - D_α`, the projection on the `∂∂̄`-closed forms. -/
+/-- `Π_α = Q_α + Q̄_α - D_α`, the projection on the `∂∂̄`-closed forms. For `q ≥ 1` it is
+`∂̄K_α + ∂K̄_α - D_α`, and on functions `P_α + P̄_α - P_α P̄_α`, that is (6.3). -/
 def opPi (α : ℝ) (f : PQForm n) : PQForm n := opQ α f + opQbar α f - opD α f
 
-/-- `R_α dθ`, by the formula after (6.5). -/
+/-- `R_α dθ`, by the formula after (6.5). It depends on `θ` only through `∂θ` and `∂̄θ`. -/
 def opRd (α : ℝ) (f : PQForm n) : PQForm n :=
   opKbar α (pqD f) + opK α (pqDbar f) - (1 / 2 : ℂ) •
     (opKbar α (pqD (opK α (pqDbar f))) + opK α (pqDbar (opKbar α (pqD f))))

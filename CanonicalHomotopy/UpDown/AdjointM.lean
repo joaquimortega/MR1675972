@@ -171,7 +171,7 @@ theorem aestronglyMeasurable_fibreForm (hρ : IsDefining ρ) (hα : 1 < α)
     ((h3 j).const_mul _).mul ((h1 _).const_mul _)
 
 /-- The density of two families of covectors on `D × 𝔻` is measurable. -/
-theorem aestronglyMeasurable_density_prod (hρ : IsDefining ρ) {ν : Measure ℂ} [SFinite ν]
+theorem aestronglyMeasurable_density_prod (hρ : IsDefining ρ) {ν : Measure ℂ}
     {v w : (Fin n → ℂ) × ℂ → Finset (Fin n) → ℂ}
     (hv : ∀ J, AEStronglyMeasurable (fun p ↦ v p J) ((volume.restrict (dom ρ)).prod ν))
     (hw : ∀ J, AEStronglyMeasurable (fun p ↦ w p J) ((volume.restrict (dom ρ)).prod ν)) :

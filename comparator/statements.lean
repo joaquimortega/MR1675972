@@ -62,9 +62,18 @@ end
 section
 variable {n : ℕ} {ρ : (Fin n → ℂ) → ℝ} {α : ℝ} {f g u v : Form n} {D : Set (Fin n → ℂ)}
 
-/-- **Proposition 3.1**: `dbarStar` is the formal adjoint of `∂̄`. -/
+/-- **Proposition 3.1** on `(0,q)`-forms: `dbarStar` is the formal adjoint of `∂̄`. The formula of
+the paper is false on `(p,q)`-forms with `p, q ≥ 1` (NOTEBOOK N-20). -/
 theorem prop31 (hρ : IsDefining ρ) (hf : ∀ J, ContDiffOn ℝ 1 (f J) (dom ρ))
     (hg : ∀ J, IsTest (dom ρ) (g J)) : ip ρ α (dbar f) g = ip ρ α f (dbarStar ρ α g) := by sorry
+
+end
+
+section
+variable {n : ℕ} {ρ : (Fin n → ℂ) → ℝ} {α : ℝ} {f g u v : Form n} {D : Set (Fin n → ℂ)}
+
+/-- In the ball the formula of Proposition 3.1 is `dbarStarBall`. -/
+theorem dbarStar_rhoBall (α : ℝ) (f : Form n) : dbarStar (rhoBall n) α f = dbarStarBall α f := by sorry
 
 end
 
@@ -85,6 +94,17 @@ variable {n : ℕ} {ρ : (Fin n → ℂ) → ℝ} {α : ℝ} {f g u v : Form n} 
 theorem prop34 (hρ : IsDefining ρ) (hα : 1 ≤ α) (hf : MemL2 ρ α f) (hg : MemL2 ρ α g)
     (h : ∀ φ : Form n, (∀ J, IsTest (dom ρ) (φ J)) → ip ρ α φ g = ip ρ α (dbar φ) f) :
     IsAdjointDbar ρ α f g := by sorry
+
+end
+
+section
+variable {n : ℕ} {ρ : (Fin n → ℂ) → ℝ} {α : ℝ} {f g u v : Form n} {D : Set (Fin n → ℂ)}
+
+/-- **Proposition 3.4** as an equivalence: for `α ≥ 1` the von Neumann adjoint is the adjoint in the
+sense of distributions, that is, tested on test forms. -/
+theorem prop34_iff (hρ : IsDefining ρ) (hα : 1 ≤ α) (hf : MemL2 ρ α f) (hg : MemL2 ρ α g) :
+    IsAdjointDbar ρ α f g ↔
+      ∀ φ : Form n, (∀ J, IsTest (dom ρ) (φ J)) → ip ρ α φ g = ip ρ α (dbar φ) f := by sorry
 
 end
 
@@ -184,12 +204,35 @@ end
 section
 variable {n q : ℕ} {ρ : (Fin n → ℂ) → ℝ} {α : ℝ} {f g u v p : Form n}
 
-/-- **(3.6)**: `□_α` is surjective on the complement of the holomorphic functions. Here `e` is
-`E_α f`, `a = ∂̄*_α e` and `b = ∂̄e`. -/
-theorem eq36 (hρ : IsDefining ρ) (hα : 0 < α) (hs : Solvable ρ α) {f₀ p : Form n}
-    (hf : MemL2 ρ α f) (h₀ : f₀ = fun J ↦ if J = ∅ then f ∅ else 0) (hp : IsProj ρ α f₀ p) :
-    ∃ e a b c d, IsAdjointDbar ρ α e a ∧ IsWeakDbar (dom ρ) e b ∧ IsWeakDbar (dom ρ) a c ∧
+/-- `E_α` is defined on all of `L²_α`. -/
+theorem exists_isGreen (hρ : IsDefining ρ) (hα : 0 < α) (hs : Solvable ρ α)
+    (hf : MemL2 ρ α f) : ∃ e, IsGreen ρ α f e := by sorry
+
+end
+
+section
+variable {n q : ℕ} {ρ : (Fin n → ℂ) → ℝ} {α : ℝ} {f g u v p : Form n}
+
+/-- **(3.6)**, first identity: `□_α E_α f = f - P_α f`. Here `a = ∂̄*_α e`, `b = ∂̄e`,
+`c = ∂̄a`, `d = ∂̄*_α b`; `p` is `P_α f`, of degree `0`. -/
+theorem IsGreen.box_eq (hρ : IsDefining ρ) (hα : 0 < α) (hs : Solvable ρ α) {e p : Form n}
+    (h : IsGreen ρ α f e) (hp : IsProj ρ α (fun J ↦ if J = ∅ then f ∅ else 0) p) :
+    ∃ a b c d, IsAdjointDbar ρ α e a ∧ IsWeakDbar (dom ρ) e b ∧ IsWeakDbar (dom ρ) a c ∧
       IsAdjointDbar ρ α b d ∧ MemL2 ρ α c ∧ f - p = c + d := by sorry
+
+end
+
+section
+variable {n q : ℕ} {ρ : (Fin n → ℂ) → ℝ} {α : ℝ} {f g u v p : Form n}
+
+/-- **(3.6)**, second identity: `E_α □_α f = f - P_α f` for `f ∈ Dom □_α`. Here `a = ∂̄*_α f`,
+`b = ∂̄f`, `c = ∂̄a`, `d = ∂̄*_α b`, so that `□_α f = c + d`. -/
+theorem IsGreen.of_box (hρ : IsDefining ρ) (hα : 0 < α) (hs : Solvable ρ α)
+    {a b c d e p : Form n} (ha : IsAdjointDbar ρ α f a) (hb : IsWeakDbar (dom ρ) f b)
+    (hc : IsWeakDbar (dom ρ) a c) (hd : IsAdjointDbar ρ α b d) (hc' : MemL2 ρ α c)
+    (he : IsGreen ρ α (c + d) e)
+    (hp : IsProj ρ α (fun J ↦ if J = ∅ then f ∅ else 0) p) (J : Finset (Fin n)) :
+    e J =ᵐ[volume.restrict (dom ρ)] (f - p) J := by sorry
 
 end
 
@@ -206,7 +249,7 @@ end
 section
 variable {n : ℕ} {ρ : (Fin n → ℂ) → ℝ} {α : ℝ} {f g : Form n}
 
-/-- **Proposition 4.1 (i)**. -/
+/-- **Proposition 4.1 (i)**, for `α > 1`. The case `α = 1` of the paper concerns `∂̄_b`. -/
 theorem prop41_i (hρ : IsDefining ρ) (hα : 1 < α) (f g : Form n) :
     ip (rhoUp ρ) (α - 1) (lift f) (lift g) = ip ρ α f g := by sorry
 
@@ -224,7 +267,7 @@ end
 section
 variable {n : ℕ} {ρ : (Fin n → ℂ) → ℝ} {α : ℝ} {f g u : Form n}
 
-/-- **Proposition 4.1 (ii)**. -/
+/-- **Proposition 4.1 (ii)**, for forms of `L²_α`; it holds for every `α`. -/
 theorem prop41_ii (hρ : IsDefining ρ) (hf : MemL2 ρ α f) (hg : MemL2 ρ α g) :
     IsWeakDbar (dom (rhoUp ρ)) (lift f) (lift g) ↔ IsWeakDbar (dom ρ) f g := by sorry
 
@@ -243,7 +286,7 @@ end
 section
 variable {n : ℕ} {ρ : (Fin n → ℂ) → ℝ} {α : ℝ} {f g u : Form n}
 
-/-- **Proposition 4.1 (iv)**. -/
+/-- **Proposition 4.1 (iv)**, for `α > 1`. The case `α = 1` of the paper concerns `∂̄_b`. -/
 theorem prop41_iv (hρ : IsDefining ρ) (hα : 1 < α) :
     IsCoclosedL2 (rhoUp ρ) (α - 1) (lift f) ↔ IsCoclosedL2 ρ α f := by sorry
 
@@ -252,7 +295,8 @@ end
 section
 variable {n : ℕ} {ρ : (Fin n → ℂ) → ℝ} {α : ℝ} {f g u : Form n}
 
-/-- **Theorem 4.3**, the operator `K_α`. -/
+/-- **Theorem 4.3**, the operator `K_α`, for `α > 1`. The case `α = 1` of the paper concerns `∂̄_b`.
+-/
 theorem theorem43_canonical (hρ : IsDefining ρ) (hα : 1 < α) :
     IsCanonical (rhoUp ρ) (α - 1) (lift f) (lift u) ↔ IsCanonical ρ α f u := by sorry
 
@@ -261,7 +305,8 @@ end
 section
 variable {n : ℕ} {ρ : (Fin n → ℂ) → ℝ} {α : ℝ} {f g u : Form n}
 
-/-- **Theorem 4.3** and **Proposition 4.1 (v)**, the projection on the `∂̄`-closed forms. -/
+/-- **Theorem 4.3** and **Proposition 4.1 (v)**, the projection on the `∂̄`-closed forms, for `α >
+1`. -/
 theorem theorem43_proj (hρ : IsDefining ρ) (hα : 1 < α) :
     IsProj (rhoUp ρ) (α - 1) (lift f) (lift u) ↔ IsProj ρ α f u := by sorry
 
@@ -294,7 +339,8 @@ variable {n q : ℕ} {α : ℝ} {f u : Form n}
 variable {z ζ : Fin n → ℂ}
 
 /-- **Theorem 5.1 (5.2)**: at boundary points the complex tangential part of `K_α f` is given by
-the kernel (5.2). -/
+the kernel (5.2). Here `u` is the representative of `K_α f` that is smooth up to the boundary; it
+exists by Theorem 5.2. The print has `α ≥ 0`; `α > 0` is necessary (NOTEBOOK N-54). -/
 theorem theorem51_boundary (hα : 0 < α) (hf : SmoothUpTo (rhoBall n) f)
     (hu : SmoothUpTo (rhoBall n) u) (h : IsCanonical (rhoBall n) α f u) {z : Fin n → ℂ}
     (hz : rhoBall n z = 0) : wedge z (u · z) = wedge z (opKBdry α f · z) := by sorry
@@ -304,16 +350,28 @@ end
 section
 variable {n : ℕ} {α β : ℝ} {f g h : Form n} {z : Fin n → ℂ} {J : Finset (Fin n)}
 
-/-- **Theorem 5.1 (5.3)**: the canonical operator of the ball has the kernel (5.3). -/
+/-- **Theorem 5.1 (5.3)**: the canonical operator of the ball has the kernel (5.3). The
+print has `α ≥ 0`; `α > 0` is necessary (NOTEBOOK N-54). -/
 theorem theorem51_interior (hα : 0 < α) (hf : SmoothUpTo (rhoBall n) f) (h0 : f ∅ = 0) :
     IsCanonical (rhoBall n) α f (opKInt α f) := by sorry
 
 end
 
 section
+variable {n : ℕ} {α β : ℝ} {f g h : Form n} {z : Fin n → ℂ} {J : Finset (Fin n)}
+
+/-- **Theorem 5.1 (5.3)** at every point of the ball, for the representative `u` of `K_α f` that is
+smooth up to the boundary. -/
+theorem theorem51_interior_eqOn {u : Form n} (hα : 0 < α) (hf : SmoothUpTo (rhoBall n) f)
+    (hu : SmoothUpTo (rhoBall n) u) (h : IsCanonical (rhoBall n) α f u) (J : Finset (Fin n)) :
+    EqOn (u J) (opKInt α f J) (dom (rhoBall n)) := by sorry
+
+end
+
+section
 variable {n : ℕ} {α : ℝ} {f g h u v w : Form n}
 
-/-- **Theorem 5.2** for `K_α`. -/
+/-- **Theorem 5.2** for `K_α`. The print has `α ≥ 0`; `α > 0` is necessary (NOTEBOOK N-62). -/
 theorem theorem52_canonical (hα : 0 < α) (hf : SmoothUpTo (rhoBall n) f) (h0 : f ∅ = 0) :
     ∃ u, SmoothUpTo (rhoBall n) u ∧ IsCanonical (rhoBall n) α f u := by sorry
 
@@ -341,7 +399,8 @@ end
 section
 variable {n : ℕ} {α : ℝ} {f g h u v w : Form n}
 
-/-- **Theorem 5.2** for the equation `□_α v = f - P_α f`. -/
+/-- **Theorem 5.2** for the equation `□_α v = f - P_α f`: it has a solution smooth up to the
+boundary. The operator `E_α` of the paper gives the solution `v - P_α v`. -/
 theorem theorem52_box (hα : 0 < α) (hf : SmoothUpTo (rhoBall n) f) : ∃ v p,
     SmoothUpTo (rhoBall n) v ∧ IsProj (rhoBall n) α (fun J ↦ if J = ∅ then f ∅ else 0) p ∧
       ∀ J, EqOn (dbar (dbarStarBall α v) J + dbarStarBall α (dbar v) J) (f J - p J)
@@ -354,7 +413,8 @@ end
 section
 variable {n : ℕ} {ρ : (Fin n → ℂ) → ℝ} {α : ℝ} {f g u v w p : Form n}
 
-/-- **Theorem 6.1 (6.2)**: `∂/∂z_j K_α = K_{α+1} ∂/∂ζ_j`. -/
+/-- **Theorem 6.1 (6.2)**: `∂/∂z_j K_α = K_{α+1} ∂/∂ζ_j`. Here `u` is the smooth
+representative of `K_α f`, which exists by Theorem 5.2. -/
 theorem theorem61_canonical (hα : 0 < α) (j : Fin n) (hf : SmoothUpTo (rhoBall n) f)
     (hu : SmoothUpTo (rhoBall n) u) (h : IsCanonical (rhoBall n) α f u) :
     IsCanonical (rhoBall n) (α + 1) (lieDz j f) (lieDz j u) := by sorry
@@ -364,7 +424,8 @@ end
 section
 variable {n : ℕ} {ρ : (Fin n → ℂ) → ℝ} {α : ℝ} {f g u v w p : Form n}
 
-/-- **Theorem 6.1 (6.1)**: `∂/∂z_j P_α = P_{α+1} ∂/∂ζ_j`, for forms of any degree. -/
+/-- **Theorem 6.1 (6.1)**: `∂/∂z_j P_α = P_{α+1} ∂/∂ζ_j`, for forms of any degree. Here `u` is
+the smooth representative of the projection, which exists by Theorem 5.2. -/
 theorem theorem61_proj (hα : 0 < α) (j : Fin n) (hf : SmoothUpTo (rhoBall n) f)
     (hu : SmoothUpTo (rhoBall n) u) (h : IsProj (rhoBall n) α f u) :
     IsProj (rhoBall n) (α + 1) (lieDz j f) (lieDz j u) := by sorry
@@ -392,6 +453,15 @@ end
 section
 variable {n : ℕ} {α : ℝ} {u v : Form n} {f g h : PQForm n}
 
+/-- `opQ` is `∂̄K_α` on `(p,q)`-forms with `q ≥ 1`. -/
+theorem opQ_eq_pqDbar_opK {p q : ℕ} (hα : 0 < α) (hf : PQSmooth f) (hq : 1 ≤ q)
+    (hd : IsBidegree p q f) : EqBall (opQ α f) (pqDbar (opK α f)) := by sorry
+
+end
+
+section
+variable {n : ℕ} {α : ℝ} {u v : Form n} {f g h : PQForm n}
+
 /-- The homotopy formula for `(p,q)`-forms, `q ≥ 1`. -/
 theorem homotopy_pq {p q : ℕ} (hα : 0 < α) (hf : PQSmooth f) (hq : 1 ≤ q)
     (hd : IsBidegree p q f) : EqBall (pqDbar (opK α f) + opK α (pqDbar f)) f := by sorry
@@ -399,9 +469,21 @@ theorem homotopy_pq {p q : ℕ} (hα : 0 < α) (hf : PQSmooth f) (hq : 1 ≤ q)
 end
 
 section
+variable {n : ℕ} {α : ℝ} {u v : Form n} {f g h : PQForm n}
+
+/-- The homotopy formula in every bidegree: `K_α ∂̄f = f - ∂̄K_α f`, and `K_α ∂̄f = f - P_α f` on
+`(p,0)`-forms. -/
+theorem homotopy_pq_proj (hα : 0 < α) (hf : PQSmooth f) :
+    EqBall (opK α (pqDbar f)) (f - opQ α f) := by sorry
+
+end
+
+section
 variable {n q : ℕ} {α : ℝ} {f g θ : PQForm n}
 
-/-- **Theorem 6.3 (a)**: `D_α` is a projection onto the `d`-closed forms, in every bidegree. -/
+/-- **Theorem 6.3 (a)**: `D_α` is a projection onto the forms with `∂f = 0` and `∂̄f = 0`; for a
+form of pure bidegree this is `df = 0`. The paper states it for `(q,q)`-forms; it holds in every
+bidegree, with `∂̄K_α` and `∂K̄_α` read as the projections `opQ` and `opQbar`. -/
 theorem theorem63_a (hα : 0 < α) (hf : PQSmooth f) :
     PQSmooth (opD α f) ∧ EqBall (pqD (opD α f)) 0 ∧ EqBall (pqDbar (opD α f)) 0 ∧
       (EqBall (pqD f) 0 → EqBall (pqDbar f) 0 → EqBall (opD α f) f) := by sorry
@@ -411,7 +493,9 @@ end
 section
 variable {n q : ℕ} {α : ℝ} {f g θ : PQForm n}
 
-/-- **Theorem 6.3 (b)**: `Π_α` is a projection onto the `∂∂̄`-closed forms, in every bidegree. -/
+/-- **Theorem 6.3 (b)**: `Π_α` is a projection onto the `∂∂̄`-closed forms.
+The paper states it for `(q,q)`-forms; it holds in every bidegree, with
+`∂̄K_α` and `∂K̄_α` read as the projections `opQ` and `opQbar`. -/
 theorem theorem63_b (hα : 0 < α) (hf : PQSmooth f) :
     PQSmooth (opPi α f) ∧ EqBall (pqD (pqDbar (opPi α f))) 0 ∧
       (EqBall (pqD (pqDbar f)) 0 → EqBall (opPi α f) f) := by sorry
@@ -421,7 +505,9 @@ end
 section
 variable {n q : ℕ} {α : ℝ} {f g θ : PQForm n}
 
-/-- **Theorem 6.3 (c), (6.4)**: `M_α(i∂∂̄u) = u - Π_α u`, in every bidegree. -/
+/-- **Theorem 6.3 (c), (6.4)**: `M_α(i∂∂̄u) = u - Π_α u`.
+The paper states it for `(q,q)`-forms; it holds in every bidegree, with
+`∂̄K_α` and `∂K̄_α` read as the projections `opQ` and `opQbar`. -/
 theorem theorem63_c1 (hα : 0 < α) (hf : PQSmooth f) :
     EqBall (opMdd α (Complex.I • pqD (pqDbar f))) (f - opPi α f) := by sorry
 
@@ -430,7 +516,8 @@ end
 section
 variable {n q : ℕ} {α : ℝ} {f g θ : PQForm n}
 
-/-- **Theorem 6.3 (c), (6.5)**: `i∂∂̄M_α θ = D_{α+1} θ = θ - R_{α+1} dθ`. -/
+/-- **Theorem 6.3 (c), (6.5)**: `i∂∂̄M_α θ = D_{α+1} θ = θ - R_{α+1} dθ`. The hypothesis
+`1 ≤ q` is not in the print, but it is necessary (NOTEBOOK N-101). -/
 theorem theorem63_c2 (hα : 0 < α) (hθ : PQSmooth θ) (hq : 1 ≤ q) (hd : IsBidegree q q θ) :
     EqBall (Complex.I • pqD (pqDbar (opMdd α θ))) (opD (α + 1) θ) ∧
       EqBall (opD (α + 1) θ) (θ - opRd (α + 1) θ) := by sorry
@@ -442,7 +529,8 @@ end
 section
 variable {n : ℕ} {α : ℝ} {F : ℝ → ℝ} {Q : Finset (Fin n)} {z : Fin n → ℂ} {f g : Form n}
 
-/-- **Remark 2**, sharpness of the hypothesis `1 ≤ α` of Proposition 3.4. -/
+/-- **Remark 2**, sharpness of the hypothesis `1 ≤ α` of Proposition 3.4. This holds for all
+`1 ≤ q ≤ n`, so the guess (3.7) of the paper is false (NOTEBOOK N-37). -/
 theorem remark2_sharp (hα0 : 0 < α) (hα1 : α < 1) {q : ℕ} (hq : 1 ≤ q) (hqn : q ≤ n) :
     ∃ f : Form n, IsDegree q f ∧ IsClosedL2 (rhoBall n) α f ∧
       (∀ φ : Form n, (∀ J, IsTest (dom (rhoBall n)) (φ J)) →

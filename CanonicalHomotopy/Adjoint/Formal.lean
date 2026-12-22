@@ -550,7 +550,8 @@ theorem isWeakDbar_iff_ip (hρ : IsDefining ρ) (hα : 0 < α) (hu : MemL2 ρ α
     sum_eq_single J (by intro K _ hK; simp [hgφ, hK, hz]) (by simp)] at h2
   simpa [hgφ] using h2
 
-/-- **Proposition 3.1**: `dbarStar` is the formal adjoint of `∂̄`. -/
+/-- **Proposition 3.1** on `(0,q)`-forms: `dbarStar` is the formal adjoint of `∂̄`. The formula of
+the paper is false on `(p,q)`-forms with `p, q ≥ 1` (NOTEBOOK N-20). -/
 theorem prop31 (hρ : IsDefining ρ) (hf : ∀ J, ContDiffOn ℝ 1 (f J) (dom ρ))
     (hg : ∀ J, IsTest (dom ρ) (g J)) : ip ρ α (dbar f) g = ip ρ α f (dbarStar ρ α g) := by
   have hD := isOpen_dom hρ
@@ -612,7 +613,7 @@ theorem isDefining_rhoBall (n : ℕ) : IsDefining (rhoBall n) where
     rw [h, dbarRho_rhoBall, h3] at h1
     simp at h1
 
-/-- In the ball `dbarStar` is `dbarStarBall`. -/
+/-- In the ball the formula of Proposition 3.1 is `dbarStarBall`. -/
 theorem dbarStar_rhoBall (α : ℝ) (f : Form n) : dbarStar (rhoBall n) α f = dbarStarBall α f := by
   have hg (z : Fin n → ℂ) (j : Fin n) : gradVec (rhoBall n) z j = conj (z j) := by
     simp [gradVec, betaMatrix_rhoBall, dbarRho_rhoBall, Matrix.one_apply]
