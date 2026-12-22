@@ -171,7 +171,7 @@ theorem tendsto_E2_polyN_nil (hα : 0 < α) (hF : ∀ i, IsPoly (F i))
   have hA0 : 0 < A := by positivity
   have key (i : ι) (ε : ℝ) (hε : ∀ J, ∀ z ∈ dom (rhoBall n), ‖F i J z‖ ≤ ε) :
       E2 α (polyN α (F i) J) ≤ C / A * ε ^ 2 := by
-    have h1 := E2_le_ip hα ((hF i).polyN (α := α)) J
+    have h1 := E2_le_ip hα (isPoly_polyN (α := α) (F i)) J
     have h2 := norm_polyN_le hα (hF i)
     have h3 := hb (F i) ε hε
     rw [div_mul_eq_mul_div, le_div_iff₀ hA0, hA]
@@ -203,7 +203,7 @@ theorem rot_wd_polyN (hα : 0 < α) (hf : IsPoly f) (j : Fin n) (D : List (Fin n
     (J : Finset (Fin n)) : rot j (wd D (polyN α f J)) = fun z ↦
       wd D (polyN α (lieRot j f) J) z +
         ((if j ∈ J then 1 else 0) + wdChar j D) * wd D (polyN α f J) z := by
-  have hN := (hf.polyN (α := α)).smooth
+  have hN := (isPoly_polyN (α := α) f).smooth
   rw [← lieRot_polyN hα hf j]
   ext z
   rw [rot_wd (hN J)]
@@ -237,13 +237,13 @@ theorem tendsto_E2_polyN (b : ℕ) : ∀ (k : ℕ) (D : List (Fin n ⊕ Fin n)),
       convert this using 3 with i
       · push_cast; ring
       · rw [← lieDz_polyN hα (hF i) j, wd_inl]
-        exact (wd_dz_comm (((hF i).polyN (α := α)).smooth J) j D).symm
+        exact (wd_dz_comm ((isPoly_polyN (α := α) (F i)).smooth J) j D).symm
     · have hk' : D.length = k := by simpa using hk
       have hs : 1 < α + ((k + 1 : ℕ) : ℝ) := by push_cast; linarith [Nat.cast_nonneg (α := ℝ) k]
       have hs' : α + ((k + 1 : ℕ) : ℝ) - 1 = α + k := by push_cast; ring
       have h0 : 0 ≤ α + (k : ℝ) := by positivity
-      have hN (i : ι) := contDiff_wd (((hF i).polyN (α := α)).smooth J) D
-      have hN' (i : ι) := contDiff_wd ((((hF i).lieRot j).polyN (α := α)).smooth J) D
+      have hN (i : ι) := contDiff_wd ((isPoly_polyN (α := α) (F i)).smooth J) D
+      have hN' (i : ι) := contDiff_wd ((isPoly_polyN (α := α) (lieRot j (F i))).smooth J) D
       have hb' : barCount D < b := by rw [← hb]; exact Nat.lt_succ_self _
       have t1 := ihb _ hb' (k + 1) (.inl j :: D) rfl (by simp [hk']) hα hF h J
       have t2 := ihb _ hb' k D rfl hk' hα hF h J
@@ -307,7 +307,7 @@ theorem tendsto_E2_polyN_sub (hα : 0 < α) (hF : ∀ i, IsPoly (F i))
     exact tendsto_E2_polyN _ _ D rfl rfl hα hF h J
   | succ k ih =>
     intro D
-    have hN (i : ι) := contDiff_wd (((hF i).polyN (α := α)).smooth J) D
+    have hN (i : ι) := contDiff_wd ((isPoly_polyN (α := α) (F i)).smooth J) D
     set s := max (α + (D.length + 1 : ℕ) - k) 2 with hs
     have h2 : 2 ≤ s := le_max_right _ _
     have e : max (α + D.length - (k + 1 : ℕ)) 0 = s - 2 := by
@@ -344,13 +344,13 @@ families that are null in `L²(dm)` with all derivatives. -/
 theorem null_polyN (hα : 0 < α) (hF : ∀ i, IsPoly (F i))
     (h : ∀ J, AllNull (UnifNull l) fun i ↦ F i J) (J : Finset (Fin n)) :
     AllNull (L2Null l) fun i ↦ polyN α (F i) J := by
-  refine ⟨fun i ↦ (((hF i).polyN (α := α)).smooth J).contDiffOn, fun D ↦ ?_⟩
+  refine ⟨fun i ↦ ((isPoly_polyN (α := α) (F i)).smooth J).contDiffOn, fun D ↦ ?_⟩
   obtain ⟨k, hk⟩ := exists_nat_ge (α + D.length)
   have := tendsto_E2_polyN_sub hα hF h J k D
   rw [max_eq_right (by linarith)] at this
   have h2 := ENNReal.tendsto_ofReal ((Real.continuous_sqrt.tendsto 0).comp this)
   rw [Real.sqrt_zero, ENNReal.ofReal_zero] at h2
   exact h2.congr fun i ↦
-    (eLpNorm_eq_E2 (contDiff_wd (((hF i).polyN (α := α)).smooth J) D).continuous).symm
+    (eLpNorm_eq_E2 (contDiff_wd ((isPoly_polyN (α := α) (F i)).smooth J) D).continuous).symm
 
 end CH

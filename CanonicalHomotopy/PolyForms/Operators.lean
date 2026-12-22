@@ -273,19 +273,19 @@ theorem boxBall_eq_zero_of_boxBall_boxBall (hα : 0 < α) (hw : IsPoly w)
     toForm_zero]
 
 /-- `N_α f` is a polynomial form for every `α`: it is `0` if the defining properties fail. -/
-theorem IsPoly.polyN (_hf : IsPoly f) : IsPoly (polyN α f) := by
+theorem isPoly_polyN (f : Form n) : IsPoly (polyN α f) := by
   rw [CH.polyN]
   split_ifs with h
   exacts [h.choose_spec.1, .zero]
 
-theorem IsPoly.polyK (hf : IsPoly f) : IsPoly (polyK α f) := hf.polyN.dbarStarBall
+theorem isPoly_polyK (f : Form n) : IsPoly (polyK α f) := (isPoly_polyN f).dbarStarBall
 
-theorem IsPoly.polyKstar (hf : IsPoly f) : IsPoly (polyKstar α f) := hf.polyN.dbar
+theorem isPoly_polyKstar (f : Form n) : IsPoly (polyKstar α f) := (isPoly_polyN f).dbar
 
-theorem IsPoly.polyHarm (hf : IsPoly f) : IsPoly (polyHarm α f) := hf.sub hf.polyN.boxBall
+theorem IsPoly.polyHarm (hf : IsPoly f) : IsPoly (polyHarm α f) := hf.sub (isPoly_polyN f).boxBall
 
 theorem IsPoly.polyProj (hf : IsPoly f) : IsPoly (polyProj α f) :=
-  hf.sub hf.polyKstar.dbarStarBall
+  hf.sub (isPoly_polyKstar f).dbarStarBall
 
 theorem polyN_mem_range (hα : 0 < α) (hf : IsPoly f) :
     ∃ w, IsPoly w ∧ polyN α f = boxBall α w := (polyN_spec hα hf).2.1
@@ -347,27 +347,27 @@ theorem polyN_smul (hα : 0 < α) (c : ℂ) (hf : IsPoly f) : polyN α (c • f)
 
 theorem polyK_add (hα : 0 < α) (hf : IsPoly f) (hg : IsPoly g) :
     polyK α (f + g) = polyK α f + polyK α g := by
-  rw [polyK, polyN_add hα hf hg, dbarStarBall_add_poly (hf.polyN) hg.polyN]; rfl
+  rw [polyK, polyN_add hα hf hg, dbarStarBall_add_poly (isPoly_polyN f) (isPoly_polyN g)]; rfl
 
 theorem polyK_smul (hα : 0 < α) (c : ℂ) (hf : IsPoly f) : polyK α (c • f) = c • polyK α f := by
-  rw [polyK, polyN_smul hα c hf, dbarStarBall_smul_poly c hf.polyN]; rfl
+  rw [polyK, polyN_smul hα c hf, dbarStarBall_smul_poly c (isPoly_polyN f)]; rfl
 
 theorem polyKstar_add (hα : 0 < α) (hf : IsPoly f) (hg : IsPoly g) :
     polyKstar α (f + g) = polyKstar α f + polyKstar α g := by
-  rw [polyKstar, polyN_add hα hf hg, dbar_add_poly (hf.polyN) hg.polyN]; rfl
+  rw [polyKstar, polyN_add hα hf hg, dbar_add_poly (isPoly_polyN f) (isPoly_polyN g)]; rfl
 
 theorem polyKstar_smul (hα : 0 < α) (c : ℂ) (hf : IsPoly f) :
     polyKstar α (c • f) = c • polyKstar α f := by
-  rw [polyKstar, polyN_smul hα c hf, dbar_smul_poly c hf.polyN]; rfl
+  rw [polyKstar, polyN_smul hα c hf, dbar_smul_poly c (isPoly_polyN f)]; rfl
 
 theorem polyProj_add (hα : 0 < α) (hf : IsPoly f) (hg : IsPoly g) :
     polyProj α (f + g) = polyProj α f + polyProj α g := by
   rw [polyProj, polyKstar_add hα hf hg,
-    dbarStarBall_add_poly (hf.polyKstar) hg.polyKstar, add_sub_add_comm]; rfl
+    dbarStarBall_add_poly (isPoly_polyKstar f) (isPoly_polyKstar g), add_sub_add_comm]; rfl
 
 theorem polyProj_smul (hα : 0 < α) (c : ℂ) (hf : IsPoly f) :
     polyProj α (c • f) = c • polyProj α f := by
-  rw [polyProj, polyKstar_smul hα c hf, dbarStarBall_smul_poly c hf.polyKstar, ← smul_sub]
+  rw [polyProj, polyKstar_smul hα c hf, dbarStarBall_smul_poly c (isPoly_polyKstar f), ← smul_sub]
   rfl
 
 /-- `P_α f` vanishes in positive degree. -/
@@ -483,8 +483,8 @@ theorem dbar_polyK (hα : 0 < α) (hf : IsPoly f) (h0 : f ∅ = 0) :
   rw [polyProj_eq, polyHarm_eq_zero hα hf h0, add_zero]
 
 theorem dbar_polyProj (hα : 0 < α) (hf : IsPoly f) : dbar (polyProj α f) = 0 := by
-  rw [polyProj_eq, dbar_add_poly hf.polyK.dbar hf.polyHarm,
-    dbar_dbar_of_isPoly hf.polyK, dbar_polyHarm hα hf, add_zero]
+  rw [polyProj_eq, dbar_add_poly (isPoly_polyK f).dbar hf.polyHarm,
+    dbar_dbar_of_isPoly (isPoly_polyK f), dbar_polyHarm hα hf, add_zero]
 
 /-- `∂̄*_α K*_α f = f - Π_α f`. -/
 theorem dbarStarBall_polyKstar (f : Form n) :
@@ -516,9 +516,9 @@ theorem polyProj_of_dbar_eq_zero (hα : 0 < α) (hf : IsPoly f) (h0 : dbar f = 0
     polyProj α f = f := by
   rw [polyProj, polyKstar_eq hα hf, h0, polyN_zero hα, dbarStarBall_zero_poly, sub_zero]
 
-theorem dbarStarBall_polyK (hf : IsPoly f) :
+theorem dbarStarBall_polyK (f : Form n) :
     dbarStarBall α (polyK α f) = 0 :=
-  dbarStarBall_dbarStarBall hf.polyN
+  dbarStarBall_dbarStarBall (isPoly_polyN f)
 
 /-- The homotopy formula on polynomial forms. -/
 theorem polyK_homotopy (hα : 0 < α) (hf : IsPoly f) :
@@ -567,42 +567,41 @@ theorem ip_polyN_left (hα : 0 < α) (hf : IsPoly f) (hg : IsPoly g) :
       ip (rhoBall n) α (polyN α f) (boxBall α (polyN α g)) := by
     obtain ⟨w, hw, hw'⟩ := polyN_mem_range hα hf
     conv_lhs => rw [← boxBall_polyN_add (α := α) g]
-    rw [ip_add_right_poly hα hg.polyN.boxBall (hg.polyHarm) hf.polyN, hw',
+    rw [ip_add_right_poly hα (isPoly_polyN g).boxBall (hg.polyHarm) (isPoly_polyN f), hw',
       ip_boxBall_left hα hw hg.polyHarm, boxBall_polyHarm hα hg, ip_zero,
       add_zero]
   have hρ := isDefining_rhoBall n
-  rw [key hf hg, ← ip_boxBall_left hα (hf.polyN) hg.polyN, ← ip_conj_symm hρ,
+  rw [key hf hg, ← ip_boxBall_left hα (isPoly_polyN f) (isPoly_polyN g), ← ip_conj_symm hρ,
     ← key hg hf, ip_conj_symm hρ]
 
 theorem ip_polyK_left (hα : 0 < α) (hf : IsPoly f) (hg : IsPoly g) :
     ip (rhoBall n) α (polyK α f) g = ip (rhoBall n) α f (polyKstar α g) := by
-  rw [polyK, ip_dbarStarBall_left hα hf.polyN hg, ip_polyN_left hα hf hg.dbar,
+  rw [polyK, ip_dbarStarBall_left hα (isPoly_polyN f) hg, ip_polyN_left hα hf hg.dbar,
     polyKstar_eq hα hg]
 
 /-- `Π_α f` is orthogonal to `∂̄*_α K*_α g`. -/
-theorem ip_polyProj_dbarStarBall (hα : 0 < α) (hf : IsPoly f) (hg : IsPoly g) :
+theorem ip_polyProj_dbarStarBall (hα : 0 < α) (hf : IsPoly f) (g : Form n) :
     ip (rhoBall n) α (polyProj α f) (dbarStarBall α (polyKstar α g)) = 0 := by
-  rw [← ip_dbar_left hα hf.polyProj hg.polyKstar, dbar_polyProj hα hf, zero_ip]
+  rw [← ip_dbar_left hα hf.polyProj (isPoly_polyKstar g), dbar_polyProj hα hf, zero_ip]
 
 theorem ip_polyProj_left (hα : 0 < α) (hf : IsPoly f) (hg : IsPoly g) :
     ip (rhoBall n) α (polyProj α f) g = ip (rhoBall n) α f (polyProj α g) := by
-  have h2 {f g : Form n} (hf : IsPoly f) (hg : IsPoly g) :
-      ip (rhoBall n) α (polyProj α f) (dbarStarBall α (polyKstar α g)) = 0 :=
-    ip_polyProj_dbarStarBall hα hf hg
   have hρ := isDefining_rhoBall n
   conv_lhs => rw [← polyProj_add_dbarStarBall (α := α) g]
   conv_rhs => rw [← polyProj_add_dbarStarBall (α := α) f]
-  rw [ip_add_right_poly hα (hg.polyProj) hg.polyKstar.dbarStarBall hf.polyProj,
-    h2 hf hg, ip_add_left_poly hα (hf.polyProj) hf.polyKstar.dbarStarBall
-      hg.polyProj, ← ip_conj_symm hρ (polyProj α g) (dbarStarBall α _), h2 hg hf, map_zero]
+  rw [ip_add_right_poly hα (hg.polyProj) (isPoly_polyKstar g).dbarStarBall hf.polyProj,
+    ip_polyProj_dbarStarBall hα hf g,
+    ip_add_left_poly hα (hf.polyProj) (isPoly_polyKstar f).dbarStarBall hg.polyProj,
+    ← ip_conj_symm hρ (polyProj α g) (dbarStarBall α _),
+    ip_polyProj_dbarStarBall hα hg f, map_zero]
 
 /-- `|□N f|² ≤ |f|²`. -/
 theorem norm_boxBall_polyN_add (hα : 0 < α) (hf : IsPoly f) :
     (ip (rhoBall n) α f f).re =
       (ip (rhoBall n) α (boxBall α (polyN α f)) (boxBall α (polyN α f))).re +
         (ip (rhoBall n) α (polyHarm α f) (polyHarm α f)).re := by
-  rw [← ip_add_self_of_orth hα hf.polyN.boxBall hf.polyHarm, boxBall_polyN_add]
-  rw [ip_boxBall_left hα (hf.polyN) hf.polyHarm, boxBall_polyHarm hα hf,
+  rw [← ip_add_self_of_orth hα (isPoly_polyN f).boxBall hf.polyHarm, boxBall_polyN_add]
+  rw [ip_boxBall_left hα (isPoly_polyN f) hf.polyHarm, boxBall_polyHarm hα hf,
     ip_zero]
 
 /-- The spectral gap on the range of `□_α`. -/
@@ -616,8 +615,8 @@ theorem gap_polyN (hα : 0 < α) (hf : IsPoly f) :
 theorem norm_dbar_polyN_add (hα : 0 < α) (hf : IsPoly f) :
     α * ((ip (rhoBall n) α (polyKstar α f) (polyKstar α f)).re +
       (ip (rhoBall n) α (polyK α f) (polyK α f)).re) ≤ (ip (rhoBall n) α f f).re := by
-  have h1 := spectral_gap hα (hf.polyN (α := α))
-  rw [ip_boxBall_self hα hf.polyN, Complex.add_re] at h1
+  have h1 := spectral_gap hα (isPoly_polyN (α := α) f)
+  rw [ip_boxBall_self hα (isPoly_polyN f), Complex.add_re] at h1
   have h2 := norm_boxBall_polyN_add hα hf
   have h3 := ip_self_nonneg_poly hα (hf.polyHarm (α := α))
   simp only [polyK, polyKstar]
@@ -627,7 +626,7 @@ theorem norm_dbar_polyN_add (hα : 0 < α) (hf : IsPoly f) :
 theorem norm_polyN_le (hα : 0 < α) (hf : IsPoly f) :
     α ^ 2 * (ip (rhoBall n) α (polyN α f) (polyN α f)).re ≤ (ip (rhoBall n) α f f).re := by
   have h1 := gap_polyN hα hf
-  have h2 := spectral_gap hα (hf.polyN (α := α))
+  have h2 := spectral_gap hα (isPoly_polyN (α := α) f)
   have h3 := norm_boxBall_polyN_add hα hf
   have h4 := ip_self_nonneg_poly hα (hf.polyHarm (α := α))
   have h5 := mul_le_mul_of_nonneg_left h1 hα.le
@@ -638,28 +637,28 @@ theorem norm_polyN_le (hα : 0 < α) (hf : IsPoly f) :
 theorem norm_polyK_le (hα : 0 < α) (hf : IsPoly f) :
     α * (ip (rhoBall n) α (polyK α f) (polyK α f)).re ≤ (ip (rhoBall n) α f f).re := by
   have h1 := norm_dbar_polyN_add hα hf
-  have h2 := mul_nonneg hα.le (ip_self_nonneg_poly hα (hf.polyKstar (α := α)))
+  have h2 := mul_nonneg hα.le (ip_self_nonneg_poly hα (isPoly_polyKstar (α := α) f))
   linarith
 
 /-- `‖K*_α‖² ≤ 1/α`. -/
 theorem norm_polyKstar_le (hα : 0 < α) (hf : IsPoly f) :
     α * (ip (rhoBall n) α (polyKstar α f) (polyKstar α f)).re ≤ (ip (rhoBall n) α f f).re := by
   have h1 := norm_dbar_polyN_add hα hf
-  have h2 := mul_nonneg hα.le (ip_self_nonneg_poly hα (hf.polyK (α := α)))
+  have h2 := mul_nonneg hα.le (ip_self_nonneg_poly hα (isPoly_polyK (α := α) f))
   linarith
 
 theorem norm_polyProj_le (hα : 0 < α) (hf : IsPoly f) :
     (ip (rhoBall n) α (polyProj α f) (polyProj α f)).re ≤ (ip (rhoBall n) α f f).re := by
-  have h2 := ip_add_self_of_orth hα (hf.polyProj) hf.polyKstar.dbarStarBall
-    (ip_polyProj_dbarStarBall hα hf hf)
+  have h2 := ip_add_self_of_orth hα (hf.polyProj) (isPoly_polyKstar f).dbarStarBall
+    (ip_polyProj_dbarStarBall hα hf f)
   rw [polyProj_add_dbarStarBall] at h2
-  have h3 := ip_self_nonneg_poly hα ((hf.polyKstar (α := α)).dbarStarBall (α := α))
+  have h3 := ip_self_nonneg_poly hα ((isPoly_polyKstar (α := α) f).dbarStarBall (α := α))
   linarith
 
 theorem norm_polyHarm_le (hα : 0 < α) (hf : IsPoly f) :
     (ip (rhoBall n) α (polyHarm α f) (polyHarm α f)).re ≤ (ip (rhoBall n) α f f).re := by
   have h1 := norm_boxBall_polyN_add hα hf
-  have h2 := ip_self_nonneg_poly hα ((hf.polyN (α := α)).boxBall (α := α))
+  have h2 := ip_self_nonneg_poly hα ((isPoly_polyN (α := α) f).boxBall (α := α))
   linarith
 
 /-! ### Commutation with `∂/∂z_j`, for every `α > 0` -/
@@ -671,21 +670,21 @@ theorem lieDz_polyN (hα : 0 < α) (hf : IsPoly f) (j : Fin n) :
 
 theorem lieDz_polyK (hα : 0 < α) (hf : IsPoly f) (j : Fin n) :
     lieDz j (polyK α f) = polyK (α + 1) (lieDz j f) := by
-  rw [polyK, lieDz_dbarStarBall_poly hf.polyN, lieDz_polyN hα hf, polyK]
+  rw [polyK, lieDz_dbarStarBall_poly (isPoly_polyN f), lieDz_polyN hα hf, polyK]
 
 theorem lieDz_polyKstar (hα : 0 < α) (hf : IsPoly f) (j : Fin n) :
     lieDz j (polyKstar α f) = polyKstar (α + 1) (lieDz j f) := by
-  rw [polyKstar, lieDz_dbar_poly hf.polyN, lieDz_polyN hα hf, polyKstar]
+  rw [polyKstar, lieDz_dbar_poly (isPoly_polyN f), lieDz_polyN hα hf, polyKstar]
 
 theorem lieDz_polyHarm (hα : 0 < α) (hf : IsPoly f) (j : Fin n) :
     lieDz j (polyHarm α f) = polyHarm (α + 1) (lieDz j f) := by
-  rw [polyHarm, lieDz_sub_poly hf hf.polyN.boxBall, lieDz_boxBall hf.polyN,
+  rw [polyHarm, lieDz_sub_poly hf (isPoly_polyN f).boxBall, lieDz_boxBall (isPoly_polyN f),
     lieDz_polyN hα hf, polyHarm]
 
 theorem lieDz_polyProj (hα : 0 < α) (hf : IsPoly f) (j : Fin n) :
     lieDz j (polyProj α f) = polyProj (α + 1) (lieDz j f) := by
-  rw [polyProj, lieDz_sub_poly hf hf.polyKstar.dbarStarBall,
-    lieDz_dbarStarBall_poly hf.polyKstar, lieDz_polyKstar hα hf, polyProj]
+  rw [polyProj, lieDz_sub_poly hf (isPoly_polyKstar f).dbarStarBall,
+    lieDz_dbarStarBall_poly (isPoly_polyKstar f), lieDz_polyKstar hα hf, polyProj]
 
 /-! ### Dependence on `α` -/
 
