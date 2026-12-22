@@ -426,7 +426,7 @@ theorem tendsto_integral_radial_sub {F : (Fin n → ℂ) → ℝ}
   have hbound : ∀ᵐ z ∂volume.restrict (dom (rhoBall n)),
       ‖(1 - nsq z) ^ (ℓ - 1) * (F z - F (proj z))‖ ≤
         η * (1 - nsq z) ^ (ℓ - 1) + 2 * M / δ := by
-    filter_upwards [ae_restrict_mem measurableSet_dom, ae_ne_zero hn] with z hz hz0
+    filter_upwards [ae_restrict_mem measurableSet_domBall, ae_ne_zero hn] with z hz hz0
     exact norm_weight_mul_sub_le hM (zero_le_one.trans hM0) hη0.le hδ0 hδ hℓ (mem_dom_iff.1 hz) hz0
   have hi := norm_integral_le_of_norm_le
     ((hw.const_mul η).add (integrable_const (2 * M / δ))) hbound
@@ -465,7 +465,7 @@ theorem tendsto_integral_sphereMeasure {F : (Fin n → ℂ) → ℝ}
   have hℓ : 0 < ℓ := hℓ0
   have hFw : IntegrableOn (fun z ↦ (1 - nsq z) ^ (ℓ - 1) * F z) (dom (rhoBall n)) := by
     refine (integrableOn_weight_mul hℓ (measurable_indicator_ball hF) (M := M) fun z ↦ ?_).congr_fun
-      (fun z hz ↦ ?_) measurableSet_dom
+      (fun z hz ↦ ?_) measurableSet_domBall
     · by_cases hz : z ∈ {z : Fin n → ℂ | nsq z ≤ 1}
       · rw [indicator_of_mem hz]; exact hM z hz
       · rw [indicator_of_notMem hz, abs_zero]

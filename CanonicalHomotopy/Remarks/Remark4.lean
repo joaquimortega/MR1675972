@@ -303,11 +303,11 @@ private theorem norm_bracket_le {ζ z : Fin n → ℂ} (hζ : rhoBall n ζ < 0) 
           rw [norm_mul]
           exact (mul_le_of_le_one_right (norm_nonneg _) (hz1 j)).trans (hdc j)
       _ = _ := by simp
-  have w1 := Kernel.norm_wedge_le zero_le_one hzc he I
-  have w2 := Kernel.norm_wedge_le zero_le_one hζc he I
-  have w3 := Kernel.norm_wedge_le hd0 hdc he I
-  have w4 := Kernel.norm_wedge_le hd0 hdc
-    (Kernel.norm_wedge_le zero_le_one hζc (Kernel.norm_contract_le zero_le_one hz1 he)) I
+  have w1 := norm_wedge_le zero_le_one hzc he I
+  have w2 := norm_wedge_le zero_le_one hζc he I
+  have w3 := norm_wedge_le hd0 hdc he I
+  have w4 := norm_wedge_le hd0 hdc
+    (norm_wedge_le zero_le_one hζc (Kernel.norm_contract_le zero_le_one hz1 he)) I
   have n1 : ‖(P₁ : ℂ) - p‖ ≤ B₁ * d := by
     rw [← Complex.ofReal_sub, Complex.norm_real]; exact h1
   have n2 : ‖(P₂ : ℂ) - p‖ ≤ B₂ * d := by

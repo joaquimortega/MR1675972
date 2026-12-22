@@ -120,6 +120,13 @@ theorem contract_sum {ι : Type*} (s : Finset ι) (V : ι → Finset (Fin n) →
   | empty => simp
   | insert i s hi ih => rw [sum_insert hi, sum_insert hi, contract_add, ih]
 
+theorem wedge_sum {ι : Type*} (s : Finset ι) (V : ι → Finset (Fin n) → ℂ) :
+    wedge a (∑ i ∈ s, V i) = ∑ i ∈ s, wedge a (V i) := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simp
+  | insert i s hi ih => rw [sum_insert hi, sum_insert hi, wedge_add, ih]
+
 theorem sum_contract {ι : Type*} (s : Finset ι) (A : ι → Fin n → ℂ) :
     contract (∑ i ∈ s, A i) v = ∑ i ∈ s, contract (A i) v := by
   classical
@@ -204,12 +211,10 @@ theorem wedge_single_wedge_single (j k : Fin n) (v : Finset (Fin n) → ℂ) :
 
 theorem wedge_wedge (a b : Fin n → ℂ) (v : Finset (Fin n) → ℂ) :
     wedge a (wedge b v) = -wedge b (wedge a v) := by
-  have hs (c : Fin n → ℂ) (V : Fin n → Finset (Fin n) → ℂ) :
-      wedge c (∑ i, V i) = ∑ i, wedge c (V i) := by
-    ext J; simp only [wedge, Finset.sum_apply, mul_sum]; exact sum_comm
-  rw [wedge_eq_sum a, wedge_eq_sum a v, hs, ← sum_neg_distrib]
+  rw [wedge_eq_sum a, wedge_eq_sum a v, wedge_sum, ← sum_neg_distrib]
   refine sum_congr rfl fun j _ ↦ ?_
-  rw [wedge_smul, wedge_eq_sum b v, hs, wedge_eq_sum b (wedge _ v), ← smul_neg, ← sum_neg_distrib]
+  rw [wedge_smul, wedge_eq_sum b v, wedge_sum, wedge_eq_sum b (wedge _ v), ← smul_neg,
+    ← sum_neg_distrib]
   congr 1
   refine sum_congr rfl fun k _ ↦ ?_
   rw [wedge_smul, wedge_single_wedge_single, smul_neg]
@@ -240,10 +245,7 @@ theorem contract_single_wedge_single (j k : Fin n) (v : Finset (Fin n) → ℂ) 
 /-- `a⌟(b ∧ v) = ⟨a, b⟩ v - b ∧ (a⌟v)`. -/
 theorem contract_wedge (a b : Fin n → ℂ) (v : Finset (Fin n) → ℂ) :
     contract a (wedge b v) = (∑ j, a j * b j) • v - wedge b (contract a v) := by
-  have hs (c : Fin n → ℂ) (V : Fin n → Finset (Fin n) → ℂ) :
-      wedge c (∑ i, V i) = ∑ i, wedge c (V i) := by
-    ext J; simp only [wedge, Finset.sum_apply, mul_sum]; exact sum_comm
-  rw [contract_eq_sum a, contract_eq_sum a v, hs, sum_smul, ← sum_sub_distrib]
+  rw [contract_eq_sum a, contract_eq_sum a v, wedge_sum, sum_smul, ← sum_sub_distrib]
   refine sum_congr rfl fun j _ ↦ ?_
   rw [wedge_smul, wedge_eq_sum b v, contract_sum, wedge_eq_sum b (contract _ v), mul_smul,
     ← smul_sub]
@@ -403,6 +405,66 @@ theorem sum_orderEmbOfFin {m : ℕ} (J : Finset (Fin n)) (hJ : #J = m) (F : Fin 
   conv_lhs => rw [← map_orderEmbOfFin_univ J hJ, sum_map]
   rfl
 
+private theorem card_erase_orderEmbOfFin {I J : Finset (Fin n)} (hc : #J = #I + 1)
+    (b : Fin (#I + 1)) : #(J.erase (J.orderEmbOfFin hc b)) = #I := by
+  have := card_erase_add_one (orderEmbOfFin_mem J hc b)
+  omega
+
+/-- The row expansion for `j ∈ I`: a determinant with two equal rows. -/
+private theorem sum_sgn_mul_gramMatrix_of_mem (G : Matrix (Fin n) (Fin n) ℂ) {j : Fin n}
+    {I J : Finset (Fin n)} (hc : #J = #I + 1) (h : j ∈ I) :
+    ∑ b, sgn (J.orderEmbOfFin hc b) J * G j (J.orderEmbOfFin hc b) *
+      gramMatrix G I (J.erase (J.orderEmbOfFin hc b)) = 0 := by
+  have hcard := card_erase_orderEmbOfFin hc
+  obtain ⟨a, ha⟩ : j ∈ Set.range (I.orderEmbOfFin rfl) := by
+    rw [range_orderEmbOfFin]; exact h
+  have h0 := det_zero_of_row_eq (Fin.succ_ne_zero a).symm
+    (M := G.submatrix (Fin.cons j (I.orderEmbOfFin rfl)) (J.orderEmbOfFin hc))
+    (by ext b; simp [ha])
+  rw [det_succ_row_zero] at h0
+  rw [← h0]
+  refine sum_congr rfl fun b _ ↦ ?_
+  rw [sgn_orderEmbOfFin, gramMatrix_eq_det G rfl (hcard b)]
+  simp only [submatrix_apply, Fin.cons_zero, submatrix_submatrix]
+  congr 2
+  ext x y
+  simp [orderEmbOfFin_erase J hc b (hcard b)]
+
+/-- The row expansion for `j ∉ I`: the Laplace expansion of the minor of `insert j I`. -/
+private theorem sum_sgn_mul_gramMatrix_of_notMem (G : Matrix (Fin n) (Fin n) ℂ) {j : Fin n}
+    {I J : Finset (Fin n)} (hc : #J = #I + 1) (h : j ∉ I) :
+    ∑ b, sgn (J.orderEmbOfFin hc b) J * G j (J.orderEmbOfFin hc b) *
+      gramMatrix G I (J.erase (J.orderEmbOfFin hc b)) =
+        sgn j I * gramMatrix G (insert j I) J := by
+  have hcard := card_erase_orderEmbOfFin hc
+  have hI : #(insert j I) = #I + 1 := card_insert_of_notMem h
+  obtain ⟨p, hp⟩ : j ∈ Set.range ((insert j I).orderEmbOfFin hI) := by
+    rw [range_orderEmbOfFin]; simp
+  have hsg : sgn j I = (-1) ^ (p : ℕ) := by
+    rw [← sgn_insert_self, ← sgn_orderEmbOfFin _ hI, hp]
+  have hI' : #((insert j I).erase ((insert j I).orderEmbOfFin hI p)) = #I := by
+    rw [hp, erase_insert h]
+  have hrow (x : Fin #I) : (insert j I).orderEmbOfFin hI (p.succAbove x) =
+      I.orderEmbOfFin rfl x := by
+    rw [← orderEmbOfFin_erase _ hI p hI']
+    congr 1
+    simp [hp, erase_insert h]
+  rw [gramMatrix_eq_det G hI hc, det_succ_row _ p, mul_sum]
+  refine sum_congr rfl fun b _ ↦ ?_
+  rw [sgn_orderEmbOfFin, gramMatrix_eq_det G rfl (hcard b), hsg, pow_add]
+  have hsq : ((-1 : ℂ) ^ (p : ℕ)) * (-1) ^ (p : ℕ) = 1 := by simp [← mul_pow]
+  have hdet : (G.submatrix (I.orderEmbOfFin rfl)
+      ((J.erase (J.orderEmbOfFin hc b)).orderEmbOfFin (hcard b))).det =
+      ((G.submatrix ((insert j I).orderEmbOfFin hI) (J.orderEmbOfFin hc)).submatrix
+        p.succAbove b.succAbove).det := by
+    congr 1
+    ext x y
+    simp [orderEmbOfFin_erase J hc b (hcard b), hrow]
+  rw [hdet, submatrix_apply, hp]
+  linear_combination (-(-1 : ℂ) ^ (b : ℕ) * G j (J.orderEmbOfFin hc b) *
+    ((G.submatrix ((insert j I).orderEmbOfFin hI) (J.orderEmbOfFin hc)).submatrix
+        p.succAbove b.succAbove).det) * hsq
+
 /-- Expansion of a minor of `G` along the row `j`. The sum vanishes for `j ∈ I`: it is the
 expansion of a determinant with two equal rows. -/
 theorem sum_sgn_mul_gramMatrix (G : Matrix (Fin n) (Fin n) ℂ) (j : Fin n)
@@ -420,50 +482,10 @@ theorem sum_sgn_mul_gramMatrix (G : Matrix (Fin n) (Fin n) ℂ) (j : Fin n)
       rw [gramMatrix_eq_zero, mul_zero]
       have := card_erase_add_one hk
       omega
-  have hcard (b) : #(J.erase (J.orderEmbOfFin hc b)) = #I := by
-    have := card_erase_add_one (orderEmbOfFin_mem J hc b); omega
   rw [sum_orderEmbOfFin J hc]
   split_ifs with h
-  · obtain ⟨a, ha⟩ : j ∈ Set.range (I.orderEmbOfFin rfl) := by
-      rw [range_orderEmbOfFin]; exact h
-    have h0 := det_zero_of_row_eq (Fin.succ_ne_zero a).symm
-      (M := G.submatrix (Fin.cons j (I.orderEmbOfFin rfl)) (J.orderEmbOfFin hc))
-      (by ext b; simp [ha])
-    rw [det_succ_row_zero] at h0
-    rw [← h0]
-    refine sum_congr rfl fun b _ ↦ ?_
-    rw [sgn_orderEmbOfFin, gramMatrix_eq_det G rfl (hcard b)]
-    simp only [submatrix_apply, Fin.cons_zero, submatrix_submatrix]
-    congr 2
-    ext x y
-    simp [orderEmbOfFin_erase J hc b (hcard b)]
-  · have hI : #(insert j I) = #I + 1 := card_insert_of_notMem h
-    obtain ⟨p, hp⟩ : j ∈ Set.range ((insert j I).orderEmbOfFin hI) := by
-      rw [range_orderEmbOfFin]; simp
-    have hsg : sgn j I = (-1) ^ (p : ℕ) := by
-      rw [← sgn_insert_self, ← sgn_orderEmbOfFin _ hI, hp]
-    have hI' : #((insert j I).erase ((insert j I).orderEmbOfFin hI p)) = #I := by
-      rw [hp, erase_insert h]
-    have hrow (x : Fin #I) : (insert j I).orderEmbOfFin hI (p.succAbove x) =
-        I.orderEmbOfFin rfl x := by
-      rw [← orderEmbOfFin_erase _ hI p hI']
-      congr 1
-      simp [hp, erase_insert h]
-    rw [gramMatrix_eq_det G hI hc, det_succ_row _ p, mul_sum]
-    refine sum_congr rfl fun b _ ↦ ?_
-    rw [sgn_orderEmbOfFin, gramMatrix_eq_det G rfl (hcard b), hsg, pow_add]
-    have hsq : ((-1 : ℂ) ^ (p : ℕ)) * (-1) ^ (p : ℕ) = 1 := by simp [← mul_pow]
-    have hdet : (G.submatrix (I.orderEmbOfFin rfl)
-        ((J.erase (J.orderEmbOfFin hc b)).orderEmbOfFin (hcard b))).det =
-        ((G.submatrix ((insert j I).orderEmbOfFin hI) (J.orderEmbOfFin hc)).submatrix
-          p.succAbove b.succAbove).det := by
-      congr 1
-      ext x y
-      simp [orderEmbOfFin_erase J hc b (hcard b), hrow]
-    rw [hdet, submatrix_apply, hp]
-    linear_combination (-(-1 : ℂ) ^ (b : ℕ) * G j (J.orderEmbOfFin hc b) *
-      ((G.submatrix ((insert j I).orderEmbOfFin hI) (J.orderEmbOfFin hc)).submatrix
-          p.succAbove b.succAbove).det) * hsq
+  · exact sum_sgn_mul_gramMatrix_of_mem G hc h
+  · exact sum_sgn_mul_gramMatrix_of_notMem G hc h
 
 /-! ### `wedge` and `contract` are adjoint -/
 

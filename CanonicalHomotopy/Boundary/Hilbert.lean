@@ -25,38 +25,17 @@ variable {n : ℕ} {ρ : (Fin n → ℂ) → ℝ} {f g h u v p : Form n}
 
 /-! ## The norm of `L²_b` -/
 
-private theorem hilbert_ipB_add_right (hρ : IsDefining ρ) (hf : MemL2B ρ f) (hg : MemL2B ρ g)
-    (hh : MemL2B ρ h) : ipB ρ f (g + h) = ipB ρ f g + ipB ρ f h := by
-  rw [← ipB_conj_symm hρ (g + h) f, ipB_add_left hρ hg hh hf, map_add, ipB_conj_symm hρ,
-    ipB_conj_symm hρ]
-
-private theorem hilbert_ipB_smul_right (hρ : IsDefining ρ) (c : ℂ) (f g : Form n) :
-    ipB ρ f (c • g) = conj c * ipB ρ f g := by
-  rw [← ipB_conj_symm hρ (c • g) f, ipB_smul_left, map_mul, ipB_conj_symm hρ]
-
 /-- `(h, h)_b` is the integral of the norm of the integrand. -/
 private theorem hilbert_re_ipB (hρ : IsDefining ρ) (h : Form n) :
     (ipB ρ h h).re = ((n - 1).factorial : ℝ) / (2 ^ n * Real.pi ^ n) *
       ∫ x, ‖densityB ρ h h x‖ ∂bdryMeasure ρ := by
-  have h1 : densityB ρ h h =ᵐ[bdryMeasure ρ] fun x ↦ ((‖densityB ρ h h x‖ : ℝ) : ℂ) := by
-    filter_upwards [ae_mem_frontier ρ] with x hx
-    have hβ := hρ.posDef x (frontier_subset_closure hx)
-    have : 0 ≤ densityB ρ h h x :=
-      mul_nonneg (formInner_self_nonneg hβ.inv.posSemidef _)
-        (mul_nonneg (by positivity) hβ.det_pos.le)
-    exact (Complex.norm_of_nonneg' this).symm
+  have h1 := densityB_self_ae_eq_norm hρ h
   rw [ipB, integral_congr_ae h1, integral_complex_ofReal, ← Complex.ofReal_mul,
     Complex.ofReal_re]
 
-private theorem hilbert_const_pos (n : ℕ) :
-    (0 : ℝ) < ((n - 1).factorial : ℝ) / (2 ^ n * Real.pi ^ n) := by
-  have := Nat.factorial_pos (n - 1)
-  have := Real.pi_pos
-  positivity
-
 private theorem hilbert_nonneg (hρ : IsDefining ρ) (h : Form n) : 0 ≤ (ipB ρ h h).re := by
   rw [hilbert_re_ipB hρ]
-  exact mul_nonneg (hilbert_const_pos n).le (integral_nonneg fun _ ↦ norm_nonneg _)
+  exact mul_nonneg (ipB_const_pos n).le (integral_nonneg fun _ ↦ norm_nonneg _)
 
 private theorem hilbert_memLp (hρ : IsDefining ρ) (hf : MemL2B ρ f) :
     MemLp (fun x ↦ tang ρ f x) 2 (bdryMeasure ρ) :=
@@ -68,9 +47,9 @@ private theorem hilbert_equiv (hρ : IsDefining ρ) :
       ∫ x, ‖tang ρ h x‖ ^ 2 ∂bdryMeasure ρ ≤ A * (ipB ρ h h).re ∧
         (ipB ρ h h).re ≤ B * ∫ x, ‖tang ρ h x‖ ^ 2 ∂bdryMeasure ρ := by
   obtain ⟨C, hC⟩ := exists_sq_norm_le_formInner hρ
-  obtain ⟨C', hC'0, hC'⟩ := space_exists_norm_densityB_le hρ
+  obtain ⟨C', hC'0, hC'⟩ := exists_norm_densityB_le_norm_tang hρ
   set c := ((n - 1).factorial : ℝ) / (2 ^ n * Real.pi ^ n) with hc
-  have hc0 : 0 < c := hilbert_const_pos n
+  have hc0 : 0 < c := ipB_const_pos n
   refine ⟨|C| / c, c * C', div_nonneg (abs_nonneg _) hc0.le, mul_nonneg hc0.le hC'0,
     fun h hh ↦ ?_⟩
   have hi := (memLp_two_iff_integrable_sq_norm (hilbert_memLp hρ hh).aestronglyMeasurable).1
@@ -102,6 +81,25 @@ private theorem hilbert_norm_toLp_sq {α E : Type*} [MeasurableSpace α] {μ : M
   rw [ENNReal.toReal_ofReal (Real.rpow_nonneg h0 _), ← Real.rpow_natCast, ← Real.rpow_mul h0]
   norm_num
 
+/-- A function on `∂D` which is annihilated by `∂̄ρ ∧` is of the form `∂̄ρ ∧ f`. -/
+private theorem exists_tang_ae_eq (hρ : IsDefining ρ)
+    {V : (Fin n → ℂ) → Finset (Fin n) → ℂ}
+    (hV : ∀ᵐ x ∂bdryMeasure ρ, wedge (dbarRho ρ x) (V x) = 0) :
+    ∃ f : Form n, ∀ᵐ x ∂bdryMeasure ρ, tang ρ f x = V x := by
+  set f : Form n := fun J x ↦ (∑ j, star (dbarRho ρ x) j * dbarRho ρ x j)⁻¹ *
+    contract (star (dbarRho ρ x)) (V x) J
+  refine ⟨f, ?_⟩
+  filter_upwards [hV, ae_mem_frontier ρ] with x hw hxf
+  set a := dbarRho ρ x with ha
+  have hs : ∑ j, star a j * a j ≠ 0 := by
+    have h0 : a ≠ 0 := dbarRho_ne_zero hρ hxf
+    have h1 := dotProduct_star_self_eq_zero (v := a)
+    exact fun h ↦ h0 (h1.1 h)
+  have h2 := contract_wedge (star a) a (V x)
+  rw [hw, contract_zero, eq_comm, sub_eq_zero] at h2
+  have h3 : (f · x) = (∑ j, star a j * a j)⁻¹ • contract (star a) (V x) := rfl
+  rw [tang, ← ha, h3, wedge_smul, ← h2, inv_smul_smul₀ hs]
+
 /-- `L²_b` is complete: a Cauchy sequence for `(,)_b` converges. -/
 theorem exists_tendsto_ipB (hρ : IsDefining ρ) {F : ℕ → Form n} (hF : ∀ k, MemL2B ρ (F k))
     (hc : ∀ ε > 0, ∃ N, ∀ k ≥ N, ∀ l ≥ N, (ipB ρ (F k - F l) (F k - F l)).re < ε) :
@@ -127,31 +125,20 @@ theorem exists_tendsto_ipB (hρ : IsDefining ρ) {F : ℕ → Form n} (hF : ∀ 
   obtain ⟨ns, -, hae⟩ := (tendstoInMeasure_of_tendsto_Lp hV).exists_seq_tendsto_ae
   have hGae : ∀ᵐ x ∂bdryMeasure ρ, ∀ k, G k x = tang ρ (F k) x :=
     ae_all_iff.2 fun k ↦ (hm k).coeFn_toLp
-  set f : Form n := fun J x ↦ (∑ j, star (dbarRho ρ x) j * dbarRho ρ x j)⁻¹ *
-    contract (star (dbarRho ρ x)) (V x) J
-  have htf : ∀ᵐ x ∂bdryMeasure ρ, tang ρ f x = V x := by
-    filter_upwards [hae, hGae, ae_mem_frontier ρ] with x hx hx' hxf
-    set a := dbarRho ρ x with ha
-    have hw : wedge a (V x) = 0 := by
-      have hc : Continuous fun v : Finset (Fin n) → ℂ ↦ wedge a v := by
-        unfold wedge
-        fun_prop
-      have h1 := (hc.tendsto (V x)).comp hx
-      have h2 : ((fun v ↦ wedge a v) ∘ fun i ↦ G (ns i) x) = fun _ ↦ 0 := by
-        funext i
-        simp only [Function.comp_apply, hx', tang, ← ha, wedge_self]
-      rw [h2] at h1
-      exact tendsto_nhds_unique h1 tendsto_const_nhds
-    have hs : ∑ j, star a j * a j ≠ 0 := by
-      have h0 : a ≠ 0 := dbarRho_ne_zero hρ hxf
-      have h1 := dotProduct_star_self_eq_zero (v := a)
-      exact fun h ↦ h0 (h1.1 h)
-    have h2 := contract_wedge (star a) a (V x)
-    rw [hw, contract_zero, eq_comm, sub_eq_zero] at h2
-    have h3 : (f · x) = (∑ j, star a j * a j)⁻¹ • contract (star a) (V x) := rfl
-    rw [tang, ← ha, h3, wedge_smul, ← h2, inv_smul_smul₀ hs]
+  have hw : ∀ᵐ x ∂bdryMeasure ρ, wedge (dbarRho ρ x) (V x) = 0 := by
+    filter_upwards [hae, hGae] with x hx hx'
+    have hc : Continuous fun v : Finset (Fin n) → ℂ ↦ wedge (dbarRho ρ x) v := by
+      unfold wedge
+      fun_prop
+    have h1 := (hc.tendsto (V x)).comp hx
+    have h2 : ((fun v ↦ wedge (dbarRho ρ x) v) ∘ fun i ↦ G (ns i) x) = fun _ ↦ 0 := by
+      funext i
+      simp only [Function.comp_apply, hx', tang, wedge_self]
+    rw [h2] at h1
+    exact tendsto_nhds_unique h1 tendsto_const_nhds
+  obtain ⟨f, htf⟩ := exists_tang_ae_eq hρ hw
   have hfm : MemL2B ρ f := by
-    refine (space_memL2B_iff hρ).2 fun K ↦ ?_
+    refine (memL2B_iff_memLp_tang hρ).2 fun K ↦ ?_
     exact ((Lp.memLp V).eval K).ae_eq (htf.mono fun x hx ↦ congrFun hx.symm K)
   refine ⟨f, hfm, ?_⟩
   have h0 : Tendsto (fun k ↦ B * dist (G k) V ^ 2) atTop (𝓝 0) := by
@@ -181,8 +168,8 @@ private theorem hilbert_seminorm (hρ : IsDefining ρ) (hf : MemL2B ρ f) (hg : 
     { inner := fun a b ↦ ipB ρ b.val a.val
       conj_inner_symm := fun a b ↦ ipB_conj_symm hρ _ _
       re_inner_nonneg := fun a ↦ hilbert_nonneg hρ _
-      add_left := fun a b c ↦ hilbert_ipB_add_right hρ c.property a.property b.property
-      smul_left := fun a b r ↦ hilbert_ipB_smul_right hρ r _ _ }
+      add_left := fun a b c ↦ ipB_add_right hρ c.property a.property b.property
+      smul_left := fun a b r ↦ ipB_smul_right hρ r _ _ }
   let : SeminormedAddCommGroup E := InnerProductSpace.Core.toSeminormedAddCommGroup (𝕜 := ℂ)
   let : InnerProductSpace ℂ E := InnerProductSpace.ofCore core
   have hn : ∀ a : E, ‖a‖ = √(ipB ρ a.val a.val).re := fun _ ↦ rfl
@@ -196,34 +183,35 @@ private theorem hilbert_seminorm (hρ : IsDefining ρ) (hf : MemL2B ρ f) (hg : 
 private theorem hilbert_ipB_self_sub_comm (hρ : IsDefining ρ) (f g : Form n) :
     (ipB ρ (f - g) (f - g)).re = (ipB ρ (g - f) (g - f)).re := by
   have e : g - f = (-1 : ℂ) • (f - g) := by rw [neg_one_smul, neg_sub]
-  rw [e, ipB_smul_left, hilbert_ipB_smul_right hρ]
+  rw [e, ipB_smul_left, ipB_smul_right hρ]
   simp
 
-/-- Orthogonal projection on a closed subspace of `L²_b`, given by a predicate. -/
-theorem exists_projB (hρ : IsDefining ρ) {P : Form n → Prop} (hP : ∀ f, P f → MemL2B ρ f)
-    (h0 : P 0) (hadd : ∀ f g, P f → P g → P (f + g)) (hsmul : ∀ (c : ℂ) f, P f → P (c • f))
-    (hcl : ∀ (F : ℕ → Form n) f, (∀ k, P (F k)) → MemL2B ρ f →
-      Tendsto (fun k ↦ (ipB ρ (F k - f) (F k - f)).re) atTop (𝓝 0) → P f)
-    (hf : MemL2B ρ f) : ∃ p, P p ∧ ∀ g, P g → ipB ρ (f - p) g = 0 := by
+/-- The parallelogram law in `L²_b`. -/
+private theorem hilbert_parallelogram (hρ : IsDefining ρ) {a b : Form n} (ha : MemL2B ρ a)
+    (hb : MemL2B ρ b) :
+    (ipB ρ (a + b) (a + b)).re + (ipB ρ (a - b) (a - b)).re =
+      2 * (ipB ρ a a).re + 2 * (ipB ρ b b).re := by
+  have h1 (x : Form n) (hx : MemL2B ρ x) : ipB ρ x (a + b) = ipB ρ x a + ipB ρ x b :=
+    ipB_add_right hρ hx ha hb
+  have h2 (x : Form n) (hx : MemL2B ρ x) : ipB ρ x (a - b) = ipB ρ x a - ipB ρ x b :=
+    ipB_sub_right hρ hx ha hb
+  rw [h1 _ (ha.add hρ hb), h2 _ (ha.sub hρ hb), ipB_add_left hρ ha hb ha,
+    ipB_add_left hρ ha hb hb, ipB_sub_left hρ ha hb ha, ipB_sub_left hρ ha hb hb]
+  simp only [Complex.add_re, Complex.sub_re]
+  ring
+
+/-- A minimizing sequence for the distance from `f` to a subspace is a Cauchy sequence. -/
+private theorem hilbert_cauchy_of_minimizing (hρ : IsDefining ρ) {P : Form n → Prop}
+    (hP : ∀ f, P f → MemL2B ρ f) (hadd : ∀ f g, P f → P g → P (f + g))
+    (hsmul : ∀ (c : ℂ) f, P f → P (c • f)) (hf : MemL2B ρ f) {d : ℝ}
+    (hd : ∀ g, P g → d ≤ (ipB ρ (f - g) (f - g)).re) {G : ℕ → Form n} (hGP : ∀ k, P (G k))
+    (hG : ∀ k : ℕ, (ipB ρ (f - G k) (f - G k)).re < d + 1 / (k + 1)) :
+    ∀ ε > 0, ∃ M, ∀ k ≥ M, ∀ l ≥ M, (ipB ρ (G k - G l) (G k - G l)).re < ε := by
   set N : Form n → ℝ := fun h ↦ (ipB ρ h h).re with hN
-  set S : Set ℝ := (fun g ↦ N (f - g)) '' {g | P g}
-  have hSne : S.Nonempty := ⟨_, 0, h0, rfl⟩
-  have hSb : BddBelow S := ⟨0, by
-    rintro _ ⟨g, _, rfl⟩
-    exact hilbert_nonneg hρ _⟩
-  set d := sInf S
-  have hdle : ∀ g, P g → d ≤ N (f - g) := fun g hg ↦ csInf_le hSb ⟨g, hg, rfl⟩
-  have hex : ∀ k : ℕ, ∃ g, P g ∧ N (f - g) < d + 1 / (k + 1) := fun k ↦ by
-    obtain ⟨_, ⟨g, hg, rfl⟩, h⟩ :=
-      exists_lt_of_csInf_lt hSne (lt_add_of_pos_right d (Nat.one_div_pos_of_nat (n := k)))
-    exact ⟨g, hg, h⟩
-  choose G hGP hG using hex
   have hGm (k) := hP _ (hGP k)
   have hpar : ∀ k l, N (G k - G l) ≤ 2 / (k + 1) + 2 / (l + 1) := fun k l ↦ by
     set a := f - G k with ha
     set b := f - G l with hb
-    have ham : MemL2B ρ a := hf.sub hρ (hGm k)
-    have hbm : MemL2B ρ b := hf.sub hρ (hGm l)
     set c : ℂ := (2 : ℂ)⁻¹ with hc
     set q := c • (G k + G l) with hq
     have hqP : P q := hsmul _ _ (hadd _ _ (hGP k) (hGP l))
@@ -232,72 +220,65 @@ theorem exists_projB (hρ : IsDefining ρ) {P : Form n → Prop} (hP : ∀ f, P 
       abel
     have h4 : N (a + b) = 4 * N (f - q) := by
       simp only [hN]
-      rw [hsum, ipB_smul_left, hilbert_ipB_smul_right hρ, map_ofNat, ← mul_assoc,
-        Complex.mul_re]
+      rw [hsum, ipB_smul_left, ipB_smul_right hρ, map_ofNat, ← mul_assoc, Complex.mul_re]
       norm_num
-    have hlaw : N (a + b) + N (a - b) = 2 * N a + 2 * N b := by
-      have h1 : ∀ x : Form n, MemL2B ρ x → ipB ρ x (a + b) = ipB ρ x a + ipB ρ x b :=
-        fun x hx ↦ hilbert_ipB_add_right hρ hx ham hbm
-      have h2 : ∀ x : Form n, MemL2B ρ x → ipB ρ x (a - b) = ipB ρ x a - ipB ρ x b :=
-        fun x hx ↦ ipB_sub_right hρ hx ham hbm
-      simp only [hN]
-      rw [h1 _ (ham.add hρ hbm), h2 _ (ham.sub hρ hbm), ipB_add_left hρ ham hbm ham,
-        ipB_add_left hρ ham hbm hbm, ipB_sub_left hρ ham hbm ham, ipB_sub_left hρ ham hbm hbm]
-      simp only [Complex.add_re, Complex.sub_re]
-      ring
+    have hlaw : N (a + b) + N (a - b) = 2 * N a + 2 * N b :=
+      hilbert_parallelogram hρ (hf.sub hρ (hGm k)) (hf.sub hρ (hGm l))
     have hab : N (a - b) = N (G k - G l) := by
       have e : a - b = G l - G k := by rw [ha, hb]; abel
       rw [e]
       exact hilbert_ipB_self_sub_comm hρ _ _
-    have h5 := hdle q hqP
+    have h5 := hd q hqP
     have h6 : N a < d + 1 / (k + 1) := hG k
     have h7 : N b < d + 1 / (l + 1) := hG l
     have e1 : (2 : ℝ) / (k + 1) = 2 * (1 / (k + 1)) := by ring
     have e2 : (2 : ℝ) / (l + 1) = 2 * (1 / (l + 1)) := by ring
     linarith
-  have hcau : ∀ ε > 0, ∃ M, ∀ k ≥ M, ∀ l ≥ M, (ipB ρ (G k - G l) (G k - G l)).re < ε := by
-    intro ε hε
-    obtain ⟨M, hM⟩ := exists_nat_one_div_lt (div_pos hε (by norm_num : (0 : ℝ) < 4))
-    refine ⟨M, fun k hk l hl ↦ (hpar k l).trans_lt ?_⟩
-    have h1 : ∀ i ≥ M, (2 : ℝ) / (i + 1) < ε / 2 := fun i hi ↦ by
-      have h2 : (1 : ℝ) / (i + 1) ≤ 1 / (M + 1) := Nat.one_div_le_one_div hi
-      have e : (2 : ℝ) / (i + 1) = 2 * (1 / (i + 1)) := by ring
-      linarith
-    linarith [h1 k hk, h1 l hl]
-  obtain ⟨p, hpm, hp⟩ := exists_tendsto_ipB hρ hGm hcau
-  have hPp : P p := hcl G p hGP hpm hp
-  have hmin : N (f - p) ≤ d := by
-    have h1 : ∀ k : ℕ, √(N (f - p)) ≤ √(d + 1 / (k + 1)) + √(N (G k - p)) := fun k ↦ by
-      have h := (hilbert_seminorm hρ (hf.sub hρ (hGm k)) ((hGm k).sub hρ hpm)).2
-      rw [sub_add_sub_cancel] at h
-      exact h.trans (add_le_add (Real.sqrt_le_sqrt (hG k).le) le_rfl)
-    have h2 : Tendsto (fun k : ℕ ↦ √(d + 1 / (k + 1)) + √(N (G k - p))) atTop
-        (𝓝 (√(d + 0) + √0)) :=
-      ((tendsto_one_div_add_atTop_nhds_zero_nat.const_add d).sqrt).add hp.sqrt
-    rw [add_zero, Real.sqrt_zero, add_zero] at h2
-    have h3 := ge_of_tendsto' h2 h1
-    exact (Real.sqrt_le_sqrt_iff (le_csInf hSne fun _ ⟨g, _, h⟩ ↦
-      h ▸ hilbert_nonneg hρ _)).1 h3
-  refine ⟨p, hPp, fun g hg ↦ ?_⟩
-  set a := f - p with ha
-  have ham : MemL2B ρ a := hf.sub hρ hpm
-  have hgm := hP g hg
+  intro ε hε
+  obtain ⟨M, hM⟩ := exists_nat_one_div_lt (div_pos hε (by norm_num : (0 : ℝ) < 4))
+  refine ⟨M, fun k hk l hl ↦ (hpar k l).trans_lt ?_⟩
+  have h1 : ∀ i ≥ M, (2 : ℝ) / (i + 1) < ε / 2 := fun i hi ↦ by
+    have h2 : (1 : ℝ) / (i + 1) ≤ 1 / (M + 1) := Nat.one_div_le_one_div hi
+    have e : (2 : ℝ) / (i + 1) = 2 * (1 / (i + 1)) := by ring
+    linarith
+  linarith [h1 k hk, h1 l hl]
+
+/-- The limit of a minimizing sequence attains the minimum. -/
+private theorem hilbert_le_of_minimizing (hρ : IsDefining ρ) (hf : MemL2B ρ f)
+    (hp : MemL2B ρ p) {d : ℝ} (hd : 0 ≤ d) {G : ℕ → Form n} (hGm : ∀ k, MemL2B ρ (G k))
+    (hG : ∀ k : ℕ, (ipB ρ (f - G k) (f - G k)).re < d + 1 / (k + 1))
+    (ht : Tendsto (fun k ↦ (ipB ρ (G k - p) (G k - p)).re) atTop (𝓝 0)) :
+    (ipB ρ (f - p) (f - p)).re ≤ d := by
+  set N : Form n → ℝ := fun h ↦ (ipB ρ h h).re
+  have h1 : ∀ k : ℕ, √(N (f - p)) ≤ √(d + 1 / (k + 1)) + √(N (G k - p)) := fun k ↦ by
+    have h := (hilbert_seminorm hρ (hf.sub hρ (hGm k)) ((hGm k).sub hρ hp)).2
+    rw [sub_add_sub_cancel] at h
+    exact h.trans (add_le_add (Real.sqrt_le_sqrt (hG k).le) le_rfl)
+  have h2 : Tendsto (fun k : ℕ ↦ √(d + 1 / (k + 1)) + √(N (G k - p))) atTop
+      (𝓝 (√(d + 0) + √0)) :=
+    ((tendsto_one_div_add_atTop_nhds_zero_nat.const_add d).sqrt).add ht.sqrt
+  rw [add_zero, Real.sqrt_zero, add_zero] at h2
+  exact (Real.sqrt_le_sqrt_iff hd).1 (ge_of_tendsto' h2 h1)
+
+/-- If `a` has minimal norm on the line `a - ℂ g`, then `a` is orthogonal to `g`. -/
+private theorem hilbert_ipB_eq_zero_of_minimal (hρ : IsDefining ρ) {a : Form n}
+    (ha : MemL2B ρ a) (hg : MemL2B ρ g)
+    (h : ∀ c : ℂ, (ipB ρ a a).re ≤ (ipB ρ (a - c • g) (a - c • g)).re) : ipB ρ a g = 0 := by
+  set N : Form n → ℝ := fun h ↦ (ipB ρ h h).re with hN
   set z := ipB ρ a g with hz
   by_contra hz0
   set r : ℝ := (N g + 1)⁻¹ with hr
   have hNg : 0 ≤ N g := hilbert_nonneg hρ g
   have hr0 : 0 < r := inv_pos.2 (by linarith)
   set c : ℂ := r * z with hc
-  have hcg := hgm.const_smul c
-  have h1 : d ≤ N (a - c • g) := by
-    have h := hdle (p + c • g) (hadd _ _ hPp (hsmul _ _ hg))
-    rwa [show f - (p + c • g) = a - c • g by rw [ha]; abel] at h
+  have hcg := hg.const_smul c
+  have h1 : N a ≤ N (a - c • g) := h c
   have h2 : N (a - c • g) = N a - 2 * r * Complex.normSq z + r ^ 2 * Complex.normSq z * N g := by
     have hza : ipB ρ g a = conj z := (ipB_conj_symm hρ a g).symm
     simp only [hN]
-    rw [ipB_sub_right hρ (ham.sub hρ hcg) ham hcg, ipB_sub_left hρ ham hcg ham,
-      ipB_sub_left hρ ham hcg hcg, hilbert_ipB_smul_right hρ, hilbert_ipB_smul_right hρ,
-      ipB_smul_left, ipB_smul_left, ← hz, hza, hc]
+    rw [ipB_sub_right hρ (ha.sub hρ hcg) ha hcg, ipB_sub_left hρ ha hcg ha,
+      ipB_sub_left hρ ha hcg hcg, ipB_smul_right hρ, ipB_smul_right hρ, ipB_smul_left,
+      ipB_smul_left, ← hz, hza, hc]
     simp only [map_mul, Complex.conj_ofReal, Complex.sub_re, Complex.mul_re, Complex.mul_im,
       Complex.conj_re, Complex.conj_im, Complex.ofReal_re, Complex.ofReal_im,
       Complex.normSq_apply]
@@ -308,28 +289,38 @@ theorem exists_projB (hρ : IsDefining ρ) {P : Form n → Prop} (hP : ∀ f, P 
     linarith
   nlinarith [mul_lt_mul_of_pos_left h4 h3]
 
+/-- Orthogonal projection on a closed subspace of `L²_b`, given by a predicate. -/
+theorem exists_projB (hρ : IsDefining ρ) {P : Form n → Prop} (hP : ∀ f, P f → MemL2B ρ f)
+    (h0 : P 0) (hadd : ∀ f g, P f → P g → P (f + g)) (hsmul : ∀ (c : ℂ) f, P f → P (c • f))
+    (hcl : ∀ (F : ℕ → Form n) f, (∀ k, P (F k)) → MemL2B ρ f →
+      Tendsto (fun k ↦ (ipB ρ (F k - f) (F k - f)).re) atTop (𝓝 0) → P f)
+    (hf : MemL2B ρ f) : ∃ p, P p ∧ ∀ g, P g → ipB ρ (f - p) g = 0 := by
+  set N : Form n → ℝ := fun h ↦ (ipB ρ h h).re
+  set S : Set ℝ := (fun g ↦ N (f - g)) '' {g | P g}
+  have hSne : S.Nonempty := ⟨_, 0, h0, rfl⟩
+  have hSb : BddBelow S := ⟨0, by
+    rintro _ ⟨g, _, rfl⟩
+    exact hilbert_nonneg hρ _⟩
+  set d := sInf S
+  have hd0 : 0 ≤ d := le_csInf hSne fun _ ⟨g, _, h⟩ ↦ h ▸ hilbert_nonneg hρ _
+  have hdle : ∀ g, P g → d ≤ N (f - g) := fun g hg ↦ csInf_le hSb ⟨g, hg, rfl⟩
+  have hex : ∀ k : ℕ, ∃ g, P g ∧ N (f - g) < d + 1 / (k + 1) := fun k ↦ by
+    obtain ⟨_, ⟨g, hg, rfl⟩, h⟩ :=
+      exists_lt_of_csInf_lt hSne (lt_add_of_pos_right d (Nat.one_div_pos_of_nat (n := k)))
+    exact ⟨g, hg, h⟩
+  choose G hGP hG using hex
+  have hGm (k) := hP _ (hGP k)
+  obtain ⟨p, hpm, hp⟩ := exists_tendsto_ipB hρ hGm
+    (hilbert_cauchy_of_minimizing hρ hP hadd hsmul hf hdle hGP hG)
+  have hPp : P p := hcl G p hGP hpm hp
+  have hmin : N (f - p) ≤ d := hilbert_le_of_minimizing hρ hf hpm hd0 hGm hG hp
+  refine ⟨p, hPp, fun g hg ↦ ?_⟩
+  refine hilbert_ipB_eq_zero_of_minimal hρ (hf.sub hρ hpm) (hP g hg) fun c ↦ ?_
+  have h := hdle (p + c • g) (hadd _ _ hPp (hsmul _ _ hg))
+  rw [show f - (p + c • g) = f - p - c • g by abel] at h
+  exact hmin.trans h
+
 /-! ## The operators `P_b`, `S_b` and `K_b` -/
-
-private theorem hilbert_weak_smul (h : IsWeakDbarB ρ u f) (c : ℂ) :
-    IsWeakDbarB ρ (c • u) (c • f) := by
-  intro φ hφ K
-  have e1 : (fun x ↦ tang ρ (c • f) x K * φ x) = fun x ↦ c * (tang ρ f x K * φ x) := by
-    funext x
-    rw [tang_smul, Pi.smul_apply, smul_eq_mul, mul_assoc]
-  have e2 : (fun x ↦ wedge (fun j ↦ dzbar j φ x) (tang ρ (c • u) x) K) =
-      fun x ↦ c * wedge (fun j ↦ dzbar j φ x) (tang ρ u x) K := by
-    funext x
-    rw [tang_smul, wedge_smul, Pi.smul_apply, smul_eq_mul]
-  rw [e1, e2, integral_const_mul, integral_const_mul, h φ hφ K]
-
-private theorem hilbert_weak_zero : IsWeakDbarB ρ (0 : Form n) 0 := by
-  have h : IsWeakDbarB ρ ((0 : ℂ) • (0 : Form n)) ((0 : ℂ) • (0 : Form n)) := by
-    intro φ _ K
-    have h0 : ∀ x, tang ρ (0 : Form n) x = 0 := fun x ↦ wedge_zero _
-    have h1 : ∀ x, wedge (fun j ↦ dzbar j φ x) (0 : Finset (Fin n) → ℂ) K = 0 := fun x ↦ by
-      rw [wedge_zero, Pi.zero_apply]
-    simp [h0, h1]
-  rwa [zero_smul] at h
 
 /-- Convergence in `L²_b` implies convergence of `∂̄ρ ∧ F` in `L¹`. -/
 private theorem hilbert_tendsto_L1 (hρ : IsDefining ρ) {H : ℕ → Form n}
@@ -374,29 +365,19 @@ private theorem hilbert_closed_of_tendsto (hρ : IsDefining ρ) {F : ℕ → For
     (hF : ∀ k, IsClosedB ρ (F k)) (hf : MemL2B ρ f)
     (h : Tendsto (fun k ↦ (ipB ρ (F k - f) (F k - f)).re) atTop (𝓝 0)) : IsClosedB ρ f := by
   refine ⟨hf, fun φ hφ K ↦ ?_⟩
-  have h0 : ∀ x, tang ρ (0 : Form n) x = 0 := fun x ↦ wedge_zero _
-  simp only [h0, Pi.zero_apply, zero_mul, integral_zero]
-  have hdφ (j) : Continuous (dzbar j φ) :=
-    (contDiff_iff_contDiffAt.2 fun z ↦
-      contDiffAt_dzbar (m := ∞) hφ.contDiffAt le_rfl).continuous
+  simp only [tang_zero, Pi.zero_apply, zero_mul, integral_zero]
+  have hdφ (j : Fin n) : Continuous (dzbar j φ) :=
+    (contDiff_dzbar (m := ∞) hφ (by simp)).continuous
   have hbd (j) : ∃ C, ∀ x ∈ closure (dom ρ), ‖dzbar j φ x‖ ≤ C :=
     (isCompact_closure_dom hρ).exists_bound_of_continuousOn (hdφ j).continuousOn
   choose C hC using hbd
   have hH (k) := (hF k).1.sub hρ hf
-  -- the integrals of the right hand side
-  have hint : ∀ u : Form n, MemL2B ρ u → Integrable
-      (fun x ↦ wedge (fun j ↦ dzbar j φ x) (tang ρ u x) K) (bdryMeasure ρ) := fun u hu ↦ by
-    unfold wedge
-    refine integrable_finsetSum _ fun j _ ↦ ?_
-    have h1 : Integrable (fun x ↦ tang ρ u x (K.erase j) * dzbar j φ x) (bdryMeasure ρ) :=
-      (hu.integrable_tang hρ _).mul_of_top_left (space_memLp_top hρ (hdφ j).continuousOn)
-    refine (h1.const_mul (sgn j K)).congr (Eventually.of_forall fun x ↦ ?_)
-    ring
+  have hint (u : Form n) (hu : MemL2B ρ u) := integrable_wedge_dzbar_tang hρ hu hφ K
   set W : ℝ := ∑ j ∈ K, ‖sgn j K‖ * |C j| with hW
   have hle : ∀ k, ‖∫ x, wedge (fun j ↦ dzbar j φ x) (tang ρ f x) K ∂bdryMeasure ρ‖ ≤
       W * ∫ x, ‖tang ρ (F k - f) x‖ ∂bdryMeasure ρ := fun k ↦ by
     have h1 := (hF k).2 φ hφ K
-    simp only [h0, Pi.zero_apply, zero_mul, integral_zero] at h1
+    simp only [tang_zero, Pi.zero_apply, zero_mul, integral_zero] at h1
     have h2 : ∫ x, wedge (fun j ↦ dzbar j φ x) (tang ρ (F k - f) x) K ∂bdryMeasure ρ =
         -∫ x, wedge (fun j ↦ dzbar j φ x) (tang ρ f x) K ∂bdryMeasure ρ := by
       have e : (fun x ↦ wedge (fun j ↦ dzbar j φ x) (tang ρ (F k - f) x) K) =
@@ -425,35 +406,35 @@ theorem exists_isProjB (hρ : IsDefining ρ) (hf : MemL2B ρ f) : ∃ p, IsProjB
   have hadd : ∀ a b : Form n, IsClosedB ρ a → IsClosedB ρ b → IsClosedB ρ (a + b) := by
     intro a b ha hb
     refine ⟨ha.1.add hρ hb.1, ?_⟩
-    have h := ha.2.sub hρ (hilbert_weak_smul hb.2 (-1)) ha.1 MemL2B.zero
+    have h := ha.2.sub hρ (hb.2.smul (-1)) ha.1 MemL2B.zero
       (hb.1.const_smul _) (MemL2B.zero.const_smul _)
     simpa only [neg_one_smul, sub_neg_eq_add, neg_zero, add_zero, sub_zero] using h
   have hsmul : ∀ (c : ℂ) (a : Form n), IsClosedB ρ a → IsClosedB ρ (c • a) := fun c a ha ↦ by
     refine ⟨ha.1.const_smul c, ?_⟩
-    have h := hilbert_weak_smul ha.2 c
+    have h := ha.2.smul c
     rwa [smul_zero] at h
   obtain ⟨p, hp, h⟩ := exists_projB hρ (P := IsClosedB ρ) (fun _ h ↦ h.1)
-    ⟨MemL2B.zero, hilbert_weak_zero⟩ hadd hsmul
+    ⟨MemL2B.zero, isWeakDbarB_zero_zero⟩ hadd hsmul
     (fun _ _ hF hf' ht ↦ hilbert_closed_of_tendsto hρ hF hf' ht) hf
   exact ⟨p, hf, hp, hf.sub hρ hp.1, h⟩
 
 /-- The projection `S_b f` onto `Ker ∂̄*_b` exists for every `f ∈ L²_b` (p. 251). -/
 theorem exists_isSzegoB (hρ : IsDefining ρ) (hf : MemL2B ρ f) : ∃ s, IsSzegoB ρ f s := by
   have hP : ∀ s : Form n, IsAdjointDbarB ρ s 0 ↔ MemL2B ρ s ∧ ∀ u v, MemL2B ρ u → MemL2B ρ v →
-      IsWeakDbarB ρ u v → ipB ρ v s = 0 := fun s ↦ space_isAdjointDbarB_zero_iff hρ
+      IsWeakDbarB ρ u v → ipB ρ v s = 0 := fun s ↦ isAdjointDbarB_zero_iff hρ
   have h0 : IsAdjointDbarB ρ (0 : Form n) 0 := (hP _).2 ⟨MemL2B.zero, fun u v _ _ _ ↦ by
-    have h := hilbert_ipB_smul_right hρ 0 v (0 : Form n)
+    have h := ipB_smul_right hρ 0 v (0 : Form n)
     rwa [zero_smul, map_zero, zero_mul] at h⟩
   have hadd : ∀ a b : Form n, IsAdjointDbarB ρ a 0 → IsAdjointDbarB ρ b 0 →
       IsAdjointDbarB ρ (a + b) 0 := fun a b ha hb ↦ by
     rw [hP] at ha hb ⊢
     refine ⟨ha.1.add hρ hb.1, fun u v hu hv huv ↦ ?_⟩
-    rw [hilbert_ipB_add_right hρ hv ha.1 hb.1, ha.2 u v hu hv huv, hb.2 u v hu hv huv, add_zero]
+    rw [ipB_add_right hρ hv ha.1 hb.1, ha.2 u v hu hv huv, hb.2 u v hu hv huv, add_zero]
   have hsmul : ∀ (c : ℂ) (a : Form n), IsAdjointDbarB ρ a 0 → IsAdjointDbarB ρ (c • a) 0 :=
       fun c a ha ↦ by
     rw [hP] at ha ⊢
     refine ⟨ha.1.const_smul c, fun u v hu hv huv ↦ ?_⟩
-    rw [hilbert_ipB_smul_right hρ, ha.2 u v hu hv huv, mul_zero]
+    rw [ipB_smul_right hρ, ha.2 u v hu hv huv, mul_zero]
   have hcl : ∀ (F : ℕ → Form n) (s : Form n), (∀ k, IsAdjointDbarB ρ (F k) 0) → MemL2B ρ s →
       Tendsto (fun k ↦ (ipB ρ (F k - s) (F k - s)).re) atTop (𝓝 0) →
       IsAdjointDbarB ρ s 0 := fun F s hF hs ht ↦ by

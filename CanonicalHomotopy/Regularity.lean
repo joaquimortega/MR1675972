@@ -77,7 +77,7 @@ theorem dbarStarBall_sub (hf : SmoothB f) (hg : SmoothB g) :
 theorem SmoothB.dbarStarBall (hf : SmoothB f) : SmoothB (dbarStarBall α f) := fun _ ↦
   ContDiffOn.sum fun j _ ↦ contDiffOn_const.mul
     ((ContDiffOn.dz j isOpen_domBall (hf _)).neg.add ((contDiff_conj_coord j).contDiffOn.mul
-      ((ContDiffOn.sum fun k _ ↦ (contDiff_coord k).contDiffOn.mul
+      ((ContDiffOn.sum fun k _ ↦ (contDiff_apply ℝ (fun _ ↦ ℂ) k).contDiffOn.mul
         (ContDiffOn.dz k isOpen_domBall (hf _))).add (contDiffOn_const.mul (hf _)))))
 
 theorem boxBall_sub (hf : SmoothB f) (hg : SmoothB g) :
@@ -156,7 +156,7 @@ theorem exists_limit_polyN (hα : 0 < α) {p : ℕ → Form n} (hp : ∀ k, IsPo
   have e (k l : ℕ) : polyN α (p k - p l) = polyN α (p k) - polyN α (p l) := by
     rw [eq_sub_iff_add_eq, ← polyN_add hα ((hp k).sub (hp l)) (hp l), sub_add_cancel]
   choose v hv hv' using fun J ↦ exists_limit (u := fun k ↦ polyN α (p k) J)
-    (fun k ↦ ((hp k).polyN hα).smooth J) (by
+    (fun k ↦ ((hp k).polyN (α := α)).smooth J) (by
       simp only [e] at hN
       exact hN J)
   exact ⟨v, hv, hv'⟩
@@ -168,7 +168,7 @@ theorem exists_box (hα : 0 < α) (hf : SmoothUpTo (rhoBall n) f) :
   obtain ⟨p, hp, h0, h⟩ := exists_poly_approx_smooth hf
   obtain ⟨v, hv, hv'⟩ := exists_limit_polyN hα hp h
   have hQ := isNullClass_L2 (n := n) (atTop : Filter ℕ)
-  have hN (k : ℕ) := ((hp k).polyN hα).smooth
+  have hN (k : ℕ) := ((hp k).polyN (α := α)).smooth
   have sbox : SmoothB (boxBall α v) := fun J ↦
     (hv.smoothB.dbarStarBall.dbar J).add (hv.smoothB.dbar.dbarStarBall J)
   have sh : SmoothB (f - boxBall α v) := fun J ↦ (hf.smoothB J).sub (sbox J)
@@ -246,23 +246,14 @@ theorem EqB.symm (e : EqB f g) : EqB g f := fun J _ hz ↦ (e J hz).symm
 
 theorem EqB.trans (e : EqB f g) (e' : EqB g h) : EqB f h := fun J _ hz ↦ (e J hz).trans (e' J hz)
 
-theorem IsWeakDbar.congr_right (hw : IsWeakDbar (dom (rhoBall n)) f g) (e : EqB g h) :
-    IsWeakDbar (dom (rhoBall n)) f h := fun φ hφ J ↦ by
-  rw [← hw φ hφ J]
-  exact setIntegral_congr_fun measurableSet_domBall fun z hz ↦ by
-    simp only [e J hz]
-
 theorem isWeakDbar_of_eqB (hf : SmoothUpTo (rhoBall n) f) (e : EqB g (dbar f)) :
     IsWeakDbar (dom (rhoBall n)) f g :=
   (IsWeakDbar.of_contDiffOn isOpen_domBall fun J ↦
-    (hf.smoothB J).of_le (by exact_mod_cast le_top)).congr_right e.symm
+    (hf.smoothB J).of_le (by exact_mod_cast le_top)).congr_ae (fun _ ↦ .rfl) e.symm.ae_eq
 
 theorem isClosedL2_of_dbar_eq (hα : 0 < α) (hf : SmoothUpTo (rhoBall n) f)
     (e : EqB (dbar f) 0) : IsClosedL2 (rhoBall n) α f :=
   ⟨.of_smoothUpTo (isDefining_rhoBall n) hα hf, isWeakDbar_of_eqB hf e.symm⟩
-
-theorem ip_zero_left (g : Form n) : ip (rhoBall n) α 0 g = 0 := by
-  simp [ip, density, formInner]
 
 /-- For a representative `u` of `∂̄*_α v`: `(a, u)_α = (b, v)_α` if `∂̄a = b`. -/
 theorem ip_eq_of_eqB (hα : 0 < α) (hv : SmoothUpTo (rhoBall n) v)
@@ -280,7 +271,7 @@ theorem isCoclosedL2_of_eqB (hα : 0 < α) (hv : SmoothUpTo (rhoBall n) v)
     IsCoclosedL2 (rhoBall n) α u := by
   refine ⟨hu, fun g hg ↦ ?_⟩
   rw [← ip_conj_symm (isDefining_rhoBall n), ip_eq_of_eqB hα hv e hg.1
-    (.of_smoothUpTo (isDefining_rhoBall n) hα smoothUpTo_zero) hg.2, ip_zero_left, map_zero]
+    (.of_smoothUpTo (isDefining_rhoBall n) hα smoothUpTo_zero) hg.2, zero_ip, map_zero]
 
 theorem isProj_of_decomp {q r : Form n} (hα : 0 < α) (hf : SmoothUpTo (rhoBall n) f)
     (hu : SmoothUpTo (rhoBall n) u) (hw : SmoothUpTo (rhoBall n) w)

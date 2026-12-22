@@ -102,7 +102,7 @@ theorem integral_fibre (hγ : -1 < γ) (ha : ‖a‖ < 1) (j k : ℂ) :
     rw [Complex.norm_real, Real.norm_of_nonneg (by positivity)]
     exact pow_lt_one₀ (norm_nonneg _) ha two_ne_zero
   have h2 := integral_cpow_mul_cpow (integrableOn_diskWeight hγ)
-    (X := fun τ ↦ conj a * τ) (by fun_prop) (norm_nonneg a) ha (norm_conj_mul_le a) j k
+    (X := fun τ ↦ conj a * τ) (by fun_prop) ha (norm_conj_mul_le a) j k
     ((γ : ℂ) + 2) h1 (integral_disk_moment_mul hγ a)
   simpa only [map_mul, Complex.conj_conj] using h2
 
@@ -120,7 +120,7 @@ theorem integral_fibre_mul (hγ : -1 < γ) (ha : ‖a‖ < 1) (j k : ℂ) :
     rw [Complex.norm_real, Real.norm_of_nonneg (by positivity)]
     exact pow_lt_one₀ (norm_nonneg _) ha two_ne_zero
   have h2 := integral_mul_cpow_mul_cpow (integrableOn_diskWeight hγ)
-    (X := fun τ ↦ conj a * τ) (by fun_prop) (norm_nonneg a) ha (norm_conj_mul_le a) j k
+    (X := fun τ ↦ conj a * τ) (by fun_prop) ha (norm_conj_mul_le a) j k
     ((γ : ℂ) + 2) h1 (integral_disk_moment_mul hγ a)
   have h3 : ∀ τ : ℂ, (((γ + 1) / π * (1 - ‖τ‖ ^ 2) ^ γ : ℝ) : ℂ) *
       (conj a * τ * ((1 - conj (conj a * τ)) ^ (-j) * (1 - conj a * τ) ^ (-k))) =

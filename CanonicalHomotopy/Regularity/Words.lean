@@ -193,12 +193,13 @@ theorem sum (hQ : IsNullClass Q) {κ : Type*} (s : Finset κ) {G : κ → ι →
 
 theorem rot (hQ : IsNullClass Q) (hg : AllNull Q g) (j : Fin n) :
     AllNull Q fun i ↦ CH.rot j (g i) :=
-  ((hg.dz j).mul hQ (contDiff_coord j)).sub hQ ((hg.dzbar j).mul hQ (contDiff_conj_coord j))
+  ((hg.dz j).mul hQ (contDiff_apply ℝ (fun _ ↦ ℂ) j)).sub hQ
+    ((hg.dzbar j).mul hQ (contDiff_conj_coord j))
 
 theorem starTerm (hQ : IsNullClass Q) (hg : AllNull Q g) (j : Fin n) (c : ℂ) :
     AllNull Q fun i ↦ CH.starTerm j c (g i) :=
   (((hg.dz j).const_mul hQ (-1)).add hQ ((((AllNull.sum hQ Finset.univ (hg.zero hQ) fun k _ ↦
-    (hg.dz k).mul hQ (contDiff_coord k))).add hQ (hg.const_mul hQ c)).mul hQ
+    (hg.dz k).mul hQ (contDiff_apply ℝ (fun _ ↦ ℂ) k))).add hQ (hg.const_mul hQ c)).mul hQ
       (contDiff_conj_coord j))).congr hQ fun i z _ ↦ by simp only [CH.starTerm, eulerFn]; ring
 
 /-- `lieRot j` preserves null families of forms. -/

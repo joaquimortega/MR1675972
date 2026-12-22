@@ -108,22 +108,22 @@ theorem dbarStar_apply {m : ℕ} (r : (Fin m → ℂ) → ℝ) (a : ℝ) (h : Fo
         gradVec r z j * conj (gradVec r z k) / bigB r z) * dz k (h (insert j J)) z +
       (a + m - (#J + 1)) / bigB r z * gradVec r z j * h (insert j J) z) := rfl
 
-/-- **Proposition 4.1 (iii)** without regularity of `f`. -/
-theorem lift_dbarStar (hρ : IsDefining ρ) (f : Form n) (J : Finset (Fin (n + 1)))
-    {x : Fin (n + 1) → ℂ} (hx : x ∈ dom (rhoUp ρ)) :
-    lift (dbarStar ρ α f) J x = dbarStar (rhoUp ρ) (α - 1) (lift f) J x := by
-  have hz : Fin.init x ∈ closure (dom ρ) := init_mem_closure_dom (subset_closure hx)
+/-- **Proposition 4.1 (iii)**. -/
+theorem prop41_iii (hρ : IsDefining ρ) (f : Form n) (J : Finset (Fin (n + 1)))
+    {z : Fin (n + 1) → ℂ} (hz : z ∈ dom (rhoUp ρ)) :
+    lift (dbarStar ρ α f) J z = dbarStar (rhoUp ρ) (α - 1) (lift f) J z := by
+  have hz' : Fin.init z ∈ closure (dom ρ) := init_mem_closure_dom (subset_closure hz)
   have h0 : ∀ (k : Fin (n + 1)) (y : Fin (n + 1) → ℂ), dz k (0 : (Fin (n + 1) → ℂ) → ℂ) y = 0 := by
     intro k y
     simp [dz]
   obtain ⟨I, rfl | rfl⟩ := finset_up_cases J
   · rw [lift_lowSet, dbarStar_apply (rhoUp ρ)]
-    change dbarStar ρ α f I (Fin.init x) = _
+    change dbarStar ρ α f I (Fin.init z) = _
     rw [dbarStar_apply, sum_compl_eq, sum_compl_eq,
       Fin.sum_univ_castSucc, ite_eq_right (last_notMem_lowSet I), lift_insert_last]
     simp only [h0, castSucc_mem_lowSet, lowSet_insert, lift_lowSet, sgn_castSucc_lowSet,
-      Fin.sum_univ_castSucc, dz_comp_init, dz_last_comp_init, betaMatrix_rhoUp_inv hρ hz,
-      blockUp_castSucc, gradVec_rhoUp_castSucc hρ hz, bigB_rhoUp hρ hz, card_lowSet, mul_zero,
+      Fin.sum_univ_castSucc, dz_comp_init, dz_last_comp_init, betaMatrix_rhoUp_inv hρ hz',
+      blockUp_castSucc, gradVec_rhoUp_castSucc hρ hz', bigB_rhoUp hρ hz', card_lowSet, mul_zero,
       Finset.sum_const_zero, neg_zero, add_zero, Pi.zero_apply]
     refine Finset.sum_congr rfl fun j _ ↦ ?_
     push_cast
@@ -137,12 +137,6 @@ theorem lift_dbarStar (hρ : IsDefining ρ) (f : Form n) (J : Finset (Fin (n + 1
         ext y
         simp [lift]
       simp [h, h0]
-
-/-- **Proposition 4.1 (iii)**. -/
-theorem prop41_iii (hρ : IsDefining ρ) (f : Form n) (J : Finset (Fin (n + 1)))
-    {z : Fin (n + 1) → ℂ} (hz : z ∈ dom (rhoUp ρ)) :
-    lift (dbarStar ρ α f) J z = dbarStar (rhoUp ρ) (α - 1) (lift f) J z :=
-  lift_dbarStar hρ f J hz
 
 /-! ## Proposition 4.1 (iv), (v) and Theorem 4.3 -/
 
@@ -174,13 +168,13 @@ theorem isClosedL2_opM (hρ : IsDefining ρ) (hα : 1 < α) {g : Form (n + 1)}
   have h3 : ip (rhoUp ρ) (α - 1) g (lift (dbarStar ρ α φ)) = 0 := by
     have hD : MeasurableSet (dom (rhoUp ρ)) := measurableSet_dom hρ.rhoUp
     rw [ip_congr_ae (g' := dbarStar (rhoUp ρ) (α - 1) (lift φ)) (fun _ ↦ .rfl) fun J ↦ ?_, h2]
-    · simpa using ip_smul_left (0 : ℂ) (0 : Form (n + 1)) (lift φ)
+    · exact zero_ip _
     · filter_upwards [ae_restrict_mem hD] with x hx
-      exact lift_dbarStar hρ φ J hx
+      exact prop41_iii hρ φ J hx
   have h4 := (prop54 hρ hα hφ2 hg.1).2
   rw [← ip_conj_symm hρ.rhoUp, h3, map_zero] at h4
   rw [← ip_conj_symm hρ (dbarStar ρ α φ), ← h4, map_zero]
-  simpa using ip_smul_left (0 : ℂ) (0 : Form n) φ
+  exact zero_ip _
 
 /-- **Proposition 4.1 (iv)**, for `α > 1`. The case `α = 1` of the paper concerns `∂̄_b`. -/
 theorem prop41_iv (hρ : IsDefining ρ) (hα : 1 < α) :
@@ -188,7 +182,7 @@ theorem prop41_iv (hρ : IsDefining ρ) (hα : 1 < α) :
   constructor
   · rintro ⟨h1, h2⟩
     refine ⟨(prop41_i_mem hρ hα).1 h1, fun g hg ↦ ?_⟩
-    rw [← ip_lift_lift hρ hα]
+    rw [← prop41_i hρ hα]
     exact h2 _ ((isClosedL2_lift_iff hρ hα).2 hg)
   · rintro ⟨h1, h2⟩
     refine ⟨(prop41_i_mem hρ hα).2 h1, fun g hg ↦ ?_⟩

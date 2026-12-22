@@ -81,6 +81,12 @@ theorem rhoUp_snoc_sqrt {z : Fin n → ℂ} (hz : ρ z < 0) (τ : ℂ) :
     Real.norm_eq_abs, sq_abs, h]
   ring
 
+/-- `(z, √(-ρ(z)) τ)` lies in `D̃` for `z` in `D` and `|τ| < 1`. -/
+theorem rhoUp_snoc_sqrt_neg {z : Fin n → ℂ} (hz : ρ z < 0) {τ : ℂ} (hτ : ‖τ‖ < 1) :
+    rhoUp ρ (Fin.snoc z ((√(-ρ z) : ℂ) * τ)) < 0 := by
+  rw [rhoUp_snoc_sqrt hz τ]
+  exact mul_neg_of_neg_of_pos hz (by nlinarith [norm_nonneg τ])
+
 /-- Lebesgue measure on `ℂⁿ⁺¹` as a product, the last coordinate being the second factor. -/
 theorem volume_preserving_snoc (n : ℕ) :
     MeasurePreserving (fun p : (Fin n → ℂ) × ℂ ↦ (Fin.snoc p.1 p.2 : Fin (n + 1) → ℂ)) := by

@@ -163,17 +163,15 @@ theorem betaMatrix_rhoUp (hρ : IsDefining ρ) (x : Fin (n + 1) → ℂ) :
     · rw [dz_last_comp_init, blockUp_last_castSucc]
     · rw [dz_comp_init, blockUp_castSucc, betaMatrix, Matrix.of_apply]
 
-/-- The first coordinates of a point of the closure of `D̃` are in the closure of `D`. -/
-theorem init_mem_closure_dom {x : Fin (n + 1) → ℂ} (hx : x ∈ closure (dom (rhoUp ρ))) :
-    Fin.init x ∈ closure (dom ρ) := by
-  refine map_mem_closure (initL n).continuous hx fun y hy ↦ ?_
-  have h : ρ (Fin.init y) + ‖y (Fin.last n)‖ ^ 2 < 0 := hy
-  exact show ρ (Fin.init y) < 0 by nlinarith [sq_nonneg ‖y (Fin.last n)‖]
-
 theorem init_dom_of_mem {x : Fin (n + 1) → ℂ} (hx : x ∈ dom (rhoUp ρ)) :
     Fin.init x ∈ dom ρ := by
   have h : ρ (Fin.init x) + ‖x (Fin.last n)‖ ^ 2 < 0 := hx
   exact show ρ (Fin.init x) < 0 by nlinarith [sq_nonneg ‖x (Fin.last n)‖]
+
+/-- The first coordinates of a point of the closure of `D̃` are in the closure of `D`. -/
+theorem init_mem_closure_dom {x : Fin (n + 1) → ℂ} (hx : x ∈ closure (dom (rhoUp ρ))) :
+    Fin.init x ∈ closure (dom ρ) :=
+  map_mem_closure (initL n).continuous hx fun _ hy ↦ init_dom_of_mem hy
 
 /-- `ρ̃` is a strictly plurisubharmonic defining function. -/
 theorem IsDefining.rhoUp (hρ : IsDefining ρ) : IsDefining (rhoUp ρ) := by
@@ -186,7 +184,7 @@ theorem IsDefining.rhoUp (hρ : IsDefining ρ) : IsDefining (rhoUp ρ) := by
       hρ.contDiff.continuous.continuousOn
     refine isBounded_iff_forall_norm_le.2 ⟨max C (M + 1), fun x hx ↦ ?_⟩
     have hx' : ρ (Fin.init x) + ‖x (Fin.last n)‖ ^ 2 < 0 := hx
-    have hz : ρ (Fin.init x) < 0 := by nlinarith [sq_nonneg ‖x (Fin.last n)‖]
+    have hz : ρ (Fin.init x) < 0 := init_dom_of_mem hx
     have hM' := hM _ (subset_closure hz)
     rw [Real.norm_eq_abs] at hM'
     have hM0 := neg_abs_le (ρ (Fin.init x))
@@ -242,26 +240,24 @@ theorem bigB_rhoUp (hρ : IsDefining ρ) {x : Fin (n + 1) → ℂ}
 theorem omegaMatrix_rhoUp_det (hρ : IsDefining ρ) {x : Fin (n + 1) → ℂ}
     (hx : rhoUp ρ x < 0) : -(rhoUp ρ x : ℂ) * (omegaMatrix (rhoUp ρ) x).det =
       -(ρ (Fin.init x) : ℂ) * (omegaMatrix ρ (Fin.init x)).det := by
-  have hz : ρ (Fin.init x) < 0 := by
-    have h : ρ (Fin.init x) + ‖x (Fin.last n)‖ ^ 2 < 0 := hx
-    nlinarith [sq_nonneg ‖x (Fin.last n)‖]
+  have hz : ρ (Fin.init x) < 0 := init_dom_of_mem hx
   rw [lemma21_volume hρ.rhoUp hx, lemma21_volume hρ hz, bigB_rhoUp hρ (subset_closure hz),
     betaMatrix_rhoUp hρ, blockUp_det]
 
 /-- The signs `(-1)^#I` cancel in `formInner`. -/
-private theorem formInner_sign (G : Matrix (Fin n) (Fin n) ℂ) (v w : Finset (Fin n) → ℂ)
-    (c : ℂ) : formInner G (fun I ↦ (-1) ^ #I * c * v I) (fun I ↦ (-1) ^ #I * w I) =
-      c * formInner G v w := by
+theorem formInner_sign (G : Matrix (Fin n) (Fin n) ℂ) (v w : Finset (Fin n) → ℂ)
+    (c d : ℂ) : formInner G (fun I ↦ (-1) ^ #I * c * v I) (fun I ↦ (-1) ^ #I * d * w I) =
+      c * conj d * formInner G v w := by
   simp only [formInner_eq_sum, Finset.mul_sum]
   refine Finset.sum_congr rfl fun I _ ↦ Finset.sum_congr rfl fun J _ ↦ ?_
   by_cases h : #J = #I
   · have h1 : ((-1 : ℂ) ^ #I) * (-1) ^ #I = 1 := by rw [← mul_pow]; simp
     simp only [map_mul, map_pow, map_neg, map_one, h]
-    linear_combination gramMatrix G I J * c * v I * conj (w J) * h1
+    linear_combination gramMatrix G I J * c * conj d * v I * conj (w J) * h1
   · simp [gramMatrix_eq_zero G h]
 
 /-- Wedging and the sign `(-1)^#I` anticommute. -/
-private theorem wedge_sign (a : Fin n → ℂ) (g : Finset (Fin n) → ℂ) (I : Finset (Fin n)) :
+theorem wedge_sign (a : Fin n → ℂ) (g : Finset (Fin n) → ℂ) (I : Finset (Fin n)) :
     wedge a (fun J ↦ (-1) ^ #J * g J) I = -((-1) ^ #I * wedge a g I) := by
   simp only [wedge, Finset.mul_sum, ← Finset.sum_neg_distrib]
   refine Finset.sum_congr rfl fun j hj ↦ ?_
@@ -285,7 +281,7 @@ theorem formInner_omega_rhoUp (hρ : IsDefining ρ) {x : Fin (n + 1) → ℂ}
   set z := Fin.init x with hzdef
   set w := x (Fin.last n) with hw
   have hxz : rhoUp ρ x = ρ z + ‖w‖ ^ 2 := rfl
-  have hz : ρ z < 0 := by nlinarith [sq_nonneg ‖w‖]
+  have hz : ρ z < 0 := init_dom_of_mem hx
   set d := dbarRho ρ z with hd
   set G := (betaMatrix ρ z)⁻¹ with hG
   have hT1 : topPart (wedge (dbarRho (rhoUp ρ) x) F) =
@@ -294,7 +290,7 @@ theorem formInner_omega_rhoUp (hρ : IsDefining ρ) {x : Fin (n + 1) → ℂ}
     rw [topPart_wedge, dbarRho_rhoUp_last hρ, hF]
     simp [wedge, hw]
   have hT2 : topPart (wedge (dbarRho (rhoUp ρ) x) g) =
-      fun I ↦ (-1) ^ #I * ((w • lowPart g - (1 : ℂ) • wedge d (topForm g)) I) := by
+      fun I ↦ (-1) ^ #I * 1 * ((w • lowPart g - (1 : ℂ) • wedge d (topForm g)) I) := by
     ext I
     have h1 : topPart g = fun J ↦ (-1) ^ #J * topForm g J := by
       ext J

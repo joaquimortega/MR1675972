@@ -6,6 +6,7 @@ Authors: Joaquim Ortega-Cerdà
 module
 
 public import CanonicalHomotopy.BoundaryKernel.Forms
+public import TauCeti.Analysis.Complex.SlitPlane
 
 /-!
 # The size of `1 - ζ̄·z`
@@ -50,9 +51,8 @@ theorem mem_closure_dom_iff : z ∈ closure (dom (rhoBall n)) ↔ nsq z ≤ 1 :=
     have : Continuous fun s : ℝ ↦ (s : ℂ) • z := by fun_prop
     simpa using (this.tendsto 1).mono_left nhdsWithin_le_nhds
   refine mem_closure_of_tendsto h1 ?_
-  filter_upwards [self_mem_nhdsWithin, mem_nhdsWithin_of_mem_nhds (Ioi_mem_nhds one_pos)]
-    with s hs hs0
-  exact smul_mem_dom (le_of_lt hs0) hs h
+  filter_upwards [Ioo_mem_nhdsLT zero_lt_one] with s hs
+  exact smul_mem_dom hs.1.le hs.2 h
 
 theorem norm_bdot_sq_le (ζ z : Fin n → ℂ) : ‖bdot ζ z‖ ^ 2 ≤ nsq ζ * nsq z := by
   have h1 : ‖bdot ζ z‖ ≤ ∑ j, ‖ζ j‖ * ‖z j‖ := by
@@ -70,13 +70,8 @@ theorem norm_bdot_lt_one (hζ : nsq ζ ≤ 1) (hz : nsq z < 1) : ‖bdot ζ z‖
   have h1 : ‖bdot ζ z‖ ^ 2 < 1 ^ 2 := by nlinarith [nsq_nonneg ζ, nsq_nonneg z]
   exact (sq_lt_sq₀ (norm_nonneg _) zero_le_one).1 h1
 
-theorem re_pos_of_norm_lt {w : ℂ} (hw : ‖w‖ < 1) : 0 < (1 - w).re := by
-  have := (Complex.abs_re_le_norm w).trans_lt hw
-  rw [Complex.sub_re, Complex.one_re]
-  linarith [(abs_lt.1 this).2]
-
 theorem re_pos (hζ : nsq ζ ≤ 1) (hz : nsq z < 1) : 0 < (1 - bdot ζ z).re :=
-  re_pos_of_norm_lt (norm_bdot_lt_one hζ hz)
+  TauCeti.re_pos_of_norm_sub_one_lt_one (by simpa using norm_bdot_lt_one hζ hz)
 
 theorem re_pos' (hζ : nsq ζ < 1) (hz : nsq z ≤ 1) : 0 < (1 - bdot ζ z).re := by
   rw [← conj_bdot]
@@ -128,14 +123,15 @@ theorem smul_bdot (s : ℝ) (ζ z : Fin n → ℂ) : bdot ((s : ℂ) • z) ζ =
   simp only [bdot, Pi.smul_apply, smul_eq_mul, mul_sum, map_mul, Complex.conj_ofReal]
   exact sum_congr rfl fun j _ ↦ by ring
 
+theorem norm_one_sub_comm (ζ z : Fin n → ℂ) : ‖1 - bdot z ζ‖ = ‖1 - bdot ζ z‖ := by
+  rw [← conj_bdot, ← Complex.norm_conj]; simp
+
 /-- The modulus of the scalar kernel. -/
 theorem norm_scalarG (m : ℝ) (p : ℕ) (z ζ : Fin n → ℂ) (h : 1 - bdot ζ z ≠ 0) :
     ‖scalarG m p z ζ‖ = ‖1 - bdot ζ z‖ ^ (-(m + p)) := by
-  have h1 : ‖1 - bdot z ζ‖ = ‖1 - bdot ζ z‖ := by
-    rw [← conj_bdot, ← Complex.norm_conj]; simp
   have h2 : 0 < ‖1 - bdot ζ z‖ := norm_pos_iff.2 h
-  rw [scalarG, norm_mul, ← Complex.ofReal_neg, Complex.norm_cpow_real, h1, norm_inv, norm_pow,
-    neg_add, Real.rpow_add h2, Real.rpow_neg h2.le (p : ℝ), Real.rpow_natCast]
+  rw [scalarG, norm_mul, ← Complex.ofReal_neg, Complex.norm_cpow_real, norm_one_sub_comm ζ,
+    norm_inv, norm_pow, neg_add, Real.rpow_add h2, Real.rpow_neg h2.le (p : ℝ), Real.rpow_natCast]
 
 /-- The conjugate of the scalar kernel. -/
 theorem conj_scalarG (m : ℝ) (p : ℕ) (z ζ : Fin n → ℂ) (h : 0 < (1 - bdot ζ z).re) :

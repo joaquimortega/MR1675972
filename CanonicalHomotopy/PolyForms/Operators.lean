@@ -6,6 +6,7 @@ Authors: Joaquim Ortega-Cerdà
 module
 
 public import CanonicalHomotopy.PolyForms.Basic
+import TauCeti.Analysis.Calculus.ContDiff.Matrix
 
 /-!
 # The operators `N_α`, `K_α`, `K*_α`, `Π_α` on polynomial forms
@@ -131,13 +132,19 @@ theorem lieDz_boxBall (hf : IsPoly f) (j : Fin n) :
   obtain ⟨F, rfl⟩ := hf
   rw [boxBall_toForm, lieDz_toForm, lieDz_toForm, boxBall_toForm, PForm.der_boxP]
 
+theorem IsPoly.isWeakDbar (hf : IsPoly f) : IsWeakDbar (dom (rhoBall n)) f (CH.dbar f) :=
+  .of_contDiffOn isOpen_domBall fun J ↦ ((hf.contDiff J).of_le (by simp)).contDiffOn
+
+/-- **Proposition 3.6** for polynomial forms. -/
+theorem IsPoly.isAdjointDbar (hα : 0 < α) (hf : IsPoly f) :
+    IsAdjointDbar (rhoBall n) α f (CH.dbarStarBall α f) := by
+  have h := prop36 (isDefining_rhoBall n) hα hf.smoothUpTo
+  rwa [dbarStar_rhoBall] at h
+
 /-- `∂̄*_α` is the adjoint of `∂̄` on polynomial forms. -/
 theorem ip_dbar_left (hα : 0 < α) (hf : IsPoly f) (hg : IsPoly g) :
-    ip (rhoBall n) α (dbar f) g = ip (rhoBall n) α f (dbarStarBall α g) := by
-  have h := prop36 (isDefining_rhoBall n) hα hg.smoothUpTo
-  rw [dbarStar_rhoBall] at h
-  refine (h.2.2 f (dbar f) (hf.memL2 hα) (hf.dbar.memL2 hα) ?_).symm
-  exact .of_contDiffOn (isOpen_dom_rhoBall n) fun J ↦ ((hf.contDiff J).of_le (by simp)).contDiffOn
+    ip (rhoBall n) α (CH.dbar f) g = ip (rhoBall n) α f (CH.dbarStarBall α g) :=
+  ((hg.isAdjointDbar hα).2.2 f _ (hf.memL2 hα) (hf.dbar.memL2 hα) hf.isWeakDbar).symm
 
 /-- `(,)_α` on algebraic forms. -/
 theorem isHodgeForm (hα : 0 < α) : PForm.IsHodgeForm (n := n) α
@@ -155,7 +162,7 @@ theorem isHodgeForm (hα : 0 < α) : PForm.IsHodgeForm (n := n) α
     rw [toForm_zero]
     refine IsPoly.eq_of_eqOn ⟨F, rfl⟩ .zero fun J ↦ ?_
     have h1 := ae_eq_zero_of_ip_self (isDefining_rhoBall n) hα (IsPoly.memL2 hα ⟨F, rfl⟩) hF J
-    exact Measure.eqOn_open_of_ae_eq h1 (isOpen_dom_rhoBall n)
+    exact Measure.eqOn_open_of_ae_eq h1 (isOpen_domBall)
       (IsPoly.contDiff ⟨F, rfl⟩ J).continuous.continuousOn continuousOn_const
   adjoint F G := by
     rw [← dbar_toForm, ← dbarStarBall_toForm]
@@ -203,17 +210,8 @@ theorem ip_add_left_poly (hf : IsPoly f) (hg : IsPoly g) (hh : IsPoly h) :
   ip_add_left (isDefining_rhoBall n) (hf.memL2 hα) (hg.memL2 hα) (hh.memL2 hα)
 
 theorem ip_add_right_poly (hf : IsPoly f) (hg : IsPoly g) (hh : IsPoly h) :
-    ip (rhoBall n) α h (f + g) = ip (rhoBall n) α h f + ip (rhoBall n) α h g := by
-  have hρ := isDefining_rhoBall n
-  rw [← ip_conj_symm hρ, ip_add_left_poly hα hf hg hh, map_add, ip_conj_symm hρ, ip_conj_symm hρ]
-
-omit hα in
-theorem ip_zero_left_poly (h : Form n) : ip (rhoBall n) α 0 h = 0 := by
-  simpa using ip_smul_left (ρ := rhoBall n) (α := α) 0 0 h
-
-omit hα in
-theorem ip_zero_right_poly (h : Form n) : ip (rhoBall n) α h 0 = 0 := by
-  rw [← ip_conj_symm (isDefining_rhoBall n), ip_zero_left_poly, map_zero]
+    ip (rhoBall n) α h (f + g) = ip (rhoBall n) α h f + ip (rhoBall n) α h g :=
+  ip_add_right (isDefining_rhoBall n) (hh.memL2 hα) (hf.memL2 hα) (hg.memL2 hα)
 
 theorem ip_self_nonneg_poly (hf : IsPoly f) : 0 ≤ (ip (rhoBall n) α f f).re :=
   (Complex.le_def.1 (ip_self_nonneg (isDefining_rhoBall n) hα (hf.memL2 hα))).1
@@ -274,19 +272,20 @@ theorem boxBall_eq_zero_of_boxBall_boxBall (hα : 0 < α) (hw : IsPoly w)
   rw [(isHodgeForm hα).boxP_eq_zero_of_boxP_boxP (toForm_injective (h.trans toForm_zero.symm)),
     toForm_zero]
 
-theorem IsPoly.polyN (hα : 0 < α) (hf : IsPoly f) : IsPoly (polyN α f) := (polyN_spec hα hf).1
+/-- `N_α f` is a polynomial form for every `α`: it is `0` if the defining properties fail. -/
+theorem IsPoly.polyN (_hf : IsPoly f) : IsPoly (polyN α f) := by
+  rw [CH.polyN]
+  split_ifs with h
+  exacts [h.choose_spec.1, .zero]
 
-theorem IsPoly.polyK (hα : 0 < α) (hf : IsPoly f) : IsPoly (polyK α f) :=
-  (hf.polyN hα).dbarStarBall
+theorem IsPoly.polyK (hf : IsPoly f) : IsPoly (polyK α f) := hf.polyN.dbarStarBall
 
-theorem IsPoly.polyKstar (hα : 0 < α) (hf : IsPoly f) : IsPoly (polyKstar α f) :=
-  (hf.polyN hα).dbar
+theorem IsPoly.polyKstar (hf : IsPoly f) : IsPoly (polyKstar α f) := hf.polyN.dbar
 
-theorem IsPoly.polyHarm (hα : 0 < α) (hf : IsPoly f) : IsPoly (polyHarm α f) :=
-  hf.sub (hf.polyN hα).boxBall
+theorem IsPoly.polyHarm (hf : IsPoly f) : IsPoly (polyHarm α f) := hf.sub hf.polyN.boxBall
 
-theorem IsPoly.polyProj (hα : 0 < α) (hf : IsPoly f) : IsPoly (polyProj α f) :=
-  hf.sub (hf.polyKstar hα).dbarStarBall
+theorem IsPoly.polyProj (hf : IsPoly f) : IsPoly (polyProj α f) :=
+  hf.sub hf.polyKstar.dbarStarBall
 
 theorem polyN_mem_range (hα : 0 < α) (hf : IsPoly f) :
     ∃ w, IsPoly w ∧ polyN α f = boxBall α w := (polyN_spec hα hf).2.1
@@ -322,9 +321,9 @@ theorem polyN_comm (hα : 0 < α) (hβ : 0 < β) (T : Form n → Form n)
     T (polyN α f) = polyN β (T f) := by
   obtain ⟨hN, ⟨w, hw, hw'⟩, -⟩ := polyN_spec hα hf
   have h2 : T f = boxBall β (T (polyN α f)) + T (polyHarm α f) := by
-    rw [← hbox _ hN, ← hadd _ _ hN.boxBall (hf.polyHarm hα), boxBall_polyN_add]
+    rw [← hbox _ hN, ← hadd _ _ hN.boxBall hf.polyHarm, boxBall_polyN_add]
   have h3 : boxBall β (T (polyHarm α f)) = 0 := by
-    rw [← hbox _ (hf.polyHarm hα), boxBall_polyHarm hα hf]
+    rw [← hbox _ hf.polyHarm, boxBall_polyHarm hα hf]
     have h4 := hadd 0 0 .zero .zero
     rwa [add_zero, left_eq_add] at h4
   rw [hw', hbox _ hw]
@@ -348,36 +347,36 @@ theorem polyN_smul (hα : 0 < α) (c : ℂ) (hf : IsPoly f) : polyN α (c • f)
 
 theorem polyK_add (hα : 0 < α) (hf : IsPoly f) (hg : IsPoly g) :
     polyK α (f + g) = polyK α f + polyK α g := by
-  rw [polyK, polyN_add hα hf hg, dbarStarBall_add_poly (hf.polyN hα) (hg.polyN hα)]; rfl
+  rw [polyK, polyN_add hα hf hg, dbarStarBall_add_poly (hf.polyN) hg.polyN]; rfl
 
 theorem polyK_smul (hα : 0 < α) (c : ℂ) (hf : IsPoly f) : polyK α (c • f) = c • polyK α f := by
-  rw [polyK, polyN_smul hα c hf, dbarStarBall_smul_poly c (hf.polyN hα)]; rfl
+  rw [polyK, polyN_smul hα c hf, dbarStarBall_smul_poly c hf.polyN]; rfl
 
 theorem polyKstar_add (hα : 0 < α) (hf : IsPoly f) (hg : IsPoly g) :
     polyKstar α (f + g) = polyKstar α f + polyKstar α g := by
-  rw [polyKstar, polyN_add hα hf hg, dbar_add_poly (hf.polyN hα) (hg.polyN hα)]; rfl
+  rw [polyKstar, polyN_add hα hf hg, dbar_add_poly (hf.polyN) hg.polyN]; rfl
 
 theorem polyKstar_smul (hα : 0 < α) (c : ℂ) (hf : IsPoly f) :
     polyKstar α (c • f) = c • polyKstar α f := by
-  rw [polyKstar, polyN_smul hα c hf, dbar_smul_poly c (hf.polyN hα)]; rfl
+  rw [polyKstar, polyN_smul hα c hf, dbar_smul_poly c hf.polyN]; rfl
 
 theorem polyProj_add (hα : 0 < α) (hf : IsPoly f) (hg : IsPoly g) :
     polyProj α (f + g) = polyProj α f + polyProj α g := by
   rw [polyProj, polyKstar_add hα hf hg,
-    dbarStarBall_add_poly (hf.polyKstar hα) (hg.polyKstar hα), add_sub_add_comm]; rfl
+    dbarStarBall_add_poly (hf.polyKstar) hg.polyKstar, add_sub_add_comm]; rfl
 
 theorem polyProj_smul (hα : 0 < α) (c : ℂ) (hf : IsPoly f) :
     polyProj α (c • f) = c • polyProj α f := by
-  rw [polyProj, polyKstar_smul hα c hf, dbarStarBall_smul_poly c (hf.polyKstar hα), ← smul_sub]
+  rw [polyProj, polyKstar_smul hα c hf, dbarStarBall_smul_poly c hf.polyKstar, ← smul_sub]
   rfl
 
 /-- `P_α f` vanishes in positive degree. -/
 theorem polyHarm_apply (hα : 0 < α) (hf : IsPoly f) {J : Finset (Fin n)} (hJ : J ≠ ∅) :
     polyHarm α f J = 0 :=
-  ((boxBall_eq_zero_iff hα (hf.polyHarm hα)).1 (boxBall_polyHarm hα hf)).1 J hJ
+  ((boxBall_eq_zero_iff hα hf.polyHarm).1 (boxBall_polyHarm hα hf)).1 J hJ
 
 theorem dbar_polyHarm (hα : 0 < α) (hf : IsPoly f) : dbar (polyHarm α f) = 0 :=
-  ((boxBall_eq_zero_iff hα (hf.polyHarm hα)).1 (boxBall_polyHarm hα hf)).2
+  ((boxBall_eq_zero_iff hα hf.polyHarm).1 (boxBall_polyHarm hα hf)).2
 
 theorem polyN_zero (hα : 0 < α) : polyN α (0 : Form n) = 0 := by
   simpa using polyN_smul hα 0 (IsPoly.zero (n := n))
@@ -484,13 +483,18 @@ theorem dbar_polyK (hα : 0 < α) (hf : IsPoly f) (h0 : f ∅ = 0) :
   rw [polyProj_eq, polyHarm_eq_zero hα hf h0, add_zero]
 
 theorem dbar_polyProj (hα : 0 < α) (hf : IsPoly f) : dbar (polyProj α f) = 0 := by
-  rw [polyProj_eq, dbar_add_poly (hf.polyK hα).dbar (hf.polyHarm hα),
-    dbar_dbar_of_isPoly (hf.polyK hα), dbar_polyHarm hα hf, add_zero]
+  rw [polyProj_eq, dbar_add_poly hf.polyK.dbar hf.polyHarm,
+    dbar_dbar_of_isPoly hf.polyK, dbar_polyHarm hα hf, add_zero]
 
 /-- `∂̄*_α K*_α f = f - Π_α f`. -/
 theorem dbarStarBall_polyKstar (f : Form n) :
     dbarStarBall α (polyKstar α f) = f - polyProj α f :=
   (sub_sub_cancel _ _).symm
+
+/-- `f = Π_α f + ∂̄*_α K*_α f`. -/
+theorem polyProj_add_dbarStarBall (f : Form n) :
+    polyProj α f + dbarStarBall α (polyKstar α f) = f :=
+  sub_add_cancel _ _
 
 /-- `K_α = N_α ∂̄*_α`. -/
 theorem polyK_eq (hα : 0 < α) (hf : IsPoly f) : polyK α f = polyN α (dbarStarBall α f) :=
@@ -512,9 +516,9 @@ theorem polyProj_of_dbar_eq_zero (hα : 0 < α) (hf : IsPoly f) (h0 : dbar f = 0
     polyProj α f = f := by
   rw [polyProj, polyKstar_eq hα hf, h0, polyN_zero hα, dbarStarBall_zero_poly, sub_zero]
 
-theorem dbarStarBall_polyK (hα : 0 < α) (hf : IsPoly f) :
+theorem dbarStarBall_polyK (hf : IsPoly f) :
     dbarStarBall α (polyK α f) = 0 :=
-  dbarStarBall_dbarStarBall (hf.polyN hα)
+  dbarStarBall_dbarStarBall hf.polyN
 
 /-- The homotopy formula on polynomial forms. -/
 theorem polyK_homotopy (hα : 0 < α) (hf : IsPoly f) :
@@ -563,41 +567,43 @@ theorem ip_polyN_left (hα : 0 < α) (hf : IsPoly f) (hg : IsPoly g) :
       ip (rhoBall n) α (polyN α f) (boxBall α (polyN α g)) := by
     obtain ⟨w, hw, hw'⟩ := polyN_mem_range hα hf
     conv_lhs => rw [← boxBall_polyN_add (α := α) g]
-    rw [ip_add_right_poly hα (hg.polyN hα).boxBall (hg.polyHarm hα) (hf.polyN hα), hw',
-      ip_boxBall_left hα hw (hg.polyHarm hα), boxBall_polyHarm hα hg, ip_zero_right_poly,
+    rw [ip_add_right_poly hα hg.polyN.boxBall (hg.polyHarm) hf.polyN, hw',
+      ip_boxBall_left hα hw hg.polyHarm, boxBall_polyHarm hα hg, ip_zero,
       add_zero]
   have hρ := isDefining_rhoBall n
-  rw [key hf hg, ← ip_boxBall_left hα (hf.polyN hα) (hg.polyN hα), ← ip_conj_symm hρ,
+  rw [key hf hg, ← ip_boxBall_left hα (hf.polyN) hg.polyN, ← ip_conj_symm hρ,
     ← key hg hf, ip_conj_symm hρ]
 
 theorem ip_polyK_left (hα : 0 < α) (hf : IsPoly f) (hg : IsPoly g) :
     ip (rhoBall n) α (polyK α f) g = ip (rhoBall n) α f (polyKstar α g) := by
-  rw [polyK, ip_dbarStarBall_left hα (hf.polyN hα) hg, ip_polyN_left hα hf hg.dbar,
+  rw [polyK, ip_dbarStarBall_left hα hf.polyN hg, ip_polyN_left hα hf hg.dbar,
     polyKstar_eq hα hg]
+
+/-- `Π_α f` is orthogonal to `∂̄*_α K*_α g`. -/
+theorem ip_polyProj_dbarStarBall (hα : 0 < α) (hf : IsPoly f) (hg : IsPoly g) :
+    ip (rhoBall n) α (polyProj α f) (dbarStarBall α (polyKstar α g)) = 0 := by
+  rw [← ip_dbar_left hα hf.polyProj hg.polyKstar, dbar_polyProj hα hf, zero_ip]
 
 theorem ip_polyProj_left (hα : 0 < α) (hf : IsPoly f) (hg : IsPoly g) :
     ip (rhoBall n) α (polyProj α f) g = ip (rhoBall n) α f (polyProj α g) := by
-  have h1 (g : Form n) : g = polyProj α g + dbarStarBall α (polyKstar α g) := by
-    rw [polyProj, sub_add_cancel]
   have h2 {f g : Form n} (hf : IsPoly f) (hg : IsPoly g) :
-      ip (rhoBall n) α (polyProj α f) (dbarStarBall α (polyKstar α g)) = 0 := by
-    rw [← ip_dbar_left hα (hf.polyProj hα) (hg.polyKstar hα), dbar_polyProj hα hf,
-      ip_zero_left_poly]
+      ip (rhoBall n) α (polyProj α f) (dbarStarBall α (polyKstar α g)) = 0 :=
+    ip_polyProj_dbarStarBall hα hf hg
   have hρ := isDefining_rhoBall n
-  conv_lhs => rw [h1 g]
-  conv_rhs => rw [h1 f]
-  rw [ip_add_right_poly hα (hg.polyProj hα) (hg.polyKstar hα).dbarStarBall (hf.polyProj hα),
-    h2 hf hg, ip_add_left_poly hα (hf.polyProj hα) (hf.polyKstar hα).dbarStarBall
-      (hg.polyProj hα), ← ip_conj_symm hρ (polyProj α g) (dbarStarBall α _), h2 hg hf, map_zero]
+  conv_lhs => rw [← polyProj_add_dbarStarBall (α := α) g]
+  conv_rhs => rw [← polyProj_add_dbarStarBall (α := α) f]
+  rw [ip_add_right_poly hα (hg.polyProj) hg.polyKstar.dbarStarBall hf.polyProj,
+    h2 hf hg, ip_add_left_poly hα (hf.polyProj) hf.polyKstar.dbarStarBall
+      hg.polyProj, ← ip_conj_symm hρ (polyProj α g) (dbarStarBall α _), h2 hg hf, map_zero]
 
 /-- `|□N f|² ≤ |f|²`. -/
 theorem norm_boxBall_polyN_add (hα : 0 < α) (hf : IsPoly f) :
     (ip (rhoBall n) α f f).re =
       (ip (rhoBall n) α (boxBall α (polyN α f)) (boxBall α (polyN α f))).re +
         (ip (rhoBall n) α (polyHarm α f) (polyHarm α f)).re := by
-  rw [← ip_add_self_of_orth hα (hf.polyN hα).boxBall (hf.polyHarm hα), boxBall_polyN_add]
-  rw [ip_boxBall_left hα (hf.polyN hα) (hf.polyHarm hα), boxBall_polyHarm hα hf,
-    ip_zero_right_poly]
+  rw [← ip_add_self_of_orth hα hf.polyN.boxBall hf.polyHarm, boxBall_polyN_add]
+  rw [ip_boxBall_left hα (hf.polyN) hf.polyHarm, boxBall_polyHarm hα hf,
+    ip_zero]
 
 /-- The spectral gap on the range of `□_α`. -/
 theorem gap_polyN (hα : 0 < α) (hf : IsPoly f) :
@@ -610,10 +616,10 @@ theorem gap_polyN (hα : 0 < α) (hf : IsPoly f) :
 theorem norm_dbar_polyN_add (hα : 0 < α) (hf : IsPoly f) :
     α * ((ip (rhoBall n) α (polyKstar α f) (polyKstar α f)).re +
       (ip (rhoBall n) α (polyK α f) (polyK α f)).re) ≤ (ip (rhoBall n) α f f).re := by
-  have h1 := spectral_gap hα (hf.polyN hα)
-  rw [ip_boxBall_self hα (hf.polyN hα), Complex.add_re] at h1
+  have h1 := spectral_gap hα (hf.polyN (α := α))
+  rw [ip_boxBall_self hα hf.polyN, Complex.add_re] at h1
   have h2 := norm_boxBall_polyN_add hα hf
-  have h3 := ip_self_nonneg_poly hα (hf.polyHarm hα)
+  have h3 := ip_self_nonneg_poly hα (hf.polyHarm (α := α))
   simp only [polyK, polyKstar]
   linarith
 
@@ -621,9 +627,9 @@ theorem norm_dbar_polyN_add (hα : 0 < α) (hf : IsPoly f) :
 theorem norm_polyN_le (hα : 0 < α) (hf : IsPoly f) :
     α ^ 2 * (ip (rhoBall n) α (polyN α f) (polyN α f)).re ≤ (ip (rhoBall n) α f f).re := by
   have h1 := gap_polyN hα hf
-  have h2 := spectral_gap hα (hf.polyN hα)
+  have h2 := spectral_gap hα (hf.polyN (α := α))
   have h3 := norm_boxBall_polyN_add hα hf
-  have h4 := ip_self_nonneg_poly hα (hf.polyHarm hα)
+  have h4 := ip_self_nonneg_poly hα (hf.polyHarm (α := α))
   have h5 := mul_le_mul_of_nonneg_left h1 hα.le
   rw [pow_two, mul_assoc]
   linarith
@@ -632,31 +638,28 @@ theorem norm_polyN_le (hα : 0 < α) (hf : IsPoly f) :
 theorem norm_polyK_le (hα : 0 < α) (hf : IsPoly f) :
     α * (ip (rhoBall n) α (polyK α f) (polyK α f)).re ≤ (ip (rhoBall n) α f f).re := by
   have h1 := norm_dbar_polyN_add hα hf
-  have h2 := mul_nonneg hα.le (ip_self_nonneg_poly hα (hf.polyKstar hα))
+  have h2 := mul_nonneg hα.le (ip_self_nonneg_poly hα (hf.polyKstar (α := α)))
   linarith
 
 /-- `‖K*_α‖² ≤ 1/α`. -/
 theorem norm_polyKstar_le (hα : 0 < α) (hf : IsPoly f) :
     α * (ip (rhoBall n) α (polyKstar α f) (polyKstar α f)).re ≤ (ip (rhoBall n) α f f).re := by
   have h1 := norm_dbar_polyN_add hα hf
-  have h2 := mul_nonneg hα.le (ip_self_nonneg_poly hα (hf.polyK hα))
+  have h2 := mul_nonneg hα.le (ip_self_nonneg_poly hα (hf.polyK (α := α)))
   linarith
 
 theorem norm_polyProj_le (hα : 0 < α) (hf : IsPoly f) :
     (ip (rhoBall n) α (polyProj α f) (polyProj α f)).re ≤ (ip (rhoBall n) α f f).re := by
-  have h1 : f = polyProj α f + dbarStarBall α (polyKstar α f) := by
-    rw [polyProj, sub_add_cancel]
-  have h2 := ip_add_self_of_orth hα (hf.polyProj hα) (hf.polyKstar hα).dbarStarBall (by
-    rw [← ip_dbar_left hα (hf.polyProj hα) (hf.polyKstar hα), dbar_polyProj hα hf,
-      ip_zero_left_poly])
-  rw [← h1] at h2
-  have h3 := ip_self_nonneg_poly hα ((hf.polyKstar hα).dbarStarBall (α := α))
+  have h2 := ip_add_self_of_orth hα (hf.polyProj) hf.polyKstar.dbarStarBall
+    (ip_polyProj_dbarStarBall hα hf hf)
+  rw [polyProj_add_dbarStarBall] at h2
+  have h3 := ip_self_nonneg_poly hα ((hf.polyKstar (α := α)).dbarStarBall (α := α))
   linarith
 
 theorem norm_polyHarm_le (hα : 0 < α) (hf : IsPoly f) :
     (ip (rhoBall n) α (polyHarm α f) (polyHarm α f)).re ≤ (ip (rhoBall n) α f f).re := by
   have h1 := norm_boxBall_polyN_add hα hf
-  have h2 := ip_self_nonneg_poly hα ((hf.polyN hα).boxBall (α := α))
+  have h2 := ip_self_nonneg_poly hα ((hf.polyN (α := α)).boxBall (α := α))
   linarith
 
 /-! ### Commutation with `∂/∂z_j`, for every `α > 0` -/
@@ -668,41 +671,23 @@ theorem lieDz_polyN (hα : 0 < α) (hf : IsPoly f) (j : Fin n) :
 
 theorem lieDz_polyK (hα : 0 < α) (hf : IsPoly f) (j : Fin n) :
     lieDz j (polyK α f) = polyK (α + 1) (lieDz j f) := by
-  rw [polyK, lieDz_dbarStarBall_poly (hf.polyN hα), lieDz_polyN hα hf, polyK]
+  rw [polyK, lieDz_dbarStarBall_poly hf.polyN, lieDz_polyN hα hf, polyK]
 
 theorem lieDz_polyKstar (hα : 0 < α) (hf : IsPoly f) (j : Fin n) :
     lieDz j (polyKstar α f) = polyKstar (α + 1) (lieDz j f) := by
-  rw [polyKstar, lieDz_dbar_poly (hf.polyN hα), lieDz_polyN hα hf, polyKstar]
+  rw [polyKstar, lieDz_dbar_poly hf.polyN, lieDz_polyN hα hf, polyKstar]
 
 theorem lieDz_polyHarm (hα : 0 < α) (hf : IsPoly f) (j : Fin n) :
     lieDz j (polyHarm α f) = polyHarm (α + 1) (lieDz j f) := by
-  rw [polyHarm, lieDz_sub_poly hf (hf.polyN hα).boxBall, lieDz_boxBall (hf.polyN hα),
+  rw [polyHarm, lieDz_sub_poly hf hf.polyN.boxBall, lieDz_boxBall hf.polyN,
     lieDz_polyN hα hf, polyHarm]
 
 theorem lieDz_polyProj (hα : 0 < α) (hf : IsPoly f) (j : Fin n) :
     lieDz j (polyProj α f) = polyProj (α + 1) (lieDz j f) := by
-  rw [polyProj, lieDz_sub_poly hf (hf.polyKstar hα).dbarStarBall,
-    lieDz_dbarStarBall_poly (hf.polyKstar hα), lieDz_polyKstar hα hf, polyProj]
+  rw [polyProj, lieDz_sub_poly hf hf.polyKstar.dbarStarBall,
+    lieDz_dbarStarBall_poly hf.polyKstar, lieDz_polyKstar hα hf, polyProj]
 
 /-! ### Dependence on `α` -/
-
-theorem analyticAt_det {ι : Type*} [Fintype ι] [DecidableEq ι] {A : ℝ → Matrix ι ι ℂ} {t : ℝ}
-    (hA : ∀ i j, AnalyticAt ℝ (fun s ↦ A s i j) t) : AnalyticAt ℝ (fun s ↦ (A s).det) t := by
-  simp only [Matrix.det_apply']
-  exact Finset.analyticAt_fun_sum _ fun σ _ ↦
-    analyticAt_const.mul (Finset.analyticAt_fun_prod _ fun i _ ↦ hA _ _)
-
-theorem analyticAt_inv_apply {ι : Type*} [Fintype ι] [DecidableEq ι] {A : ℝ → Matrix ι ι ℂ}
-    {t : ℝ} (hA : ∀ i j, AnalyticAt ℝ (fun s ↦ A s i j) t) (ht : (A t).det ≠ 0) (i j : ι) :
-    AnalyticAt ℝ (fun s ↦ (A s)⁻¹ i j) t := by
-  have h (s : ℝ) : (A s)⁻¹ i j = ((A s).det)⁻¹ * (A s).adjugate i j := by
-    rw [Matrix.inv_def, Matrix.smul_apply, Ring.inverse_eq_inv', smul_eq_mul]
-  simp only [h, Matrix.adjugate_apply]
-  refine ((analyticAt_det hA).inv ht).mul (analyticAt_det fun k l ↦ ?_)
-  simp only [Matrix.updateRow_apply]
-  split_ifs
-  · exact analyticAt_const
-  · exact hA k l
 
 /-- The forms of total degree at most `N` without component of degree `0`. -/
 def degPos (N : ℕ) : Submodule ℂ (PForm n) :=
@@ -769,9 +754,17 @@ theorem analyticAt_dbarStarBall (f : Form n) (J : Finset (Fin n)) (z : Fin n →
     (analyticAt_const.add (analyticAt_const.mul (analyticAt_const.add (.mul ?_ analyticAt_const))))
   exact ((Complex.ofRealCLM.analyticAt t).add analyticAt_const).sub analyticAt_const
 
-/-- `K_α f(z)` is a real-analytic function of `α > 0` (it is even rational). -/
-theorem analyticOnNhd_polyK (hf : IsPoly f) (h0 : f ∅ = 0) (J : Finset (Fin n))
-    (z : Fin n → ℂ) : AnalyticOnNhd ℝ (fun α : ℝ ↦ polyK α f J z) (Ioi 0) := by
+/-- `K_α f` does not depend on the component of degree `0` of `f`. -/
+theorem polyK_trunc_ne_zero (hα : 0 < α) (hf : IsPoly f) :
+    polyK α (trunc (· ≠ 0) f) = polyK α f := by
+  rw [polyK, ← trunc_polyN hα _ hf]
+  exact (dbarStarBall_trunc (· ≠ 0) _).trans <| by
+    ext J z
+    simp [trunc, polyK]
+
+private theorem analyticOnNhd_polyK_of_apply_empty (hf : IsPoly f) (h0 : f ∅ = 0)
+    (J : Finset (Fin n)) (z : Fin n → ℂ) :
+    AnalyticOnNhd ℝ (fun α : ℝ ↦ polyK α f J z) (Ioi 0) := by
   classical
   intro t ht
   obtain ⟨F, rfl⟩ := hf
@@ -796,7 +789,7 @@ theorem analyticOnNhd_polyK (hf : IsPoly f) (h0 : f ∅ = 0) (J : Finset (Fin n)
   have hx (i) : AnalyticAt ℝ (fun s ↦ x s i) t := by
     simp only [x, Matrix.mulVec, dotProduct]
     exact Finset.analyticAt_fun_sum _ fun j _ ↦
-      (analyticAt_inv_apply hA (hdet ht) i j).mul analyticAt_const
+      (AnalyticAt.matrix_inv_apply hA (hdet ht) i j).mul analyticAt_const
   have key {s : ℝ} (hs : 0 < s) : polyN s (toForm F) = ∑ i, x s i • toForm (b i).val := by
     have h1 : boxPos s N (∑ i, x s i • b i) = F' := by
       apply b.repr.injective
@@ -821,5 +814,13 @@ theorem analyticOnNhd_polyK (hf : IsPoly f) (h0 : f ∅ = 0) (J : Finset (Fin n)
     · exact fun i ↦ IsPoly.const_smul _ ⟨_, rfl⟩
   exact AnalyticAt.congr (Finset.analyticAt_fun_sum _ fun i _ ↦
     (hx i).mul (analyticAt_dbarStarBall _ J z t)) h2
+
+/-- `K_α f(z)` is a real-analytic function of `α > 0` (it is even rational). -/
+theorem analyticOnNhd_polyK (hf : IsPoly f) (J : Finset (Fin n))
+    (z : Fin n → ℂ) : AnalyticOnNhd ℝ (fun α : ℝ ↦ polyK α f J z) (Ioi 0) := by
+  -- reduce to a form without component of degree `0`
+  refine (analyticOnNhd_polyK_of_apply_empty (hf.trunc (· ≠ 0)) (by simp [trunc]) J z).congr
+    isOpen_Ioi fun α hα ↦ ?_
+  exact congrFun (congrFun (polyK_trunc_ne_zero hα hf) J) z
 
 end CH

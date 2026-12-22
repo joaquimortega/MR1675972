@@ -35,19 +35,15 @@ theorem dotProduct_inv_mulVec_star_nonneg (hβ : β.PosDef) (a : Fin n → ℂ) 
     0 ≤ a ⬝ᵥ (β⁻¹ *ᵥ star a) := by
   simpa using hβ.inv.posSemidef.dotProduct_mulVec_nonneg (star a)
 
-theorem replicateRow_mul_replicateCol_apply_aux (a b : Fin n → ℂ) (M : Matrix (Fin n) (Fin n) ℂ) :
-    (replicateRow Unit a * (M * replicateCol Unit b)) default default = a ⬝ᵥ (M *ᵥ b) := by
-  simp [Matrix.mul_apply, dotProduct, mulVec]
-
 /-- The matrix determinant lemma for `β + ā aᵀ / t`. -/
-theorem det_add_smul_vecMulVec (hβ : β.PosDef) (ht : t ≠ 0) :
+theorem det_add_smul_vecMulVec (hβ : IsUnit β.det) (ht : t ≠ 0) :
     t * (β + (t : ℂ)⁻¹ • vecMulVec (star a) a).det =
       (t + a ⬝ᵥ (β⁻¹ *ᵥ star a)) * β.det := by
   have ht' : (t : ℂ) ≠ 0 := by exact_mod_cast ht
   rw [← smul_vecMulVec, vecMulVec_eq Unit,
-    det_add_replicateCol_mul_replicateRow ((isUnit_iff_isUnit_det β).mp hβ.isUnit),
-    det_unique (_ : Matrix Unit Unit ℂ), Matrix.add_apply, one_apply_eq, Matrix.mul_assoc,
-    replicateRow_mul_replicateCol_apply_aux, mulVec_smul, dotProduct_smul, smul_eq_mul]
+    det_add_replicateCol_mul_replicateRow hβ, det_unique (_ : Matrix Unit Unit ℂ),
+    Matrix.add_apply, one_apply_eq, Matrix.mul_assoc, ← replicateCol_mulVec,
+    replicateRow_mul_replicateCol_apply, mulVec_smul, dotProduct_smul, smul_eq_mul]
   field_simp
 
 /-- The Sherman–Morrison formula for `β + ā aᵀ / t`. -/
@@ -75,10 +71,10 @@ theorem inv_add_smul_vecMulVec (hβ : β.PosDef) (ht : 0 < t) :
   field_simp
   ring
 
-theorem posDef_add_smul_vecMulVec (hβ : β.PosDef) (ht : 0 < t) :
+theorem posDef_add_smul_vecMulVec (hβ : β.PosDef) (ht : 0 ≤ t) :
     (β + (t : ℂ)⁻¹ • vecMulVec (star a) a).PosDef := by
   refine hβ.add_posSemidef (PosSemidef.smul (posSemidef_vecMulVec_star_self a) ?_)
-  exact_mod_cast (inv_pos.mpr ht).le
+  exact_mod_cast inv_nonneg.mpr ht
 
 end RankOne
 
@@ -129,6 +125,14 @@ theorem contDiffAt_dbarRho {m m' : WithTop ℕ∞} (hρ : ContDiffAt ℝ m' ρ z
 theorem contDiffAt_betaMatrix {m m' : WithTop ℕ∞} (hρ : ContDiffAt ℝ m' ρ z)
     (hm : m + 1 + 1 ≤ m') (j k : Fin n) : ContDiffAt ℝ m (fun w ↦ betaMatrix ρ w j k) z :=
   contDiffAt_dz (contDiffAt_dzbar (contDiffAt_ofReal hρ) hm) le_rfl
+
+theorem contDiff_dbarRho (hρ : ContDiff ℝ ∞ ρ) (j : Fin n) :
+    ContDiff ℝ ∞ (fun w ↦ dbarRho ρ w j) :=
+  contDiff_iff_contDiffAt.2 fun _ ↦ contDiffAt_dbarRho hρ.contDiffAt le_rfl j
+
+theorem contDiff_betaMatrix (hρ : ContDiff ℝ ∞ ρ) (j k : Fin n) :
+    ContDiff ℝ ∞ (fun w ↦ betaMatrix ρ w j k) :=
+  contDiff_iff_contDiffAt.2 fun _ ↦ contDiffAt_betaMatrix hρ.contDiffAt le_rfl j k
 
 theorem isHermitian_betaMatrix (hρ : ContDiffAt ℝ 2 ρ z) : (betaMatrix ρ z).IsHermitian := by
   ext j k
@@ -202,7 +206,7 @@ theorem bigB_pos (hρ : IsDefining ρ) (hz : z ∈ dom ρ) : 0 < bigB ρ z := by
 
 theorem posDef_omegaMatrix (hρ : IsDefining ρ) (hz : z ∈ dom ρ) : (omegaMatrix ρ z).PosDef := by
   rw [omegaMatrix_eq (hρ.contDiff.contDiffAt.of_le (by simp)) hz]
-  exact posDef_add_smul_vecMulVec (posDef_betaMatrix hρ hz) (neg_pos.mpr hz)
+  exact posDef_add_smul_vecMulVec (posDef_betaMatrix hρ hz) (neg_pos.mpr hz).le
 
 /-- `Ω⁻¹ = β⁻¹ - c c* / B`, `c = gradVec ρ z`. -/
 theorem omegaMatrix_inv_eq (hρ : IsDefining ρ) (hz : z ∈ dom ρ) :
@@ -265,8 +269,8 @@ theorem lemma21_volume (hρ : IsDefining ρ) {z : Fin n → ℂ} (hz : ρ z < 0)
     -ρ z * (omegaMatrix ρ z).det = bigB ρ z * (betaMatrix ρ z).det := by
   have hz' : z ∈ dom ρ := hz
   rw [omegaMatrix_eq (hρ.contDiff.contDiffAt.of_le (by simp)) hz, bigB_eq
-    (posDef_betaMatrix hρ hz'), ← det_add_smul_vecMulVec (posDef_betaMatrix hρ hz')
-    (neg_pos.mpr hz).ne']
+    (posDef_betaMatrix hρ hz'),
+    ← det_add_smul_vecMulVec (posDef_betaMatrix hρ hz').det_pos.ne'.isUnit (neg_pos.mpr hz).ne']
   simp
 
 /-- The real differential of `ρ` in terms of `∂̄ρ`. -/
@@ -302,11 +306,16 @@ theorem rho_nonpos (hρ : IsDefining ρ) (hz : z ∈ closure (dom ρ)) : ρ z �
   closure_minimal (fun _ h ↦ le_of_lt h)
     (isClosed_le hρ.contDiff.continuous continuous_const) hz
 
+/-- The entries of `β⁻¹` are smooth up to the boundary. -/
+theorem contDiffAt_betaMatrix_inv (hρ : IsDefining ρ) (hz : z ∈ closure (dom ρ)) (j k : Fin n) :
+    ContDiffAt ℝ ∞ (fun w ↦ (betaMatrix ρ w)⁻¹ j k) z :=
+  contDiffAt_inv_apply (fun j k ↦ contDiffAt_betaMatrix hρ.contDiff.contDiffAt le_rfl j k)
+    (hρ.posDef z hz).det_pos.ne' j k
+
 theorem contDiffAt_bigB (hρ : IsDefining ρ) (hz : z ∈ closure (dom ρ)) :
     ContDiffAt ℝ ∞ (bigB ρ) z := by
-  have h1 (j) := contDiffAt_dbarRho (m := ∞) (hρ.contDiff.contDiffAt (x := z)) le_rfl j
-  have h2 (j k) := contDiffAt_inv_apply (fun j k ↦ contDiffAt_betaMatrix (m := ∞)
-    (hρ.contDiff.contDiffAt (x := z)) le_rfl j k) (hρ.posDef z hz).det_pos.ne' j k
+  have h1 (j) := (contDiff_dbarRho hρ.contDiff j).contDiffAt (x := z)
+  have h2 := contDiffAt_betaMatrix_inv hρ hz
   refine hρ.contDiff.contDiffAt.neg.add (Complex.reCLM.contDiff.contDiffAt.comp z ?_)
   exact ContDiffAt.sum fun j _ ↦ ContDiffAt.sum fun k _ ↦ ((h2 j k).mul (h1 j)).mul
     (Complex.conjCLE.contDiff.contDiffAt.comp z (h1 k))
@@ -326,6 +335,17 @@ theorem lemma21_bigB (hρ : IsDefining ρ) :
     · exact_mod_cast neg_nonneg.mpr (rho_nonpos hρ hz)
     · simpa using (hρ.posDef z hz).inv.dotProduct_mulVec_pos ha
   exact_mod_cast h
+
+/-- The coefficients of `∂̄*_α` are smooth up to the boundary. -/
+theorem contDiffAt_gradVec (hρ : IsDefining ρ) (hz : z ∈ closure (dom ρ)) (j : Fin n) :
+  ContDiffAt ℝ ∞ (fun w ↦ gradVec ρ w j) z :=
+  ContDiffAt.sum fun k _ ↦ (contDiffAt_betaMatrix_inv hρ hz j k).mul
+    (Complex.conjCLE.contDiff.contDiffAt.comp z (contDiff_dbarRho hρ.contDiff k).contDiffAt)
+
+theorem contDiffAt_bigB_inv (hρ : IsDefining ρ) (hz : z ∈ closure (dom ρ)) :
+    ContDiffAt ℝ ∞ (fun w ↦ ((bigB ρ w : ℝ) : ℂ)⁻¹) z :=
+  (contDiffAt_ofReal (contDiffAt_bigB hρ hz)).inv
+    (by exact_mod_cast ((lemma21_bigB hρ).2 z hz).ne')
 
 /-- The working formula for the integrand of `(f, g)_α`: the factor `B` cancels. -/
 theorem density_eq (hρ : IsDefining ρ) (α : ℝ) (f g : Form n) (hz : z ∈ dom ρ) :
@@ -348,18 +368,14 @@ theorem density_eq (hρ : IsDefining ρ) (α : ℝ) (f g : Form n) (hz : z ∈ d
 theorem contDiffOn_omegaMatrix_inv (hρ : IsDefining ρ) (j k : Fin n) :
     ContDiffOn ℝ ∞ (fun z ↦ (omegaMatrix ρ z)⁻¹ j k) (dom ρ) := by
   intro z hz
-  have h1 (j) := contDiffAt_dbarRho (m := ∞) (hρ.contDiff.contDiffAt (x := z)) le_rfl j
-  have h2 (j k) := contDiffAt_inv_apply (fun j k ↦ contDiffAt_betaMatrix (m := ∞)
-    (hρ.contDiff.contDiffAt (x := z)) le_rfl j k) (posDef_betaMatrix hρ hz).det_pos.ne' j k
+  have hzc : z ∈ closure (dom ρ) := subset_closure hz
   have hc (x : (Fin n → ℂ) → ℂ) (hx : ContDiffAt ℝ ∞ x z) :
       ContDiffAt ℝ ∞ (fun w ↦ conj (x w)) z := Complex.conjCLE.contDiff.contDiffAt.comp z hx
-  have h3 (j) : ContDiffAt ℝ ∞ (fun w ↦ gradVec ρ w j) z :=
-    ContDiffAt.sum fun k _ ↦ (h2 j k).mul (hc _ (h1 k))
-  have h4 : ContDiffAt ℝ ∞ (fun w ↦ (((bigB ρ w)⁻¹ : ℝ) : ℂ)) z :=
-    contDiffAt_ofReal ((contDiffAt_bigB hρ (subset_closure hz)).inv (bigB_pos hρ hz).ne')
+  have h3 := contDiffAt_gradVec hρ hzc
   refine ContDiffWithinAt.congr (f := fun w ↦ (betaMatrix ρ w)⁻¹ j k -
-    (((bigB ρ w)⁻¹ : ℝ) : ℂ) * (gradVec ρ w j * conj (gradVec ρ w k))) ?_ ?_ ?_
-  · exact ((h2 j k).sub (h4.mul ((h3 j).mul (hc _ (h3 k))))).contDiffWithinAt
+    ((bigB ρ w : ℝ) : ℂ)⁻¹ * (gradVec ρ w j * conj (gradVec ρ w k))) ?_ ?_ ?_
+  · exact ((contDiffAt_betaMatrix_inv hρ hzc j k).sub
+      ((contDiffAt_bigB_inv hρ hzc).mul ((h3 j).mul (hc _ (h3 k))))).contDiffWithinAt
   · intro w hw; rw [omegaMatrix_inv_eq hρ hw]; simp [vecMulVec_apply]
   · rw [omegaMatrix_inv_eq hρ hz]; simp [vecMulVec_apply]
 

@@ -6,7 +6,6 @@ Authors: Joaquim Ortega-Cerdà
 module
 
 public import CanonicalHomotopy.Regularity
-public import CanonicalHomotopy.BoundaryKernel.Exterior
 
 /-!
 # Calculus of forms that are smooth up to the boundary of the ball
@@ -275,7 +274,11 @@ theorem dbar_dbar (h : BallSmooth f) : BallEq (dbar (dbar f)) 0 := fun J z hz �
       rw [sgn_mul_sgn_erase hj hk hjk, Finset.erase_right_comm,
         dzbar_dzbar_comm (((h _).contDiffAt hz).of_le (by norm_cast))]
       ring
+  have e3 : ∑ j ∈ J, ∑ k ∈ J, F j k = -∑ j ∈ J, ∑ k ∈ J, F j k := by
+    conv_lhs => rw [Finset.sum_comm]
+    simp only [← Finset.sum_neg_distrib]
+    exact Finset.sum_congr rfl fun j hj ↦ Finset.sum_congr rfl fun k hk ↦ e2 k hk j hj
   rw [e1]
-  exact Kernel.sum_sum_antisymm J F e2
+  exact self_eq_neg.1 e3
 
 end CH

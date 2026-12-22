@@ -29,13 +29,6 @@ namespace Kernel
 
 variable {z ω ζ : Fin n → ℂ}
 
-theorem conj_wedge_basisForm (z : Fin n → ℂ) (J I : Finset (Fin n)) :
-    conj (wedge (fun j ↦ conj (z j)) (basisForm J) I) = wedge z (basisForm J) I := by
-  simp only [wedge, map_sum, map_mul, conj_sgn, Complex.conj_conj]
-  refine sum_congr rfl fun j _ ↦ ?_
-  congr 1
-  by_cases h : I.erase j = J <;> simp [basisForm, h]
-
 /-- The conjugate of the kernel (5.2) is `κ`. -/
 theorem conj_kernelBdry (J I : Finset (Fin n)) (h : 0 < (1 - bdot ζ z).re) :
     conj (kernelBdry α J ζ z I) = kappa α #J z (basisForm J) I ζ := by
@@ -50,7 +43,7 @@ theorem opKBdry_eq (hz : nsq z ≤ 1) {J : Finset (Fin n)} (hJ : J ≠ Finset.un
     opKBdry α f J z = ip (rhoBall n) α f (kappa α #J z (basisForm J)) := by
   rw [opKBdry, ite_eq_right hJ, pairing]
   refine ip_congr_ae (fun _ ↦ .rfl) fun I ↦ ?_
-  filter_upwards [ae_restrict_mem measurableSet_dom] with ζ hζ
+  filter_upwards [ae_restrict_mem measurableSet_domBall] with ζ hζ
   exact conj_kernelBdry J I (re_pos' (mem_dom_iff.1 hζ) hz)
 
 theorem contract_basisForm (a : Fin n → ℂ) (J : Finset (Fin n)) :

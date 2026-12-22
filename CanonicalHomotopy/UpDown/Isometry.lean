@@ -59,9 +59,7 @@ theorem formInner_lift_eq (hρ : IsDefining ρ) (f : Form n) (g : Form (n + 1))
   have hr0 : (√(-ρ z) : ℂ) ≠ 0 := by exact_mod_cast (Real.sqrt_pos.2 ht).ne'
   have hr2 : (√(-ρ z) : ℂ) * √(-ρ z) = (-ρ z : ℂ) := by
     exact_mod_cast Real.mul_self_sqrt ht.le
-  have hrx0 : rhoUp ρ x < 0 := by
-    rw [hx, rhoUp_snoc_sqrt hz τ]
-    exact mul_neg_of_neg_of_pos hz (by nlinarith [norm_nonneg τ])
+  have hrx0 : rhoUp ρ x < 0 := rhoUp_snoc_sqrt_neg hz hτ
   have hinit : (Fin.init x : Fin n → ℂ) = z := Fin.init_snoc _ _
   have hlast : x (Fin.last n) = (√(-ρ z) : ℂ) * τ := by simp [hx]
   rw [formInner_omega_rhoUp hρ hrx0 (topPart_lift f x), lowPart_lift, hinit]
@@ -84,7 +82,7 @@ theorem weight_rhoUp (hρ : IsDefining ρ) (α : ℝ) {z : Fin n → ℂ} (hz : 
   have hs0 : 0 < s := by nlinarith [norm_nonneg τ]
   have ht : 0 < -ρ z := by linarith
   have hrx : rhoUp ρ x = ρ z * s := hx ▸ rhoUp_snoc_sqrt hz τ
-  have hrx0 : rhoUp ρ x < 0 := by rw [hrx]; exact mul_neg_of_neg_of_pos hz hs0
+  have hrx0 : rhoUp ρ x < 0 := hx ▸ rhoUp_snoc_sqrt_neg hz hτ
   have hinit : (Fin.init x : Fin n → ℂ) = z := hx ▸ Fin.init_snoc _ _
   have hdet := omegaMatrix_rhoUp_det hρ hrx0
   rw [hinit, hrx] at hdet
@@ -135,8 +133,8 @@ theorem ip_rhoUp_lift (hρ : IsDefining ρ) (hα : 1 < α) (f : Form n) (g : For
   field_simp
   ring
 
-/-- **Proposition 4.1 (i)**. The hypotheses on `f` and `g` are not needed in the proof. -/
-theorem ip_lift_lift (hρ : IsDefining ρ) (hα : 1 < α) (f g : Form n) :
+/-- **Proposition 4.1 (i)**, for `α > 1`. The case `α = 1` of the paper concerns `∂̄_b`. -/
+theorem prop41_i (hρ : IsDefining ρ) (hα : 1 < α) (f g : Form n) :
     ip (rhoUp ρ) (α - 1) (lift f) (lift g) = ip ρ α f g := by
   have := isProbabilityMeasure_diskMeasure hα
   rw [ip_rhoUp_lift hρ hα, ip]
@@ -146,11 +144,6 @@ theorem ip_lift_lift (hρ : IsDefining ρ) (hα : 1 < α) (f g : Form n) :
     (f := density ρ α f g)
   rw [probReal_univ, one_smul] at h
   exact h
-
-/-- **Proposition 4.1 (i)**, for `α > 1`. The case `α = 1` of the paper concerns `∂̄_b`. -/
-theorem prop41_i (hρ : IsDefining ρ) (hα : 1 < α) (f g : Form n) :
-    ip (rhoUp ρ) (α - 1) (lift f) (lift g) = ip ρ α f g :=
-  ip_lift_lift hρ hα f g
 
 /-- **Proposition 4.1 (i)**, the membership. -/
 theorem prop41_i_mem (hρ : IsDefining ρ) (hα : 1 < α) :

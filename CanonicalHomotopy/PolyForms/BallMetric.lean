@@ -37,8 +37,12 @@ theorem dzbar_rhoBall (k : Fin n) : dzbar k (fun w ↦ (rhoBall n w : ℂ)) = fu
   ext z
   simp [rhoPoly, pev, MvPolynomial.pderiv_X, Pi.single_apply, apply_ite]
 
-theorem isOpen_dom_rhoBall (n : ℕ) : IsOpen (dom (rhoBall n)) :=
+/-- The ball `{|z| < 1}` is open. -/
+theorem isOpen_domBall : IsOpen (dom (rhoBall n)) :=
   isOpen_lt (contDiff_rhoBall _).continuous continuous_const
+
+/-- The ball `{|z| < 1}` is measurable. -/
+theorem measurableSet_domBall : MeasurableSet (dom (rhoBall n)) := isOpen_domBall.measurableSet
 
 theorem bigB_rhoBall (z : Fin n → ℂ) : bigB (rhoBall n) z = 1 := by
   simp only [bigB, betaMatrix_rhoBall, dbarRho_rhoBall, inv_one, Matrix.one_apply, ite_mul,

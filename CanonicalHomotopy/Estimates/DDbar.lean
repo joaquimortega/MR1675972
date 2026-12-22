@@ -66,7 +66,7 @@ theorem estimate68_volume (hq : 1 ≤ q) (hqn : q ≤ n) (hℓ : 0 < ℓ) (hα :
   have i0 : IntegrableOn (fun z ↦ (-rhoBall n z) ^ (ℓ - 1) * pqNrm (opMdd α θ) z)
       (dom (rhoBall n)) := integrableOn_rpow_mul_pqNrm (by linarith)
     (((pqSmooth_opKbar α _).sub (pqSmooth_opK α _)).smul _)
-  have h3 := setIntegral_mono_on i0 (i1.add i2) measurableSet_dom fun z hz ↦ by
+  have h3 := setIntegral_mono_on i0 (i1.add i2) measurableSet_domBall fun z hz ↦ by
     have h := mul_le_mul_of_nonneg_left (pqNrm_opMdd_le (mem_dom_iff.1 hz).le α θ)
       (Real.rpow_nonneg (neg_pos.2 hz).le (ℓ - 1))
     rwa [mul_add] at h
@@ -155,7 +155,7 @@ theorem proposition64_boundary_printed (hq : 1 ≤ q) (hqn : q ≤ n) (hα : 1 /
       2 ^ n * ∫ z in dom (rhoBall n), (-rhoBall n z) ^ (0 - 1 : ℝ) * pqNrm θ z := by
     rw [← integral_omegaVolume, ← e]
   rw [e', ← integral_const_mul]
-  refine setIntegral_mono_on i0 (i1.const_mul _) Kernel.measurableSet_dom fun z hz ↦ ?_
+  refine setIntegral_mono_on i0 (i1.const_mul _) measurableSet_domBall fun z hz ↦ ?_
   have hz0 : 0 < -rhoBall n z := neg_pos.2 hz
   have hz1 : -rhoBall n z ≤ 1 := (le_max_left _ _).trans (rp_le_one z)
   have h1 : (1 : ℝ) ≤ (-rhoBall n z) ^ (0 - 1 : ℝ) := by

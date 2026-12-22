@@ -78,7 +78,7 @@ theorem one_add_rhoBall_mem' (hz : z ∈ dom (rhoBall n)) : 1 + rhoBall n z ∈ 
 theorem dzbar_radial {G : ℝ → ℝ} (hG : DifferentiableAt ℝ G (1 + rhoBall n z)) (j : Fin n) :
     dzbar j (fun w ↦ (G (1 + rhoBall n w) : ℂ)) z = deriv G (1 + rhoBall n z) * z j := by
   rw [dzbar_ofReal_comp (φ := fun t ↦ G (1 + t)) (hG.hasDerivAt.comp_const_add 1 _)
-    ((rhoBall_contDiff (m := ∞)).differentiable (by simp) z)]
+    ((contDiff_rhoBall _).differentiable (by simp) z)]
   congr 1
   exact congrFun (dbarRho_rhoBall z) j
 
@@ -142,7 +142,7 @@ theorem dbar_radialForm (hF : ContDiffOn ℝ ∞ F (Ioo (-1) 1)) (hz : z ∈ dom
     (by simp)
   have hd' : DifferentiableAt ℝ (fun w ↦ (F (1 + rhoBall n w) : ℂ)) z :=
     Complex.ofRealCLM.differentiableAt.comp z (hd.comp z
-      (((rhoBall_contDiff (m := ∞)).differentiable (by simp) z).const_add 1))
+      (((contDiff_rhoBall _).differentiable (by simp) z).const_add 1))
   have hc : ∀ K, DifferentiableAt ℝ (fun w ↦ coneForm Q w K) z := fun K ↦
     (contDiff_coneForm Q K).differentiable (by simp) z
   have hJ : (#J : ℂ) * basisForm Q J = #Q * basisForm Q J := by
@@ -165,7 +165,7 @@ theorem dz_radialDbar (hF : ContDiffOn ℝ ∞ F (Ioo (-1) 1)) (hz : z ∈ dom (
   have hd := (hF.contDiffAt hm).differentiableAt (by simp)
   have hd1 := ((hF.deriv_of_isOpen isOpen_Ioo (m := ∞) le_rfl).contDiffAt hm).differentiableAt
     (by simp)
-  have hr := ((rhoBall_contDiff (m := ∞)).differentiable (n := ∞) (by simp) z).const_add 1
+  have hr := ((contDiff_rhoBall _).differentiable (n := ∞) (by simp) z).const_add 1
   have h0 : DifferentiableAt ℝ (fun w ↦ (F (1 + rhoBall n w) : ℂ)) z :=
     Complex.ofRealCLM.differentiableAt.comp z (hd.comp z hr)
   have h1 : DifferentiableAt ℝ (fun w ↦ ((deriv F (1 + rhoBall n w) : ℝ) : ℂ)) z :=

@@ -88,6 +88,22 @@ theorem opKInt_eq (hJ : J ≠ Finset.univ) (β : ℝ) (g : Form n) (z : Fin n �
   rw [opKInt, ite_eq_right hJ, pairing, ip_eq_integral]
   rfl
 
+/-- The conjugate of the kernel (5.3) as a combination of `numV` and `z ∧ dζ̄_J`. -/
+theorem conj_kernelInt_eq_numV (β : ℝ) (hz : nsq z < 1) (hζ : nsq ζ ≤ 1)
+    (J : Finset (Fin n)) :
+    (fun I ↦ conj (kernelInt β J ζ z I)) =
+      (cInt n β #J * (((1 - absASq ζ z) ^ n)⁻¹ : ℝ) * scalarG (expM n β #J) (#J + 1) z ζ) •
+        ((jacobiAt (n - #J - 1) β (-n) (absASq ζ z) : ℂ) • numV z J ζ +
+          (-((1 - absASq ζ z) * ∑ k ∈ range (n - #J - 1),
+            jc (n - #J - 1 - 1) (-n + 1) k β * absASq ζ z ^ k : ℝ) : ℂ) •
+              wedge z (basisForm J)) := by
+  ext I
+  have h := jacobiAt_prev (n - #J - 1) β (-n) (absASq ζ z)
+  rw [conj_kernelInt β hz hζ]
+  simp only [Pi.smul_apply, Pi.add_apply, smul_eq_mul, numV, h]
+  push_cast
+  ring
+
 theorem iInt_expand (hβ : 0 < β) (hz : nsq z < 1) (hζ : nsq ζ < 1) (hJ : #J < n) :
     iInt β g z J ζ = ∑ k ∈ range (n - #J - 1 + 1), (jc (n - #J - 1) (-n) k β : ℂ) *
         (wgt z β ζ * gY g z J k ζ) -
@@ -99,17 +115,8 @@ theorem iInt_expand (hβ : 0 < β) (hz : nsq z < 1) (hζ : nsq ζ < 1) (hJ : #J 
   set t := absASq ζ z
   set E := ∑ k ∈ range M, jc (M - 1) (-n + 1) k β * t ^ k with hE
   set c : ℂ := cInt n β #J * (((1 - t) ^ n)⁻¹ : ℝ) * scalarG (expM n β #J) (#J + 1) z ζ with hc
-  have h1 : (fun I ↦ conj (kernelInt β J ζ z I)) =
-      c • ((jacobiAt M β (-n) t : ℂ) • numV z J ζ +
-        (-((1 - t) * E : ℝ) : ℂ) • wedge z (basisForm J)) := by
-    ext I
-    have h5 : jacobiAt M (β - 1) (-n) t = jacobiAt M β (-n) t - (1 - t) * E :=
-      jacobiAt_prev M β _ t
-    have h6 : absASq ζ z = t := rfl
-    rw [conj_kernelInt β hz hζ.le]
-    simp only [Pi.smul_apply, Pi.add_apply, smul_eq_mul, numV, hc, ← hM, h6, h5]
-    push_cast
-    ring
+  have h1 := conj_kernelInt_eq_numV β hz hζ.le J
+  rw [← hM, show absASq ζ z = t from rfl, ← hE, ← hc] at h1
   have hm : (expM n β #J : ℂ) = β + (M : ℕ) := by
     have : expM n β #J = β + (M : ℕ) := by
       have h2 : (n : ℝ) = (M : ℝ) + #J + 1 := by
@@ -215,7 +222,7 @@ theorem exists_norm_gYX_le (hz : nsq z < 1) {M : ℝ}
 /-! ### Measurability -/
 
 theorem measurable_bdot_left (z : Fin n → ℂ) : Measurable fun ζ ↦ bdot ζ z :=
-  Continuous.measurable (by unfold bdot; fun_prop)
+  (continuous_bdot_left z).measurable
 
 theorem measurable_bdot_right (z : Fin n → ℂ) : Measurable (bdot z) :=
   (continuous_bdot z).measurable
@@ -272,7 +279,7 @@ variable {M : ℝ} (hz : nsq z < 1)
 include hz hm hg
 
 /-- The two families satisfy the hypotheses of `analyticOnNhd_weight`. -/
-theorem family_props (hJ : #J < n) (k : ℕ) :
+theorem family_props (k : ℕ) :
     (∀ β : ℝ, 0 < β → IntegrableOn (fun ζ ↦ wgt z β ζ * gY g z J k ζ) (dom (rhoBall n))) ∧
     (∀ β : ℝ, 0 < β → IntegrableOn (fun ζ ↦ wgt z β ζ * gX g z J k ζ) (dom (rhoBall n))) ∧
     AnalyticOnNhd ℝ (fun β ↦ ∫ ζ in dom (rhoBall n), wgt z β ζ * gY g z J k ζ) (Ioi 0) ∧
@@ -290,20 +297,19 @@ theorem family_props (hJ : #J < n) (k : ℕ) :
           (aestronglyMeasurable_ballInner hm (w := fun _ ↦ wedge z (basisForm J))
             fun _ ↦ measurable_const)))
   have hr : ∀ᵐ ζ ∂volume.restrict (dom (rhoBall n)), 0 < 1 - nsq ζ ∧ 1 - nsq ζ ≤ 1 := by
-    filter_upwards [ae_restrict_mem measurableSet_dom] with ζ hζ
+    filter_upwards [ae_restrict_mem measurableSet_domBall] with ζ hζ
     exact ⟨by linarith [mem_dom_iff.1 hζ], by linarith [nsq_nonneg ζ]⟩
   have hA : ∀ᵐ ζ ∂volume.restrict (dom (rhoBall n)), dlt z ≤ ‖1 - bdot ζ z‖ := by
-    filter_upwards [ae_restrict_mem measurableSet_dom] with ζ hζ
+    filter_upwards [ae_restrict_mem measurableSet_domBall] with ζ hζ
     exact dlt_le (dom_subset hζ)
   have hrm : AEMeasurable (fun ζ : Fin n → ℂ ↦ 1 - nsq ζ) (volume.restrict (dom (rhoBall n))) :=
     (measurable_const.sub continuous_nsq.measurable).aemeasurable
   have hAm : AEMeasurable (fun ζ ↦ 1 - bdot ζ z) (volume.restrict (dom (rhoBall n))) :=
     (measurable_const.sub (measurable_bdot_left z)).aemeasurable
-  have hn : 0 < n := by omega
   have iY : ∀ ε : ℝ, 0 < ε → _ := fun ε hε ↦
-    integrable_sing hz hn hYm (fun ζ h h' ↦ (hC ζ h h').1) hε
+    integrable_sing hz hYm (fun ζ h h' ↦ (hC ζ h h').1) hε
   have iX : ∀ ε : ℝ, 0 < ε → _ := fun ε hε ↦
-    integrable_sing hz hn hXm (fun ζ h h' ↦ (hC ζ h h').2) hε
+    integrable_sing hz hXm (fun ζ h h' ↦ (hC ζ h h').2) hε
   exact ⟨fun β hβ ↦ integrable_weight hrm hAm hYm (dlt_pos hz) hr hA iY hβ,
     fun β hβ ↦ integrable_weight hrm hAm hXm (dlt_pos hz) hr hA iX hβ,
     analyticOnNhd_weight hrm hAm hYm (dlt_pos hz) hr hA iY,
@@ -312,7 +318,7 @@ theorem family_props (hJ : #J < n) (k : ℕ) :
 /-- The integral (5.3) converges absolutely. -/
 theorem integrableOn_iInt (hJ : #J < n) (hβ : 0 < β) :
     IntegrableOn (iInt β g z J) (dom (rhoBall n)) := by
-  have hF := fun k ↦ family_props hz hm hg hJ k
+  have hF := fun k ↦ family_props (J := J) hz hm hg k
   have h : IntegrableOn (fun ζ ↦
       ∑ k ∈ range (n - #J - 1 + 1), (jc (n - #J - 1) (-n) k β : ℂ) *
         (wgt z β ζ * gY g z J k ζ) -
@@ -321,14 +327,16 @@ theorem integrableOn_iInt (hJ : #J < n) (hβ : 0 < β) :
     (integrable_finsetSum _ fun k _ ↦ ((hF k).1 β hβ).const_mul _).sub
       (integrable_finsetSum _ fun k _ ↦ ((hF k).2.1 β hβ).const_mul _)
   refine h.congr ?_
-  filter_upwards [ae_restrict_mem measurableSet_dom] with ζ hζ
+  filter_upwards [ae_restrict_mem measurableSet_domBall] with ζ hζ
   exact (iInt_expand hβ hz (mem_dom_iff.1 hζ) hJ).symm
 
 /-- **The operator (5.3) is real analytic in the weight.** -/
-theorem analyticOnNhd_opKInt (hJ : #J < n) :
-    AnalyticOnNhd ℝ (fun β ↦ opKInt β g J z) (Ioi 0) := by
-  have hF := fun k ↦ family_props hz hm hg hJ k
-  have hJu : J ≠ Finset.univ := fun h ↦ by simp [h] at hJ
+theorem analyticOnNhd_opKInt : AnalyticOnNhd ℝ (fun β ↦ opKInt β g J z) (Ioi 0) := by
+  by_cases hJu : J = Finset.univ
+  · simp only [opKInt, hJu, ite_true]
+    exact analyticOnNhd_const
+  have hJ : #J < n := by simpa using (card_lt_iff_ne_univ J).2 hJu
+  have hF := fun k ↦ family_props (J := J) hz hm hg k
   have h : AnalyticOnNhd ℝ (fun β ↦
       ∑ k ∈ range (n - #J - 1 + 1), (jc (n - #J - 1) (-n) k β : ℂ) *
         (∫ ζ in dom (rhoBall n), wgt z β ζ * gY g z J k ζ) -
@@ -339,7 +347,7 @@ theorem analyticOnNhd_opKInt (hJ : #J < n) :
         (analyticAt_jc _ _ k β).mul ((hF k).2.2.2 β hβ))
   refine h.congr isOpen_Ioi fun β hβ ↦ ?_
   have hβ : 0 < β := hβ
-  rw [opKInt_eq hJu, setIntegral_congr_fun measurableSet_dom
+  rw [opKInt_eq hJu, setIntegral_congr_fun measurableSet_domBall
     fun ζ hζ ↦ iInt_expand hβ hz (mem_dom_iff.1 hζ) hJ, integral_sub
       (integrable_finsetSum _ fun k _ ↦ ((hF k).1 β hβ).const_mul _)
       (integrable_finsetSum _ fun k _ ↦ ((hF k).2.1 β hβ).const_mul _),

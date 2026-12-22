@@ -24,6 +24,12 @@ namespace CH
 variable {n : ℕ} {ρ : (Fin n → ℂ) → ℝ} {f g h u v p : Form n}
 
 
+private theorem rpow_le_max_one {t T α : ℝ} (ht : 0 ≤ t) (hT : t ≤ T) (hα : 0 ≤ α)
+    (hα1 : α ≤ 1) : t ^ α ≤ max 1 T :=
+  calc t ^ α ≤ (max 1 T) ^ α := Real.rpow_le_rpow ht (hT.trans (le_max_right _ _)) hα
+    _ ≤ (max 1 T) ^ (1 : ℝ) := Real.rpow_le_rpow_of_exponent_le (le_max_left _ _) hα1
+    _ = max 1 T := Real.rpow_one _
+
 /-- Integration by parts with `h(t) = t^α`. -/
 theorem integral_rpow_mul (hρ : IsDefining ρ) {α : ℝ} (hα : 0 < α)
     {ψ : Fin n → (Fin n → ℂ) → ℂ} (hψ : ∀ j, ContDiff ℝ ∞ (ψ j)) :
@@ -31,7 +37,7 @@ theorem integral_rpow_mul (hρ : IsDefining ρ) {α : ℝ} (hα : 0 < α)
       ∫ z in dom ρ, (((-ρ z) ^ α : ℝ) : ℂ) * ∑ j, dzbar j (ψ j) z := by
   set K : ℝ → ℝ := fun t ↦ α * t ^ (α - 1) with hK
   have hα1 : -1 < α - 1 := by linarith
-  have key := level_integral_mul (K := K) (k := fun m t ↦ α * powCut α m t) hρ
+  have key := integral_comp_rho_mul_of_tendsto (K := K) (k := fun m t ↦ α * powCut α m t) hρ
     (fun m ↦ continuous_const.mul (continuous_powCut α m))
     (fun m ↦ ⟨1 / (m + 1), by positivity, fun t ht ↦ by
       rw [powCut_eq_zero α m ht, mul_zero]⟩)
@@ -63,13 +69,10 @@ theorem exists_mul_integral_rpow_le (hρ : IsDefining ρ) :
     ∃ C, ∀ α, 0 < α → α ≤ 1 → α * ∫ z in dom ρ, (-ρ z) ^ (α - 1) ≤ C := by
   obtain ⟨c, hc, hcle⟩ := exists_le_normSq_dbarRho hρ
   obtain ⟨T, -, hT⟩ := exists_neg_rho_le hρ
-  have ha (j : Fin n) : ContDiff ℝ ∞ fun z ↦ dbarRho ρ z j := contDiff_iff_contDiffAt.2 fun z ↦
-    contDiffAt_dbarRho (m := ∞) hρ.contDiff.contDiffAt le_rfl j
+  have ha := contDiff_dbarRho hρ.contDiff
   set ψ : Fin n → (Fin n → ℂ) → ℂ := fun j z ↦ conj (dbarRho ρ z j) with hψdef
   have hψ (j : Fin n) : ContDiff ℝ ∞ (ψ j) := Complex.conjCLE.contDiff.comp (ha j)
-  have hQc : Continuous fun z ↦ ∑ j, dzbar j (ψ j) z := continuous_finsetSum _ fun j _ ↦
-    (contDiff_iff_contDiffAt.2 fun z ↦
-      contDiffAt_dzbar (m := ∞) (hψ j).contDiffAt le_rfl).continuous
+  have hQc := continuous_sum_dzbar hψ
   obtain ⟨N, hN⟩ := (isCompact_closure_dom hρ).exists_bound_of_continuousOn hQc.continuousOn
   set A : (Fin n → ℂ) → ℝ := fun z ↦ ∑ j, ‖dbarRho ρ z j‖ ^ 2 with hA
   have hAc : Continuous A := continuous_finsetSum _ fun j _ ↦ (ha j).continuous.norm.pow 2
@@ -81,10 +84,7 @@ theorem exists_mul_integral_rpow_le (hρ : IsDefining ρ) :
   refine ⟨(M * max N 0 * V + M * V) / c, fun α hα hα1 ↦ ?_⟩
   have hD := measurableSet_dom hρ
   have hpow (z : Fin n → ℂ) (hz : z ∈ dom ρ) : (-ρ z) ^ α ≤ M :=
-    calc (-ρ z) ^ α ≤ M ^ α := Real.rpow_le_rpow (neg_pos.2 hz).le
-          ((hT z (subset_closure hz)).trans (le_max_right _ _)) hα.le
-      _ ≤ M ^ (1 : ℝ) := Real.rpow_le_rpow_of_exponent_le (le_max_left _ _) hα1
-      _ = M := Real.rpow_one M
+    rpow_le_max_one (neg_pos.2 hz).le (hT z (subset_closure hz)) hα.le hα1
   have hM0 : 0 ≤ M := zero_le_one.trans (le_max_left _ _)
   have hi := integrableOn_rpow hρ hα
   obtain ⟨B, hB⟩ := (isCompact_closure_dom hρ).exists_bound_of_continuousOn hAc.continuousOn
@@ -139,13 +139,10 @@ private theorem limit_tendsto_sum (hρ : IsDefining ρ) {ψ : Fin n → (Fin n �
         (((-ρ z) ^ (α - 1) : ℝ) : ℂ) * ∑ j, ψ j z * dbarRho ρ z j) (𝓝[>] 0)
       (𝓝 (∫ x, ∑ j, ψ j x * dbarRho ρ x j ∂bdryMeasure ρ)) := by
   rw [integral_bdryMeasure_mul_dbarRho hρ hψ]
-  have hQc : Continuous fun z ↦ ∑ j, dzbar j (ψ j) z := continuous_finsetSum _ fun j _ ↦
-    (contDiff_iff_contDiffAt.2 fun z ↦
-      contDiffAt_dzbar (m := ∞) (hψ j).contDiffAt le_rfl).continuous
+  have hQc := continuous_sum_dzbar hψ
   obtain ⟨N, hN⟩ := (isCompact_closure_dom hρ).exists_bound_of_continuousOn hQc.continuousOn
   obtain ⟨T, -, hT⟩ := exists_neg_rho_le hρ
-  have hfin : IsFiniteMeasure (volume.restrict (dom ρ)) :=
-    ⟨by rw [Measure.restrict_apply_univ]; exact volume_dom_lt_top hρ⟩
+  have := isFiniteMeasure_restrict_dom hρ
   have hD := measurableSet_dom hρ
   have h : Tendsto (fun α : ℝ ↦ ∫ z in dom ρ, (((-ρ z) ^ α : ℝ) : ℂ) * ∑ j, dzbar j (ψ j) z)
       (𝓝[>] 0) (𝓝 (∫ z in dom ρ, ∑ j, dzbar j (ψ j) z)) := by
@@ -158,11 +155,7 @@ private theorem limit_tendsto_sum (hρ : IsDefining ρ) {ψ : Fin n → (Fin n �
       filter_upwards [ae_restrict_mem hD] with z hz
       have hz0 : 0 < -ρ z := neg_pos.2 hz
       have h1 : (-ρ z) ^ α ≤ max 1 T :=
-        calc (-ρ z) ^ α ≤ (max 1 T) ^ α :=
-              Real.rpow_le_rpow hz0.le ((hT z (subset_closure hz)).trans (le_max_right _ _))
-                hα.1.le
-          _ ≤ (max 1 T) ^ (1 : ℝ) := Real.rpow_le_rpow_of_exponent_le (le_max_left _ _) hα.2.le
-          _ = max 1 T := Real.rpow_one _
+        rpow_le_max_one hz0.le (hT z (subset_closure hz)) hα.1.le hα.2.le
       rw [norm_mul, Complex.norm_real, Real.norm_of_nonneg (Real.rpow_nonneg hz0.le _)]
       exact mul_le_mul h1 (hN z (subset_closure hz)) (norm_nonneg _)
         (zero_le_one.trans (le_max_left _ _))
@@ -182,15 +175,13 @@ private theorem limit_tendsto_smooth (hρ : IsDefining ρ) {H : (Fin n → ℂ) 
       (𝓝 (∫ x, H x ∂bdryMeasure ρ)) := by
   obtain ⟨ψ, hψ, δ, hδ, heq⟩ := exists_eq_sum_mul_dbarRho hρ hH
   set S : (Fin n → ℂ) → ℂ := fun z ↦ ∑ j, ψ j z * dbarRho ρ z j
-  have hSc : Continuous S := continuous_finsetSum _ fun j _ ↦ (hψ j).continuous.mul
-    (contDiff_iff_contDiffAt.2 fun z ↦
-      contDiffAt_dbarRho (m := ∞) hρ.contDiff.contDiffAt le_rfl j).continuous
+  have hSc : Continuous S := continuous_sum_mul_dbarRho hρ hψ
   set G : (Fin n → ℂ) → ℂ := fun z ↦ H z - S z with hG
   have hGc : Continuous G := hH.continuous.sub hSc
   have hG0 (z : Fin n → ℂ) (h1 : -δ < ρ z) (h2 : ρ z < 0) : G z = 0 :=
     sub_eq_zero.2 (heq z h1 h2)
   have hσ : ∫ x, G x ∂bdryMeasure ρ = 0 := by
-    refine tendsto_nhds_unique (level_tendsto_shell hρ hGc) (tendsto_const_nhds.congr' ?_)
+    refine tendsto_nhds_unique (tendsto_shell_bdryMeasure hρ hGc) (tendsto_const_nhds.congr' ?_)
     filter_upwards [Ioo_mem_nhdsGT hδ] with ε hε
     have : ∀ z ∈ {z | -ε < ρ z ∧ ρ z < 0}, G z = 0 := fun z hz ↦
       hG0 z (by linarith [hz.1, hε.2]) hz.2
@@ -227,8 +218,8 @@ private theorem limit_tendsto_smooth (hρ : IsDefining ρ) {H : (Fin n → ℂ) 
       (zero_le_one.trans (le_max_left _ _))
   have h := (limit_tendsto_sum hρ hψ).add h0
   have e : ∫ x, H x ∂bdryMeasure ρ = (∫ x, S x ∂bdryMeasure ρ) + 0 := by
-    rw [← hσ, ← integral_add (level_integrable_bdryMeasure hρ hSc)
-      (level_integrable_bdryMeasure hρ hGc)]
+    rw [← hσ, ← integral_add (integrable_bdryMeasure_of_continuous hρ hSc)
+      (integrable_bdryMeasure_of_continuous hρ hGc)]
     simp only [hG, add_sub_cancel]
   rw [e]
   refine h.congr' ?_
@@ -252,8 +243,8 @@ private theorem limit_tendsto (hρ : IsDefining ρ) {H : (Fin n → ℂ) → ℂ
   have hsmall {a : ℝ} (ha : a ≤ max C 0 + W) : θ * a ≤ η / 4 :=
     (mul_le_mul_of_nonneg_left (ha.trans (le_add_of_nonneg_right zero_le_one)) hθ0.le).trans hθC.le
   have hσ : dist (∫ x, g x ∂bdryMeasure ρ) (∫ x, H x ∂bdryMeasure ρ) ≤ η / 4 := by
-    rw [dist_eq_norm, ← integral_sub (level_integrable_bdryMeasure hρ hg.continuous)
-      (level_integrable_bdryMeasure hρ hH)]
+    rw [dist_eq_norm, ← integral_sub (integrable_bdryMeasure_of_continuous hρ hg.continuous)
+      (integrable_bdryMeasure_of_continuous hρ hH)]
     refine (norm_integral_le_of_norm_le_const (C := θ) (Eventually.of_forall fun x ↦ ?_)).trans
       (hsmall (le_add_of_nonneg_left (le_max_right _ _)))
     rw [← dist_eq_norm]; exact (hgH x).le
@@ -382,13 +373,9 @@ theorem tendsto_ip_ipB (hρ : IsDefining ρ) (hn : n ≠ 0)
   congr 2
   exact setIntegral_congr_fun (measurableSet_dom hρ) fun z hz ↦ (hHd α z hz).symm
 
-private theorem limit_contDiff_dzbar {a : (Fin n → ℂ) → ℂ} (ha : ContDiff ℝ ∞ a) (j : Fin n) :
-    ContDiff ℝ ∞ (dzbar j a) :=
-  contDiff_iff_contDiffAt.2 fun _ ↦ contDiffAt_dzbar (m := ∞) ha.contDiffAt le_rfl
-
 private theorem limit_contDiff_dbar (hu : ∀ J, ContDiff ℝ ∞ (u J)) (J : Finset (Fin n)) :
     ContDiff ℝ ∞ (dbar u J) :=
-  ContDiff.sum fun _ _ ↦ contDiff_const.mul (limit_contDiff_dzbar (hu _) _)
+  ContDiff.sum fun _ _ ↦ contDiff_const.mul (contDiff_dzbar (m := ∞) (hu _) (by simp))
 
 /-- `∂̄² = 0` for smooth forms. -/
 private theorem limit_dbar_dbar (hu : ∀ J, ContDiff ℝ ∞ (u J)) (K : Finset (Fin n))
@@ -400,7 +387,7 @@ private theorem limit_dbar_dbar (hu : ∀ J, ContDiff ℝ ∞ (u J)) (K : Finset
       dzbar j (dbar u J) z = ∑ k, wedge (Pi.single k 1) (V j k) J := by
     have e : dbar u J = fun w ↦ ∑ k ∈ J, sgn k J * dzbar k (u (J.erase k)) w := rfl
     have hd (k : Fin n) (I : Finset (Fin n)) : DifferentiableAt ℝ (dzbar k (u I)) z :=
-      (limit_contDiff_dzbar (hu I) k).differentiable (by simp) z
+      (contDiff_dzbar (m := ∞) (j := k) (hu I) (by simp)).differentiable (by simp) z
     rw [e, dzbar_sum _ fun k _ ↦ (hd _ _).const_mul _]
     simp only [wedge_single, sum_ite_mem, Finset.univ_inter]
     exact sum_congr rfl fun k _ ↦ dzbar_const_mul _ (hd _ _)
@@ -475,18 +462,18 @@ theorem isWeakDbarB_dbar (hρ : IsDefining ρ) (hu : ∀ J, ContDiff ℝ ∞ (u 
     rw [h1, wedge_wedge]
     simp only [Pi.add_apply, Pi.neg_apply, Pi.smul_apply, smul_eq_mul, tang]
     ring
-  have ha (j : Fin n) : Continuous fun x ↦ dbarRho ρ x j := (contDiff_iff_contDiffAt.2 fun z ↦
-    contDiffAt_dbarRho (m := ∞) hρ.contDiff.contDiffAt le_rfl j).continuous
+  have ha (j : Fin n) := (contDiff_dbarRho hρ.contDiff j).continuous
   have hw (a : (Fin n → ℂ) → Fin n → ℂ) (w : (Fin n → ℂ) → Finset (Fin n) → ℂ)
       (ha : ∀ j, Continuous fun x ↦ a x j) (hw : ∀ J, Continuous fun x ↦ w x J)
       (J : Finset (Fin n)) : Continuous fun x ↦ wedge (a x) (w x) J := by
     simp only [wedge]
     exact continuous_finsetSum _ fun j _ ↦ (continuous_const.mul (ha j)).mul (hw _)
   have i1 : Integrable (fun x ↦ tang ρ (dbar u) x K * φ x) (bdryMeasure ρ) :=
-    level_integrable_bdryMeasure hρ ((hw _ _ ha
+    integrable_bdryMeasure_of_continuous hρ ((hw _ _ ha
       (fun J ↦ (limit_contDiff_dbar hu J).continuous) K).mul hφ.continuous)
   have i2 : Integrable (fun x ↦ wedge (fun j ↦ dzbar j φ x) (tang ρ u x) K) (bdryMeasure ρ) :=
-    level_integrable_bdryMeasure hρ (hw _ _ (fun j ↦ (limit_contDiff_dzbar hφ j).continuous)
+    integrable_bdryMeasure_of_continuous hρ
+      (hw _ _ (fun j ↦ (contDiff_dzbar (m := ∞) (j := j) hφ (by simp)).continuous)
       (fun J ↦ hw _ _ ha (fun I ↦ (hu I).continuous) J) K)
   have h0 := integral_tang_dbar hρ hvc K
   simp only [ht] at h0

@@ -58,7 +58,7 @@ theorem integrableOn_density_kappa (hα : 0 < α) {M : ℝ}
       (mul_pos (by positivity) (Real.Gamma_pos_of_pos hα))
     exact_mod_cast this.ne'
   refine ((integrableOn_kInt (q := q) hα hm hf hz T).const_mul (c : ℂ)⁻¹).congr ?_
-  filter_upwards [ae_restrict_mem measurableSet_dom] with ζ hζ
+  filter_upwards [ae_restrict_mem measurableSet_domBall] with ζ hζ
   have h1 : (fun J ↦ kappa α q z T J ζ) =
       (cst n α q * scalarG (expM n α q) (q + 1) z ζ) • wedge z T := by
     ext J; rfl
@@ -88,7 +88,7 @@ theorem coclosed_top (hα : 0 < α) (hu : IsCoclosedL2 (rhoBall n) α u)
   have h3 := ae_eq_zero_of_ip_self hρ hα hd h1 Finset.univ
   have h4 : degPart n u Finset.univ = u Finset.univ := by simp [degPart]
   rw [h4] at h3
-  exact Measure.eqOn_open_of_ae_eq h3 isOpen_dom ((hc _).mono dom_subset) continuousOn_const
+  exact Measure.eqOn_open_of_ae_eq h3 isOpen_domBall ((hc _).mono dom_subset) continuousOn_const
     (mem_dom_iff.2 hz)
 
 /-- **The kernel (5.3) for `α > 1`**: the values of the canonical solution. -/
@@ -99,9 +99,7 @@ theorem canonical_eq_opKInt (hα : 1 < α) (h : IsCanonical (rhoBall n) α f u) 
   by_cases hJu : J = Finset.univ
   · rw [opKInt, ite_eq_left hJu, hJu]
     exact coclosed_top (by linarith) h.2.1 hu hz
-  have hJ : #J < n := by
-    have h1 := Finset.card_lt_card (Finset.ssubset_univ_iff.2 hJu)
-    rwa [Finset.card_univ, Fintype.card_fin] at h1
+  have hJ : #J < n := by simpa using (card_lt_iff_ne_univ J).2 hJu
   have hρ := isDefining_rhoBall n
   have hα1 : 0 < α - 1 := by linarith
   have hw : (√(1 - nsq z) : ℂ) ≠ 0 := by
@@ -115,8 +113,7 @@ theorem canonical_eq_opKInt (hα : 1 < α) (h : IsCanonical (rhoBall n) α f u) 
       (-1) ^ #J * (√(1 - nsq z) : ℂ) * u J z := by
     have h3 := topPart_wedge (upPt z) (lift u · (upPt z)) J
     rw [topPart_lift, lowPart_lift, init_upPt] at h3
-    have h4 : wedge z (0 : Finset (Fin n) → ℂ) J = 0 := by simp [wedge]
-    rw [h4, add_zero] at h3
+    rw [wedge_zero, Pi.zero_apply, add_zero] at h3
     simpa [topPart, upPt] using h3
   have h5 : ip (rhoBall (n + 1)) (α - 1) (lift f) (kUp α z J) =
       ip (rhoBall n) α f (opM (rhoBall n) α (kUp α z J)) := by
@@ -126,19 +123,19 @@ theorem canonical_eq_opKInt (hα : 1 < α) (h : IsCanonical (rhoBall n) α f u) 
       exact integrableOn_density_kappa hα1 hm (norm_lift_le hf) (nsq_upPt hz.le) _
     · have : Nonempty (Fin n) := ⟨⟨0, by omega⟩⟩
       have h6 : ∀ᵐ ζ ∂volume.restrict (dom (rhoBall n)), ζ ≠ z :=
-        ae_restrict_of_ae (compl_mem_ae_iff.2 (measure_singleton z))
-      filter_upwards [h6, ae_restrict_mem measurableSet_dom] with ζ hζz hζ I
+        ae_restrict_of_ae (Measure.ae_ne volume z)
+      filter_upwards [h6, ae_restrict_mem measurableSet_domBall] with ζ hζz hζ I
       exact integrable_fibreForm_kUp hα hz (mem_dom_iff.1 hζ) hζz J I
   have h7 : ip (rhoBall n) α f (opM (rhoBall n) α (kUp α z J)) =
       (-1) ^ #J * (√(1 - nsq z) : ℂ) * opKInt α f J z := by
     have : Nonempty (Fin n) := ⟨⟨0, by omega⟩⟩
     have h6 : ∀ᵐ ζ ∂volume.restrict (dom (rhoBall n)), ζ ≠ z :=
-      ae_restrict_of_ae (compl_mem_ae_iff.2 (measure_singleton z))
+      ae_restrict_of_ae (Measure.ae_ne volume z)
     have h8 : conj ((-1) ^ #J * (√(1 - nsq z) : ℂ)) = (-1) ^ #J * (√(1 - nsq z) : ℂ) := by
       simp
     rw [opKInt, ite_eq_right hJu, pairing, ← h8, ← ip_smul_right]
     refine ip_congr_ae (fun _ ↦ .rfl) fun I ↦ ?_
-    filter_upwards [h6, ae_restrict_mem measurableSet_dom] with ζ hζz hζ
+    filter_upwards [h6, ae_restrict_mem measurableSet_domBall] with ζ hζz hζ
     exact opM_kUp hα hz (mem_dom_iff.1 hζ) hζz hJ I
   have h9 : (-1) ^ #J * (√(1 - nsq z) : ℂ) * u J z =
       (-1) ^ #J * (√(1 - nsq z) : ℂ) * opKInt α f J z := by

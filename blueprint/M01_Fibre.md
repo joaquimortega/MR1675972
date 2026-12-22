@@ -279,10 +279,10 @@ The commutation rules come from the symmetry of the second derivative (`ContDiff
 ## 3. `Fibre/Metric.lean`
 
 ### 3.1 Rank-one update of a positive matrix
-Here β > 0, a ∈ ℂⁿ and t ≠ 0 or t > 0.
+Here a ∈ ℂⁿ; β is invertible and t ≠ 0, or β > 0 and t ≥ 0 or t > 0.
 
 ```lean
-theorem det_add_smul_vecMulVec (hβ : β.PosDef) (ht : t ≠ 0) :
+theorem det_add_smul_vecMulVec (hβ : IsUnit β.det) (ht : t ≠ 0) :
     t * (β + (t : ℂ)⁻¹ • vecMulVec (star a) a).det =
       (t + a ⬝ᵥ (β⁻¹ *ᵥ star a)) * β.det
 
@@ -291,7 +291,7 @@ theorem inv_add_smul_vecMulVec (hβ : β.PosDef) (ht : 0 < t) :
       β⁻¹ - (t + a ⬝ᵥ (β⁻¹ *ᵥ star a))⁻¹ •
         vecMulVec (β⁻¹ *ᵥ star a) (star (β⁻¹ *ᵥ star a))
 
-theorem posDef_add_smul_vecMulVec (hβ : β.PosDef) (ht : 0 < t) :
+theorem posDef_add_smul_vecMulVec (hβ : β.PosDef) (ht : 0 ≤ t) :
     (β + (t : ℂ)⁻¹ • vecMulVec (star a) a).PosDef
 ```
 

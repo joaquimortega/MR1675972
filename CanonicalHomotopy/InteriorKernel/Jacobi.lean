@@ -7,6 +7,7 @@ module
 
 public import CanonicalHomotopy.Defs
 public import CanonicalHomotopy.BoundaryKernel.Series
+public import TauCeti.RingTheory.Polynomial.Pochhammer
 public import TauCeti.Analysis.SpecialFunctions.Hypergeometric.EulerIntegral.EulerTransformation
 
 /-!
@@ -23,10 +24,54 @@ open scoped Nat
 
 namespace CH.Kernel
 
-theorem ascPochhammer_succ_left' (k : ℕ) (x : ℝ) : (ascPochhammer ℝ (k + 1)).eval x =
-    x * (ascPochhammer ℝ k).eval (x + 1) := by
-  rw [ascPochhammer_succ_left]
-  simp
+/-- The identity of the coefficients of `t^{k+1}` in `jacobiAt_sub`. -/
+private theorem jacobiAt_sub_coeff {m k : ℕ} (hk : k ≤ m) (a s : ℝ) :
+    ((m + 1).choose (k + 1) : ℝ) *
+        ((ascPochhammer ℝ (k + 1)).eval s *
+            (ascPochhammer ℝ (m + 1 - (k + 1))).eval (a + ((k + 1 : ℕ) : ℝ) + 1) -
+          (ascPochhammer ℝ (k + 1)).eval (s - 1) *
+            (ascPochhammer ℝ (m + 1 - (k + 1))).eval (a + ((k + 1 : ℕ) : ℝ))) / (m + 1)! =
+      (m.choose (k + 1) : ℝ) * (ascPochhammer ℝ (k + 1)).eval s *
+          (ascPochhammer ℝ (m - (k + 1))).eval (a + ((k + 1 : ℕ) : ℝ) + 1) / m ! +
+        (m.choose k : ℝ) * (ascPochhammer ℝ k).eval s *
+          (ascPochhammer ℝ (m - k)).eval (a + k + 1) / m ! := by
+  have hf : ((m + 1)! : ℝ) = (m + 1) * m ! := by push_cast [Nat.factorial_succ]; ring
+  have hf0 : (m ! : ℝ) ≠ 0 := by exact_mod_cast m.factorial_ne_zero
+  have hm0 : (m + 1 : ℝ) ≠ 0 := by positivity
+  have hs1 : (ascPochhammer ℝ (k + 1)).eval (s - 1) = (s - 1) * (ascPochhammer ℝ k).eval s := by
+    rw [TauCeti.ascPochhammer_succ_eval_left, sub_add_cancel]
+  rcases hk.eq_or_lt with rfl | hk
+  · simp only [Nat.choose_self, Nat.choose_succ_self, Nat.sub_self, ascPochhammer_zero,
+      Polynomial.eval_one, hf, hs1, ascPochhammer_succ_eval]
+    push_cast
+    field_simp
+    ring
+  · obtain ⟨l, rfl⟩ : ∃ l, m = k + 1 + l := ⟨m - k - 1, by omega⟩
+    have e1 : k + 1 + l + 1 - (k + 1) = l + 1 := by omega
+    have e2 : k + 1 + l - (k + 1) = l := by omega
+    have e3 : k + 1 + l - k = l + 1 := by omega
+    have c1 : ((k + 1 + l + 1).choose (k + 1) : ℝ) =
+        (k + 1 + l).choose k + (k + 1 + l).choose (k + 1) := by
+      exact_mod_cast Nat.choose_succ_succ _ _
+    have c2 : ((k + 1 + l).choose (k + 1) : ℝ) * (k + 1) = (k + 1 + l).choose k * (l + 1) := by
+      have := Nat.choose_succ_right_eq (k + 1 + l) k
+      rw [e3] at this
+      exact_mod_cast this
+    have p1 : (ascPochhammer ℝ (l + 1)).eval (a + ((k + 1 : ℕ) : ℝ) + 1) =
+        (ascPochhammer ℝ l).eval (a + ((k + 1 : ℕ) : ℝ) + 1) * (a + (k + 1) + 1 + l) := by
+      rw [ascPochhammer_succ_eval]; push_cast; ring
+    have p2 : (ascPochhammer ℝ (l + 1)).eval (a + ((k + 1 : ℕ) : ℝ)) =
+        (a + (k + 1)) * (ascPochhammer ℝ l).eval (a + ((k + 1 : ℕ) : ℝ) + 1) := by
+      rw [TauCeti.ascPochhammer_succ_eval_left]; push_cast; ring
+    have p3 : a + (k : ℝ) + 1 = a + ((k + 1 : ℕ) : ℝ) := by push_cast; ring
+    simp only [e1, e2, e3, p1, p3, p2, hs1, ascPochhammer_succ_eval, hf, c1]
+    set X := (ascPochhammer ℝ l).eval (a + ((k + 1 : ℕ) : ℝ) + 1)
+    set Y := (ascPochhammer ℝ k).eval s
+    set u : ℝ := ((k + 1 + l).choose k : ℝ)
+    set v : ℝ := ((k + 1 + l).choose (k + 1) : ℝ)
+    push_cast at hm0 ⊢
+    field_simp
+    linear_combination (Y * X * (a + (k + 1) - s - k)) * c2
 
 /-- `P_{m+1}^{(a,b)} - P_{m+1}^{(a-1,b)} = (1 - t) P_m^{(a,b+1)}` at `1 - 2t`. -/
 theorem jacobiAt_sub (m : ℕ) (a b t : ℝ) :
@@ -44,45 +89,13 @@ theorem jacobiAt_sub (m : ℕ) (a b t : ℝ) :
   have h0 : c 0 = d 0 := by
     simp only [hc, hd, pow_zero, Nat.choose_zero_right, ascPochhammer_zero, Polynomial.eval_one,
       Nat.sub_zero, Nat.cast_zero, add_zero, hf]
-    rw [ascPochhammer_succ_eval, ascPochhammer_succ_left']
+    rw [ascPochhammer_succ_eval, TauCeti.ascPochhammer_succ_eval_left]
     push_cast
     field_simp
     ring
   have hsucc : ∀ k ≤ m, c (k + 1) = d (k + 1) - d k := fun k hk ↦ by
-    have hs1 : (ascPochhammer ℝ (k + 1)).eval (s - 1) = (s - 1) * (ascPochhammer ℝ k).eval s := by
-      rw [ascPochhammer_succ_left', sub_add_cancel]
-    rcases hk.eq_or_lt with rfl | hk
-    · simp only [hc, hd, Nat.choose_self, Nat.choose_succ_self, Nat.sub_self, ascPochhammer_zero,
-        Polynomial.eval_one, hf, hs1, ascPochhammer_succ_eval, pow_succ]
-      push_cast
-      field_simp
-      ring
-    · obtain ⟨l, rfl⟩ : ∃ l, m = k + 1 + l := ⟨m - k - 1, by omega⟩
-      have e1 : k + 1 + l + 1 - (k + 1) = l + 1 := by omega
-      have e2 : k + 1 + l - (k + 1) = l := by omega
-      have e3 : k + 1 + l - k = l + 1 := by omega
-      have c1 : ((k + 1 + l + 1).choose (k + 1) : ℝ) =
-          (k + 1 + l).choose k + (k + 1 + l).choose (k + 1) := by
-        exact_mod_cast Nat.choose_succ_succ _ _
-      have c2 : ((k + 1 + l).choose (k + 1) : ℝ) * (k + 1) = (k + 1 + l).choose k * (l + 1) := by
-        have := Nat.choose_succ_right_eq (k + 1 + l) k
-        rw [e3] at this
-        exact_mod_cast this
-      have p1 : (ascPochhammer ℝ (l + 1)).eval (a + ((k + 1 : ℕ) : ℝ) + 1) =
-          (ascPochhammer ℝ l).eval (a + ((k + 1 : ℕ) : ℝ) + 1) * (a + (k + 1) + 1 + l) := by
-        rw [ascPochhammer_succ_eval]; push_cast; ring
-      have p2 : (ascPochhammer ℝ (l + 1)).eval (a + ((k + 1 : ℕ) : ℝ)) =
-          (a + (k + 1)) * (ascPochhammer ℝ l).eval (a + ((k + 1 : ℕ) : ℝ) + 1) := by
-        rw [ascPochhammer_succ_left']; push_cast; ring
-      have p3 : a + (k : ℝ) + 1 = a + ((k + 1 : ℕ) : ℝ) := by push_cast; ring
-      simp only [hc, hd, e1, e2, e3, p1, p3, p2, hs1, ascPochhammer_succ_eval, hf, c1, pow_succ]
-      set X := (ascPochhammer ℝ l).eval (a + ((k + 1 : ℕ) : ℝ) + 1)
-      set Y := (ascPochhammer ℝ k).eval s
-      set u : ℝ := ((k + 1 + l).choose k : ℝ)
-      set v : ℝ := ((k + 1 + l).choose (k + 1) : ℝ)
-      push_cast at hm0 ⊢
-      field_simp
-      linear_combination (-Y * X * (a + (k + 1) - s - k)) * c2
+    simp only [hc, hd, pow_succ]
+    linear_combination (-(-1) ^ k) * jacobiAt_sub_coeff hk a s
   have h1 : jacobiAt (m + 1) a b t - jacobiAt (m + 1) (a - 1) b t =
       ∑ k ∈ range (m + 1 + 1), c k * t ^ k := by
     rw [jacobiAt, jacobiAt, ← sum_sub_distrib]
