@@ -548,7 +548,7 @@ theorem volume_real_ball (n : ℕ) :
 (H) with ℓ = 1: the integrand is 1 on dom (`Real.rpow_zero`), Γ(1) = 1, Γ(n+1) = n!; `setIntegral_const`.
 #### `ae_sphereMeasure`
 ```lean
-theorem ae_sphereMeasure (hn : 0 < n) : ∀ᵐ z ∂sphereMeasure n, nsq z = 1
+theorem ae_sphereMeasure : ∀ᵐ z ∂sphereMeasure n, nsq z = 1
 ```
 `Measure.ae_smul_measure`, `ae_map_iff measurable_proj.aemeasurable` (the set {nsq z = 1} is closed); `nsq_proj` for z ≠ 0, and {0} is null since n > 0 (`Measure.ae_ne volume 0`, instance `Nonempty (Fin n)` as in `exists_pqNrm_opKInt_le`).
 #### `integral_sphereMeasure`
@@ -565,7 +565,7 @@ theorem integrable_sphereMeasure {F : (Fin n → ℂ) → ℝ} (hF : ContinuousO
 F is bounded on S (`isCompact_closedBall.exists_bound_of_continuousOn`), the measure is finite (volume of dom is finite: `integrableOn_ballW` with α = 1, or `volume_real_ball`), measurability as above: `Integrable.of_bound`.
 #### `integral_radial_mul`
 ```lean
-theorem integral_radial_mul (hn : 0 < n) {F : (Fin n → ℂ) → ℝ}
+theorem integral_radial_mul {F : (Fin n → ℂ) → ℝ}
     (hF : ContinuousOn F {z | nsq z ≤ 1}) {ℓ : ℝ} (hℓ : 0 < ℓ) :
     ∫ z in dom (rhoBall n), (1 - nsq z) ^ (ℓ - 1) * F (proj z) =
       n.factorial * Real.Gamma ℓ / Real.Gamma (n + ℓ) * ∫ z in dom (rhoBall n), F (proj z)
@@ -573,7 +573,7 @@ theorem integral_radial_mul (hn : 0 < n) {F : (Fin n → ℂ) → ℝ}
 First F ≥ 0 on S. Let F₀ = F∘proj. For t > 0, {nsq < t} = √t•dom and F₀(√t•z) = F₀(z) (`proj_smul`), so ∫_{nsq<t}F₀ = t^n∫_{dom}F₀ (`Measure.setIntegral_comp_smul_of_pos`). Consider on ℝ the finite measures μ = map nsq ((volume.restrict dom).withDensity (ofReal∘F₀)) and ν = c•map nsq (volume.restrict dom), c = ofReal(∫_{dom}F₀·n!/πⁿ). They agree on every Iio t: both are 0 for t ≤ 0, t^n∫_{dom}F₀ for 0 < t ≤ 1, ∫_{dom}F₀ for t ≥ 1 (the second by the case F = 1 and `volume_real_ball`). Hence on Iic a = ⋂ Iio (a+1/k), or on Ici a = complement, and μ = ν (`Measure.ext_of_Iic` or its `Ici` form). Integrate (1−x)^{ℓ−1}: `integral_map`, `integral_withDensity_eq_integral_toReal_smul`, and (H). For general F apply this to F+M and to M, M a bound of |F| on S, and subtract (integrable: F₀ bounded times (H)).
 #### `tendsto_integral_radial_sub`
 ```lean
-theorem tendsto_integral_radial_sub (hn : 0 < n) {F : (Fin n → ℂ) → ℝ}
+theorem tendsto_integral_radial_sub {F : (Fin n → ℂ) → ℝ}
     (hF : ContinuousOn F {z | nsq z ≤ 1}) :
     Tendsto (fun ℓ : ℝ ↦ 2 * ℓ * ∫ z in dom (rhoBall n),
       (1 - nsq z) ^ (ℓ - 1) * (F z - F (proj z))) (𝓝[>] 0) (𝓝 0)
@@ -581,7 +581,7 @@ theorem tendsto_integral_radial_sub (hn : 0 < n) {F : (Fin n → ℂ) → ℝ}
 M ≥ 1 a bound of |F| on S. Given ε > 0, uniform continuity on S (`isCompact_closedBall.uniformContinuousOn_of_continuous`) gives δ ∈ (0,1]. ‖z−proj z‖ ≤ |z−proj z| = 1−|z| ≤ 1−nsq z for z ≠ 0. So if 1−nsq z < δ, |F z−F(proj z)| ≤ ε. If 1−nsq z ≥ δ and 0 < ℓ ≤ 1, (1−nsq z)^{ℓ−1} ≤ δ^{-1}. In all cases (z ≠ 0) |integrand| ≤ ε(1−nsq z)^{ℓ−1}+2M/δ. By (H) and `volume_real_ball`, |2ℓ∫| ≤ 2ε πⁿΓ(1+ℓ)/Γ(n+ℓ)+4ℓMπⁿ/(δ n!). As ℓ → 0 the first term tends to 2επⁿ/(n−1)! and the second to 0.
 #### `tendsto_integral_sphereMeasure`
 ```lean
-theorem tendsto_integral_sphereMeasure (hn : 0 < n) {F : (Fin n → ℂ) → ℝ}
+theorem tendsto_integral_sphereMeasure {F : (Fin n → ℂ) → ℝ}
     (hF : ContinuousOn F {z | nsq z ≤ 1}) :
     Tendsto (fun ℓ : ℝ ↦ 2 * ℓ * ∫ z in dom (rhoBall n), (1 - nsq z) ^ (ℓ - 1) * F z)
       (𝓝[>] 0) (𝓝 (∫ z, F z ∂sphereMeasure n))

@@ -30,12 +30,9 @@ noncomputable def proj (z : Fin n → ℂ) : Fin n → ℂ := ((√(nsq z))⁻¹
 theorem sphereMeasure_eq (n : ℕ) : sphereMeasure n =
     (2 * n : ℝ≥0∞) • (volume.restrict (dom (rhoBall n))).map proj := rfl
 
-private theorem nsq_real_smul (t : ℝ) (z : Fin n → ℂ) : nsq (t • z) = t ^ 2 * nsq z := by
-  have h : t • z = (t : ℂ) • z := funext fun j ↦ by simp [Complex.real_smul]
-  rw [h, nsq_smul, Complex.norm_real, Real.norm_eq_abs, sq_abs]
-
 private theorem nsq_proj_le (z : Fin n → ℂ) : nsq (proj z) ≤ 1 := by
-  rw [proj, nsq_real_smul, inv_pow, Real.sq_sqrt (nsq_nonneg z)]
+  have h : nsq (proj z) = (√(nsq z))⁻¹ ^ 2 * nsq z := CH.nsq_smul _ z
+  rw [h, inv_pow, Real.sq_sqrt (nsq_nonneg z)]
   exact inv_mul_le_one
 
 theorem measurable_proj : Measurable (proj (n := n)) := by
@@ -44,11 +41,13 @@ theorem measurable_proj : Measurable (proj (n := n)) := by
 
 theorem nsq_proj {z : Fin n → ℂ} (hz : z ≠ 0) : nsq (proj z) = 1 := by
   have h : 0 < nsq z := nsq_pos hz
-  rw [proj, nsq_real_smul, inv_pow, Real.sq_sqrt h.le, inv_mul_cancel₀ h.ne']
+  have e : nsq (proj z) = (√(nsq z))⁻¹ ^ 2 * nsq z := CH.nsq_smul _ z
+  rw [e, inv_pow, Real.sq_sqrt h.le, inv_mul_cancel₀ h.ne']
 
 theorem proj_smul {t : ℝ} (ht : 0 < t) (z : Fin n → ℂ) : proj (t • z) = proj z := by
   have h : √(nsq (t • z)) = t * √(nsq z) := by
-    rw [nsq_real_smul, Real.sqrt_mul (sq_nonneg t), Real.sqrt_sq ht.le]
+    rw [show nsq (t • z) = t ^ 2 * nsq z from CH.nsq_smul t z, Real.sqrt_mul (sq_nonneg t),
+      Real.sqrt_sq ht.le]
   rw [proj, proj, h, smul_smul, _root_.mul_inv_rev, mul_assoc, inv_mul_cancel₀ ht.ne', mul_one]
 
 private theorem ae_ne_zero (hn : 0 < n) :
@@ -60,12 +59,6 @@ private theorem integrableOn_weight {ℓ : ℝ} (hℓ : 0 < ℓ) :
     IntegrableOn (fun z ↦ (1 - nsq z) ^ (ℓ - 1)) (dom (rhoBall n)) := by
   refine (integrableOn_rpow (isDefining_rhoBall n) hℓ).congr (.of_forall fun z ↦ ?_)
   simp [rhoBall_eq]
-
-private theorem isFiniteMeasure_ball (n : ℕ) :
-    IsFiniteMeasure (volume.restrict (dom (rhoBall n))) := by
-  have h : Integrable (fun _ ↦ (1 : ℝ)) (volume.restrict (dom (rhoBall n))) :=
-    (integrableOn_weight (n := n) one_pos).congr (.of_forall fun z ↦ by simp)
-  exact (integrable_const_iff.1 h).resolve_left one_ne_zero
 
 private theorem integrableOn_weight_mul {ℓ M : ℝ} (hℓ : 0 < ℓ) {G : (Fin n → ℂ) → ℝ}
     (hG : Measurable G) (hM : ∀ z, |G z| ≤ M) :
@@ -96,8 +89,10 @@ theorem volume_real_ball (n : ℕ) :
     Real.Gamma_one] at h
   rw [h, Real.Gamma_nat_eq_factorial]
 
-theorem ae_sphereMeasure (hn : 0 < n) : ∀ᵐ z ∂sphereMeasure n, nsq z = 1 := by
+theorem ae_sphereMeasure : ∀ᵐ z ∂sphereMeasure n, nsq z = 1 := by
   rw [sphereMeasure_eq]
+  rcases Nat.eq_zero_or_pos n with rfl | hn
+  · simp
   refine Measure.ae_smul_measure ?_ _
   have hs : MeasurableSet {z : Fin n → ℂ | nsq z = 1} :=
     (isClosed_eq continuous_nsq continuous_const).measurableSet
@@ -122,18 +117,19 @@ private theorem exists_abs_le_ball {F : (Fin n → ℂ) → ℝ} (hF : Continuou
   obtain ⟨M, hM⟩ := isCompact_closedBall.exists_bound_of_continuousOn hF
   exact ⟨max M 1, le_max_right _ _, fun z hz ↦ (hM z hz).trans (le_max_left _ _)⟩
 
+private theorem ae_nsq_le_one (n : ℕ) : ∀ᵐ z ∂sphereMeasure n, nsq z ≤ 1 := by
+  rw [sphereMeasure_eq]
+  refine Measure.ae_smul_measure ?_ _
+  have hS : MeasurableSet {z : Fin n → ℂ | nsq z ≤ 1} :=
+    (isClosed_le continuous_nsq continuous_const).measurableSet
+  rw [ae_map_iff measurable_proj.aemeasurable (by exact hS)]
+  exact .of_forall nsq_proj_le
+
 theorem integral_sphereMeasure {F : (Fin n → ℂ) → ℝ} (hF : ContinuousOn F {z | nsq z ≤ 1}) :
     ∫ z, F z ∂sphereMeasure n = 2 * n * ∫ z in dom (rhoBall n), F (proj z) := by
   have hG := measurable_indicator_ball hF
-  have hae : ({z | nsq z ≤ 1}.indicator F) =ᵐ[sphereMeasure n] F := by
-    rw [sphereMeasure_eq]
-    refine Measure.ae_smul_measure ?_ _
-    have hS : MeasurableSet {z : Fin n → ℂ | nsq z ≤ 1} :=
-      (isClosed_le continuous_nsq continuous_const).measurableSet
-    have h : ∀ᵐ z ∂(volume.restrict (dom (rhoBall n))).map proj, nsq z ≤ 1 := by
-      rw [ae_map_iff measurable_proj.aemeasurable (by exact hS)]
-      exact .of_forall nsq_proj_le
-    exact h.mono fun z hz ↦ indicator_of_mem (show z ∈ {z | nsq z ≤ 1} from hz) F
+  have hae : ({z | nsq z ≤ 1}.indicator F) =ᵐ[sphereMeasure n] F :=
+    (ae_nsq_le_one n).mono fun z hz ↦ indicator_of_mem (show z ∈ {z | nsq z ≤ 1} from hz) F
   rw [← integral_congr_ae hae, sphereMeasure_eq, integral_smul_measure,
     integral_map measurable_proj.aemeasurable hG.aestronglyMeasurable]
   have h1 : ∀ z : Fin n → ℂ, {z | nsq z ≤ 1}.indicator F (proj z) = F (proj z) :=
@@ -143,17 +139,12 @@ theorem integral_sphereMeasure {F : (Fin n → ℂ) → ℝ} (hF : ContinuousOn 
 theorem integrable_sphereMeasure {F : (Fin n → ℂ) → ℝ} (hF : ContinuousOn F {z | nsq z ≤ 1}) :
     Integrable F (sphereMeasure n) := by
   have hfin : IsFiniteMeasure (sphereMeasure n) := by
-    have := isFiniteMeasure_ball n
+    have : IsFiniteMeasure (volume.restrict (dom (rhoBall n))) :=
+      isFiniteMeasure_restrict.2 volume_dom_rhoBall_ne_top
     rw [sphereMeasure_eq]
     exact Measure.smul_finite _ (ENNReal.mul_ne_top (by simp) (by simp))
   obtain ⟨M, -, hM⟩ := exists_abs_le_ball hF
-  have hae : ∀ᵐ z ∂sphereMeasure n, nsq z ≤ 1 := by
-    rw [sphereMeasure_eq]
-    refine Measure.ae_smul_measure ?_ _
-    have hS : MeasurableSet {z : Fin n → ℂ | nsq z ≤ 1} :=
-      (isClosed_le continuous_nsq continuous_const).measurableSet
-    rw [ae_map_iff measurable_proj.aemeasurable (by exact hS)]
-    exact .of_forall nsq_proj_le
+  have hae := ae_nsq_le_one n
   have hG : AEStronglyMeasurable F (sphereMeasure n) := by
     refine (measurable_indicator_ball hF).aestronglyMeasurable.congr ?_
     exact hae.mono fun z hz ↦ indicator_of_mem (show z ∈ {z | nsq z ≤ 1} from hz) F
@@ -170,7 +161,8 @@ private theorem setIntegral_lt_comp_proj (hn : 0 < n) (F : (Fin n → ℂ) → �
   have hR : 0 < √t := Real.sqrt_pos.2 h0
   have hset : √t • dom (rhoBall n) = {z | nsq z < t} := by
     ext z
-    rw [mem_smul_set_iff_inv_smul_mem₀ hR.ne', mem_dom_iff, nsq_real_smul, inv_pow,
+    rw [mem_smul_set_iff_inv_smul_mem₀ hR.ne', mem_dom_iff,
+      show nsq ((√t)⁻¹ • z) = (√t)⁻¹ ^ 2 * nsq z from CH.nsq_smul _ z, inv_pow,
       Real.sq_sqrt h0.le, inv_mul_lt_iff₀ h0, mul_one, mem_ofPred_eq]
   have h := Measure.setIntegral_comp_smul_of_pos volume (fun z ↦ F (proj z))
     (dom (rhoBall n)) hR
@@ -180,12 +172,15 @@ private theorem setIntegral_lt_comp_proj (hn : 0 < n) (F : (Fin n → ℂ) → �
   rw [hset, hd, pow_mul, Real.sq_sqrt h0.le, smul_eq_mul] at h
   rw [max_eq_left h0.le, h, mul_inv_cancel_left₀ (pow_ne_zero _ h0.ne')]
 
-private theorem integral_radial_mul_of_nonneg (hn : 0 < n) {F : (Fin n → ℂ) → ℝ}
-    (hF : ContinuousOn F {z | nsq z ≤ 1}) (hF0 : ∀ z, nsq z ≤ 1 → 0 ≤ F z) {ℓ : ℝ}
-    (hℓ : 0 < ℓ) :
-    ∫ z in dom (rhoBall n), (1 - nsq z) ^ (ℓ - 1) * F (proj z) =
-      n.factorial * Real.Gamma ℓ / Real.Gamma (n + ℓ) * ∫ z in dom (rhoBall n), F (proj z) := by
-  have hfin := isFiniteMeasure_ball n
+/-- The law of `|z|²` for the density `F (z / |z|)` is a multiple of its law for the volume. -/
+private theorem map_nsq_withDensity_comp_proj (hn : 0 < n) {F : (Fin n → ℂ) → ℝ}
+    (hF : ContinuousOn F {z | nsq z ≤ 1}) (hF0 : ∀ z, nsq z ≤ 1 → 0 ≤ F z) :
+    ((volume.restrict (dom (rhoBall n))).withDensity
+        fun z ↦ ENNReal.ofReal (F (proj z))).map nsq =
+      ENNReal.ofReal ((∫ z in dom (rhoBall n), F (proj z)) * n.factorial / Real.pi ^ n) •
+        (volume.restrict (dom (rhoBall n))).map nsq := by
+  have hfin : IsFiniteMeasure (volume.restrict (dom (rhoBall n))) :=
+    isFiniteMeasure_restrict.2 volume_dom_rhoBall_ne_top
   obtain ⟨M, -, hM⟩ := exists_abs_le_ball hF
   set G : (Fin n → ℂ) → ℝ := fun z ↦ F (proj z) with hGdef
   have hGm : Measurable G := measurable_comp_proj hF
@@ -195,8 +190,7 @@ private theorem integral_radial_mul_of_nonneg (hn : 0 < n) {F : (Fin n → ℂ) 
   set I := ∫ z in dom (rhoBall n), G z with hI
   have hI0 : 0 ≤ I := integral_nonneg hG0
   have hnsq : Measurable (nsq (n := n)) := continuous_nsq.measurable
-  set D : (Fin n → ℂ) → ℝ≥0∞ := fun z ↦ ENNReal.ofReal (G z) with hD
-  have hDm : Measurable D := hGm.ennreal_ofReal
+  set D : (Fin n → ℂ) → ℝ≥0∞ := fun z ↦ ENNReal.ofReal (G z)
   set μ : Measure ℝ := ((volume.restrict (dom (rhoBall n))).withDensity D).map nsq with hμ
   set c : ℝ := I * n.factorial / Real.pi ^ n with hc
   have hc0 : 0 ≤ c := by positivity
@@ -240,6 +234,26 @@ private theorem integral_radial_mul_of_nonneg (hn : 0 < n) {F : (Fin n → ℂ) 
         ext z
         simp [mem_dom_iff]
       rw [hμs _ MeasurableSet.univ, hνs _ MeasurableSet.univ, h, hkey]
+  exact hμν
+
+private theorem integral_radial_mul_of_nonneg (hn : 0 < n) {F : (Fin n → ℂ) → ℝ}
+    (hF : ContinuousOn F {z | nsq z ≤ 1}) (hF0 : ∀ z, nsq z ≤ 1 → 0 ≤ F z) {ℓ : ℝ}
+    (hℓ : 0 < ℓ) :
+    ∫ z in dom (rhoBall n), (1 - nsq z) ^ (ℓ - 1) * F (proj z) =
+      n.factorial * Real.Gamma ℓ / Real.Gamma (n + ℓ) * ∫ z in dom (rhoBall n), F (proj z) := by
+  set G : (Fin n → ℂ) → ℝ := fun z ↦ F (proj z) 
+  have hGm : Measurable G := measurable_comp_proj hF
+  have hG0 : ∀ z, 0 ≤ G z := fun z ↦ hF0 _ (nsq_proj_le z)
+  set I := ∫ z in dom (rhoBall n), G z
+  have hI0 : 0 ≤ I := integral_nonneg hG0
+  have hnsq : Measurable (nsq (n := n)) := continuous_nsq.measurable
+  set D : (Fin n → ℂ) → ℝ≥0∞ := fun z ↦ ENNReal.ofReal (G z) with hD
+  have hDm : Measurable D := hGm.ennreal_ofReal
+  set μ : Measure ℝ := ((volume.restrict (dom (rhoBall n))).withDensity D).map nsq with hμ
+  set c : ℝ := I * n.factorial / Real.pi ^ n with hc
+  have hc0 : 0 ≤ c := by positivity
+  set ν : Measure ℝ := ENNReal.ofReal c • (volume.restrict (dom (rhoBall n))).map nsq with hν
+  have hμν : μ = ν := map_nsq_withDensity_comp_proj hn hF hF0
   have hwm : Measurable fun x : ℝ ↦ (1 - x) ^ (ℓ - 1) :=
     (measurable_const.sub measurable_id).pow_const _
   have h1 : ∫ x, (1 - x) ^ (ℓ - 1) ∂μ =
@@ -257,10 +271,12 @@ private theorem integral_radial_mul_of_nonneg (hn : 0 < n) {F : (Fin n → ℂ) 
   field_simp
 
 /-- Radial and angular variables are independent. -/
-theorem integral_radial_mul (hn : 0 < n) {F : (Fin n → ℂ) → ℝ}
+theorem integral_radial_mul {F : (Fin n → ℂ) → ℝ}
     (hF : ContinuousOn F {z | nsq z ≤ 1}) {ℓ : ℝ} (hℓ : 0 < ℓ) :
     ∫ z in dom (rhoBall n), (1 - nsq z) ^ (ℓ - 1) * F (proj z) =
       n.factorial * Real.Gamma ℓ / Real.Gamma (n + ℓ) * ∫ z in dom (rhoBall n), F (proj z) := by
+  rcases Nat.eq_zero_or_pos n with rfl | hn
+  · simp [nsq, (Real.Gamma_pos_of_pos hℓ).ne']
   obtain ⟨M, hM0, hM⟩ := exists_abs_le_ball hF
   have hG : ContinuousOn (fun z ↦ F z + M) {z : Fin n → ℂ | nsq z ≤ 1} :=
     hF.add continuousOn_const
@@ -269,7 +285,8 @@ theorem integral_radial_mul (hn : 0 < n) {F : (Fin n → ℂ) → ℝ}
   have hw := integrableOn_weight (n := n) hℓ
   have hFw := integrableOn_weight_mul hℓ (measurable_comp_proj hF)
     (fun z ↦ hM _ (nsq_proj_le z))
-  have hfin := isFiniteMeasure_ball n
+  have hfin : IsFiniteMeasure (volume.restrict (dom (rhoBall n))) :=
+    isFiniteMeasure_restrict.2 volume_dom_rhoBall_ne_top
   have hFi : IntegrableOn (fun z ↦ F (proj z)) (dom (rhoBall n)) :=
     Integrable.of_bound (measurable_comp_proj hF).aestronglyMeasurable M
       (.of_forall fun z ↦ hM _ (nsq_proj_le z))
@@ -305,7 +322,7 @@ private theorem exists_near_proj {F : (Fin n → ℂ) → ℝ} (hF : ContinuousO
   have hdist : ‖z - proj z‖ ≤ 1 - r := by
     have h1 : z - proj z = (1 - r⁻¹) • z := by rw [proj, ← hr, sub_smul, one_smul]
     have h2 : nsq (z - proj z) = (1 - r) ^ 2 := by
-      rw [h1, nsq_real_smul, ← hr2]
+      rw [h1, show nsq ((1 - r⁻¹) • z) = (1 - r⁻¹) ^ 2 * nsq z from CH.nsq_smul _ z, ← hr2]
       field_simp
       ring
     have h3 := norm_sq_le_nsq (z - proj z)
@@ -339,10 +356,44 @@ private theorem tendsto_Gamma_ratio_zero (hn : 0 < n) :
   simp only [Pi.div_apply, h3, zero_add, Real.Gamma_one, one_div] at h5
   exact h5
 
-theorem tendsto_integral_radial_sub (hn : 0 < n) {F : (Fin n → ℂ) → ℝ}
+/-- The integrand of `tendsto_integral_radial_sub`: small near the sphere, bounded away from it. -/
+private theorem norm_weight_mul_sub_le {F : (Fin n → ℂ) → ℝ} {M η δ ℓ : ℝ}
+    (hM : ∀ z, nsq z ≤ 1 → |F z| ≤ M) (hM0 : 0 ≤ M) (hη : 0 ≤ η) (hδ0 : 0 < δ)
+    (hδ : ∀ z, z ≠ 0 → nsq z < 1 → 1 - nsq z < δ → |F z - F (proj z)| ≤ η) (hℓ : 0 < ℓ)
+    {z : Fin n → ℂ} (hz1 : nsq z < 1) (hz0 : z ≠ 0) :
+    ‖(1 - nsq z) ^ (ℓ - 1) * (F z - F (proj z))‖ ≤
+      η * (1 - nsq z) ^ (ℓ - 1) + 2 * M / δ := by
+  have hs : 0 < 1 - nsq z := by linarith
+  have hwz : 0 ≤ (1 - nsq z) ^ (ℓ - 1) := Real.rpow_nonneg hs.le _
+  rw [Real.norm_eq_abs, abs_mul, abs_of_nonneg hwz]
+  by_cases hc : 1 - nsq z < δ
+  · have := hδ z hz0 hz1 hc
+    have h2 : 0 ≤ 2 * M / δ := by positivity
+    nlinarith [mul_le_mul_of_nonneg_left this hwz]
+  · have hwd : (1 - nsq z) ^ (ℓ - 1) ≤ δ⁻¹ := by
+      have hle : 1 - nsq z ≤ 1 := by linarith [nsq_nonneg z]
+      calc (1 - nsq z) ^ (ℓ - 1) ≤ (1 - nsq z) ^ (-1 : ℝ) :=
+            Real.rpow_le_rpow_of_exponent_ge hs hle (by linarith)
+        _ = (1 - nsq z)⁻¹ := Real.rpow_neg_one _
+        _ ≤ δ⁻¹ := inv_anti₀ hδ0 (not_lt.1 hc)
+    have hd : |F z - F (proj z)| ≤ 2 * M := by
+      have h1 := abs_sub (F z) (F (proj z))
+      have h2 := hM z hz1.le
+      have h3 := hM _ (nsq_proj_le z)
+      linarith
+    calc (1 - nsq z) ^ (ℓ - 1) * |F z - F (proj z)|
+        ≤ δ⁻¹ * (2 * M) := mul_le_mul hwd hd (abs_nonneg _) (inv_nonneg.2 hδ0.le)
+      _ = 2 * M / δ := by ring
+      _ ≤ η * (1 - nsq z) ^ (ℓ - 1) + 2 * M / δ :=
+        le_add_of_nonneg_left (mul_nonneg hη hwz)
+
+theorem tendsto_integral_radial_sub {F : (Fin n → ℂ) → ℝ}
     (hF : ContinuousOn F {z | nsq z ≤ 1}) :
     Tendsto (fun ℓ : ℝ ↦ 2 * ℓ * ∫ z in dom (rhoBall n),
       (1 - nsq z) ^ (ℓ - 1) * (F z - F (proj z))) (𝓝[>] 0) (𝓝 0) := by
+  rcases Nat.eq_zero_or_pos n with rfl | hn
+  · have h (z : Fin 0 → ℂ) : proj z = z := Subsingleton.elim _ _
+    simp [h]
   obtain ⟨M, hM0, hM⟩ := exists_abs_le_ball hF
   set C : ℝ := 2 * Real.pi ^ n / (n - 1).factorial with hC
   have hC0 : 0 < C := by positivity
@@ -369,36 +420,14 @@ theorem tendsto_integral_radial_sub (hn : 0 < n) {F : (Fin n → ℂ) → ℝ}
   have hℓ : 0 < ℓ := hℓ0
   rw [dist_zero_right]
   refine lt_of_le_of_lt ?_ h
-  have hfin := isFiniteMeasure_ball n
+  have hfin : IsFiniteMeasure (volume.restrict (dom (rhoBall n))) :=
+    isFiniteMeasure_restrict.2 volume_dom_rhoBall_ne_top
   have hw := integrableOn_weight (n := n) hℓ
   have hbound : ∀ᵐ z ∂volume.restrict (dom (rhoBall n)),
       ‖(1 - nsq z) ^ (ℓ - 1) * (F z - F (proj z))‖ ≤
         η * (1 - nsq z) ^ (ℓ - 1) + 2 * M / δ := by
     filter_upwards [ae_restrict_mem measurableSet_dom, ae_ne_zero hn] with z hz hz0
-    have hz1 : nsq z < 1 := mem_dom_iff.1 hz
-    have hs : 0 < 1 - nsq z := by linarith
-    have hwz : 0 ≤ (1 - nsq z) ^ (ℓ - 1) := Real.rpow_nonneg hs.le _
-    rw [Real.norm_eq_abs, abs_mul, abs_of_nonneg hwz]
-    by_cases hc : 1 - nsq z < δ
-    · have := hδ z hz0 hz1 hc
-      have h2 : 0 ≤ 2 * M / δ := by positivity
-      nlinarith [mul_le_mul_of_nonneg_left this hwz]
-    · have hwd : (1 - nsq z) ^ (ℓ - 1) ≤ δ⁻¹ := by
-        have hle : 1 - nsq z ≤ 1 := by linarith [nsq_nonneg z]
-        calc (1 - nsq z) ^ (ℓ - 1) ≤ (1 - nsq z) ^ (-1 : ℝ) :=
-              Real.rpow_le_rpow_of_exponent_ge hs hle (by linarith)
-          _ = (1 - nsq z)⁻¹ := Real.rpow_neg_one _
-          _ ≤ δ⁻¹ := inv_anti₀ hδ0 (not_lt.1 hc)
-      have hd : |F z - F (proj z)| ≤ 2 * M := by
-        have h1 := abs_sub (F z) (F (proj z))
-        have h2 := hM z hz1.le
-        have h3 := hM _ (nsq_proj_le z)
-        linarith
-      calc (1 - nsq z) ^ (ℓ - 1) * |F z - F (proj z)|
-          ≤ δ⁻¹ * (2 * M) := mul_le_mul hwd hd (abs_nonneg _) (inv_nonneg.2 hδ0.le)
-        _ = 2 * M / δ := by ring
-        _ ≤ η * (1 - nsq z) ^ (ℓ - 1) + 2 * M / δ :=
-          le_add_of_nonneg_left (mul_nonneg hη0.le hwz)
+    exact norm_weight_mul_sub_le hM (zero_le_one.trans hM0) hη0.le hδ0 hδ hℓ (mem_dom_iff.1 hz) hz0
   have hi := norm_integral_le_of_norm_le
     ((hw.const_mul η).add (integrable_const (2 * M / δ))) hbound
   simp only [Pi.add_apply] at hi
@@ -410,14 +439,20 @@ theorem tendsto_integral_radial_sub (hn : 0 < n) {F : (Fin n → ℂ) → ℝ}
   ring
 
 /-- The measures `2ℓ (1 - |z|²)^{ℓ-1} dm` tend to the surface measure. -/
-theorem tendsto_integral_sphereMeasure (hn : 0 < n) {F : (Fin n → ℂ) → ℝ}
+theorem tendsto_integral_sphereMeasure {F : (Fin n → ℂ) → ℝ}
     (hF : ContinuousOn F {z | nsq z ≤ 1}) :
     Tendsto (fun ℓ : ℝ ↦ 2 * ℓ * ∫ z in dom (rhoBall n), (1 - nsq z) ^ (ℓ - 1) * F z)
       (𝓝[>] 0) (𝓝 (∫ z, F z ∂sphereMeasure n)) := by
+  rcases Nat.eq_zero_or_pos n with rfl | hn
+  · have h0 : sphereMeasure 0 = 0 := by simp [sphereMeasure_eq]
+    have h : Tendsto (fun ℓ : ℝ ↦ 2 * ℓ * ∫ z in dom (rhoBall 0), F z) (𝓝[>] 0) (𝓝 0) := by
+      simpa using (((tendsto_id (x := 𝓝 (0 : ℝ))).const_mul 2).mul_const
+        (∫ z in dom (rhoBall 0), F z)).mono_left (nhdsWithin_le_nhds (s := Ioi (0 : ℝ)))
+    simpa [h0, nsq] using h
   obtain ⟨M, -, hM⟩ := exists_abs_le_ball hF
   set I := ∫ z in dom (rhoBall n), F (proj z) with hI
   have h1 := (tendsto_Gamma_ratio_zero hn).const_mul (2 * n.factorial * I)
-  have h2 := h1.add (tendsto_integral_radial_sub hn hF)
+  have h2 := h1.add (tendsto_integral_radial_sub hF)
   have hlim : 2 * n.factorial * I * ((n - 1).factorial : ℝ)⁻¹ + 0 =
       ∫ z, F z ∂sphereMeasure n := by
     have hf : ((n - 1).factorial : ℝ) ≠ 0 := by positivity
@@ -443,7 +478,7 @@ theorem tendsto_integral_sphereMeasure (hn : 0 < n) {F : (Fin n → ℂ) → ℝ
         ∫ z in dom (rhoBall n), (1 - nsq z) ^ (ℓ - 1) * F (proj z) := by
     simp only [mul_sub]
     exact integral_sub hFw hPw
-  rw [h3, integral_radial_mul hn hF hℓ, ← hI, Real.Gamma_add_one hℓ.ne']
+  rw [h3, integral_radial_mul hF hℓ, ← hI, Real.Gamma_add_one hℓ.ne']
   ring
 
 end CH.Kernel
@@ -453,7 +488,8 @@ namespace CH
 /-- The area of the unit sphere of `ℂⁿ`. -/
 theorem sphereMeasure_univ {n : ℕ} (hn : 0 < n) :
     sphereMeasure n Set.univ = ENNReal.ofReal (2 * Real.pi ^ n / (n - 1).factorial) := by
-  have := Kernel.isFiniteMeasure_ball n
+  have : IsFiniteMeasure (volume.restrict (dom (rhoBall n))) :=
+    isFiniteMeasure_restrict.2 volume_dom_rhoBall_ne_top
   have h : volume (dom (rhoBall n)) = ENNReal.ofReal (Real.pi ^ n / n.factorial) := by
     rw [← Kernel.volume_real_ball, Measure.real, ENNReal.ofReal_toReal]
     simpa using measure_ne_top (volume.restrict (dom (rhoBall n))) univ

@@ -128,7 +128,7 @@ theorem proposition64_boundary (hq : 1 ≤ q) (hqn : q ≤ n) (hα : 1 / 2 < α)
   have i0 : Integrable (pqNrm (opMdd α θ)) (sphereMeasure n) :=
     integrable_sphereMeasure (continuousOn_pqNrm
       (((pqSmooth_opKbar α _).sub (pqSmooth_opK α _)).smul _))
-  have h3 := integral_mono_ae i0 (i1.add i2) ((ae_sphereMeasure hn).mono fun z hz ↦
+  have h3 := integral_mono_ae i0 (i1.add i2) (ae_sphereMeasure.mono fun z hz ↦
     pqNrm_opMdd_le hz.le α θ)
   have h4 := integral_add i1 i2
   simp only [Pi.add_apply] at h3 h4

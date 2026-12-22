@@ -342,7 +342,7 @@ theorem estimate67 (hn : 0 < n) (hα : 1 / 2 < α) (hp : p = 0 ∨ 1 < α) :
       exact ⟨(α - 1) / 2, by linarith, by linarith, .inr (by linarith)⟩
   obtain ⟨C, hC, h⟩ := estimate66_uniform (α := α) hn (by linarith) hδ p
   refine ⟨2 * C, by positivity, fun q f hf hpq ↦ ?_⟩
-  refine le_of_tendsto (tendsto_integral_sphereMeasure hn
+  refine le_of_tendsto (tendsto_integral_sphereMeasure
     (continuousOn_pqNrm (pqSmooth_opK α f))) ?_
   filter_upwards [Ioo_mem_nhdsGT hδ] with ℓ hℓ
   have h3 := h ℓ hℓ.1 (by linarith [hℓ.2]) (h2.imp id fun h ↦ by linarith [hℓ.2]) q f hf hpq
