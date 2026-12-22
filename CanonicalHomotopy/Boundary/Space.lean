@@ -393,56 +393,429 @@ theorem tangEq_zero_of_ipB_self (hρ : IsDefining ρ) (hf : MemL2B ρ f) (h : ip
 
 /-! ## The operator `∂̄_b` -/
 
+/-- A bounded continuous factor keeps `(∂̄ρ ∧ u)_K` integrable. -/
+private theorem space_integrable_mul (hρ : IsDefining ρ) (hu : MemL2B ρ u)
+    {φ : (Fin n → ℂ) → ℂ} (hφ : Continuous φ) (K : Finset (Fin n)) :
+    Integrable (fun x ↦ tang ρ u x K * φ x) (bdryMeasure ρ) :=
+  (hu.integrable_tang hρ K).mul_of_top_left (space_memLp_top hρ hφ.continuousOn)
+
+private theorem space_contDiff_dzbar {φ : (Fin n → ℂ) → ℂ} (hφ : ContDiff ℝ ∞ φ) (j : Fin n) :
+    ContDiff ℝ ∞ (dzbar j φ) :=
+  contDiff_iff_contDiffAt.2 fun _ ↦ contDiffAt_dzbar (m := ∞) hφ.contDiffAt le_rfl
+
+private theorem space_integrable_wedge (hρ : IsDefining ρ) (hu : MemL2B ρ u)
+    {φ : (Fin n → ℂ) → ℂ} (hφ : ContDiff ℝ ∞ φ) (K : Finset (Fin n)) :
+    Integrable (fun x ↦ wedge (fun j ↦ dzbar j φ x) (tang ρ u x) K) (bdryMeasure ρ) := by
+  unfold wedge
+  refine integrable_finsetSum _ fun j _ ↦ ?_
+  refine ((space_integrable_mul hρ hu (space_contDiff_dzbar hφ j).continuous
+    (K.erase j)).const_mul (sgn j K)).congr (Eventually.of_forall fun x ↦ ?_)
+  ring
+
+/-- The right hand side of the weak equation, with the constant covectors `dz̄_j` outside. -/
+private theorem space_integral_wedge (hρ : IsDefining ρ) (hu : MemL2B ρ u)
+    {φ : (Fin n → ℂ) → ℂ} (hφ : ContDiff ℝ ∞ φ) (K : Finset (Fin n)) :
+    ∫ x, wedge (fun j ↦ dzbar j φ x) (tang ρ u x) K ∂bdryMeasure ρ =
+      (∑ j, wedge (Pi.single j 1)
+        (fun L ↦ ∫ x, tang ρ u x L * dzbar j φ x ∂bdryMeasure ρ)) K := by
+  have h : ∀ j : Fin n, Integrable (fun x ↦ sgn j K * dzbar j φ x * tang ρ u x (K.erase j))
+      (bdryMeasure ρ) := fun j ↦ by
+    refine ((space_integrable_mul hρ hu (space_contDiff_dzbar hφ j).continuous
+      (K.erase j)).const_mul (sgn j K)).congr (Eventually.of_forall fun x ↦ ?_)
+    ring
+  simp only [Finset.sum_apply, wedge_single]
+  rw [sum_ite_mem, Finset.univ_inter]
+  simp only [wedge]
+  rw [integral_finsetSum _ fun j _ ↦ h j]
+  refine sum_congr rfl fun j _ ↦ ?_
+  rw [← integral_const_mul]
+  exact integral_congr_ae (Eventually.of_forall fun x ↦ by ring)
+
+private theorem space_wedge_sum (a : Fin n → ℂ) (V : Fin n → Finset (Fin n) → ℂ) :
+    wedge a (∑ i, V i) = ∑ i, wedge a (V i) := by
+  ext J; simp only [wedge, Finset.sum_apply, mul_sum]; exact sum_comm
+
 theorem IsWeakDbarB.sub (hρ : IsDefining ρ) {f' u' : Form n} (h : IsWeakDbarB ρ u f)
     (h' : IsWeakDbarB ρ u' f') (hu : MemL2B ρ u) (hf : MemL2B ρ f) (hu' : MemL2B ρ u')
     (hf' : MemL2B ρ f') : IsWeakDbarB ρ (u - u') (f - f') := by
-  sorry
+  intro φ hφ K
+  have e1 : (fun x ↦ tang ρ (f - f') x K * φ x) =
+      fun x ↦ tang ρ f x K * φ x - tang ρ f' x K * φ x := by
+    funext x
+    rw [tang_sub, Pi.sub_apply, sub_mul]
+  have e2 : (fun x ↦ wedge (fun j ↦ dzbar j φ x) (tang ρ (u - u') x) K) =
+      fun x ↦ wedge (fun j ↦ dzbar j φ x) (tang ρ u x) K -
+        wedge (fun j ↦ dzbar j φ x) (tang ρ u' x) K := by
+    funext x
+    rw [tang_sub, sub_eq_add_neg, wedge_add, wedge_neg, ← sub_eq_add_neg, Pi.sub_apply]
+  rw [e1, e2, integral_sub (space_integrable_mul hρ hf hφ.continuous K)
+    (space_integrable_mul hρ hf' hφ.continuous K),
+    integral_sub (space_integrable_wedge hρ hu hφ K) (space_integrable_wedge hρ hu' hφ K),
+    h φ hφ K, h' φ hφ K]
 
 /-- `∂̄_b² = 0`. -/
 theorem IsWeakDbarB.isWeakDbarB_zero (hρ : IsDefining ρ) (hu : MemL2B ρ u) (hf : MemL2B ρ f)
     (h : IsWeakDbarB ρ u f) : IsWeakDbarB ρ f 0 := by
-  sorry
+  intro φ hφ K
+  have h0 : ∀ x, tang ρ (0 : Form n) x = 0 := fun x ↦ wedge_zero _
+  simp only [h0, Pi.zero_apply, zero_mul, integral_zero]
+  set V : Fin n → Fin n → Finset (Fin n) → ℂ := fun j k L ↦
+    ∫ x, tang ρ u x L * dzbar k (dzbar j φ) x ∂bdryMeasure ρ with hV
+  have hsym : ∀ j k, V j k = V k j := fun j k ↦ by
+    have e : dzbar k (dzbar j φ) = dzbar j (dzbar k φ) :=
+      funext fun z ↦ dzbar_dzbar_comm (hφ.contDiffAt.of_le (by norm_cast))
+    simp only [hV, e]
+  have h1 : ∀ j, (fun L ↦ ∫ x, tang ρ f x L * dzbar j φ x ∂bdryMeasure ρ) =
+      ∑ k, wedge (Pi.single k 1) (V j k) := fun j ↦ by
+    funext L
+    rw [h _ (space_contDiff_dzbar hφ j) L,
+      space_integral_wedge hρ hu (space_contDiff_dzbar hφ j) L]
+  rw [space_integral_wedge hρ hf hφ K]
+  simp only [h1, space_wedge_sum]
+  rw [sum_wedge_wedge_eq_zero hsym, Pi.zero_apply]
 
 theorem IsWeakDbarB.degPart (h : IsWeakDbarB ρ u f) (q : ℕ) :
     IsWeakDbarB ρ (degPart q u) (degPart (q + 1) f) := by
-  sorry
+  intro φ hφ K
+  simp only [tang_degPart]
+  by_cases hK : #K = q + 1 + 1
+  · have e : (fun x ↦ wedge (fun j ↦ dzbar j φ x) (tang ρ (CH.degPart q u) x) K) =
+        fun x ↦ wedge (fun j ↦ dzbar j φ x) (tang ρ u x) K := by
+      funext x
+      refine sum_congr rfl fun j hj ↦ ?_
+      have : #(K.erase j) = q + 1 := by rw [card_erase_of_mem hj]; omega
+      rw [tang_degPart, ite_eq_left this]
+    simp only [ite_eq_left hK, e]
+    exact h φ hφ K
+  · have e : (fun x ↦ wedge (fun j ↦ dzbar j φ x) (tang ρ (CH.degPart q u) x) K) =
+        fun _ ↦ 0 := by
+      funext x
+      refine sum_eq_zero fun j hj ↦ ?_
+      have : #(K.erase j) ≠ q + 1 := by
+        have := card_pos.2 ⟨j, hj⟩
+        rw [card_erase_of_mem hj]; omega
+      rw [tang_degPart, ite_eq_right this, mul_zero]
+    simp only [ite_eq_right hK, e, zero_mul]
 
 /-- `∂̄_b u` has no component of degree `0`. -/
 theorem IsWeakDbarB.tangEq_degPart_zero (hρ : IsDefining ρ) (hf : MemL2B ρ f)
     (h : IsWeakDbarB ρ u f) : TangEq ρ (CH.degPart 0 f) 0 := by
-  sorry
+  have hk : ∀ k : Fin n, ∀ᵐ x ∂bdryMeasure ρ, tang ρ f x {k} = 0 := fun k ↦ by
+    refine ae_eq_zero_of_integral_contDiff_smul_eq_zero
+      (hf.integrable_tang hρ {k}).locallyIntegrable fun g hg _ ↦ ?_
+    have hφ : ContDiff ℝ ∞ fun x ↦ (g x : ℂ) := Complex.ofRealCLM.contDiff.comp hg
+    have h1 := h _ hφ {k}
+    have e : (fun x ↦ wedge (fun j ↦ dzbar j (fun y ↦ (g y : ℂ)) x) (tang ρ u x) {k}) =
+        fun _ ↦ 0 := by
+      funext x
+      have : tang ρ u x ∅ = 0 := by simp [tang, wedge]
+      simp [wedge, this]
+    rw [e, integral_zero] at h1
+    rw [← h1]
+    exact integral_congr_ae (Eventually.of_forall fun x ↦ by
+      simp only [Complex.real_smul, mul_comm])
+  filter_upwards [ae_all_iff.2 hk] with x hx
+  have h0 : tang ρ (0 : Form n) x = 0 := wedge_zero _
+  rw [h0]
+  funext K
+  rw [tang_degPart, Pi.zero_apply]
+  split_ifs with hK
+  · obtain ⟨k, rfl⟩ := card_eq_one.1 hK
+    exact hx k
+  · rfl
 
 /-- Every form of degree `≥ n - 1` is `∂̄_b`-closed. -/
 theorem isWeakDbarB_zero_of_isDegree {q : ℕ} (hq : n ≤ q + 1) (hf : IsDegree q f) :
     IsWeakDbarB ρ f 0 := by
-  sorry
+  intro φ _ K
+  have h0 : ∀ x, tang ρ (0 : Form n) x = 0 := fun x ↦ wedge_zero _
+  have e : (fun x ↦ wedge (fun j ↦ dzbar j φ x) (tang ρ f x) K) = fun _ ↦ 0 := by
+    funext x
+    refine sum_eq_zero fun j hj ↦ ?_
+    have h1 : tang ρ f x (K.erase j) = 0 := by
+      refine sum_eq_zero fun i hi ↦ ?_
+      have h2 : #((K.erase j).erase i) ≠ q := by
+        have h3 := card_le_univ K
+        rw [Fintype.card_fin] at h3
+        have h4 := card_pos.2 ⟨i, hi⟩
+        rw [card_erase_of_mem hi]
+        rw [card_erase_of_mem hj] at h4 ⊢
+        omega
+      simp only [hf _ h2, Pi.zero_apply, mul_zero]
+    rw [h1, mul_zero]
+  simp only [h0, Pi.zero_apply, zero_mul, e]
 
 /-! ## Uniqueness -/
 
+private theorem space_tang_zero (x : Fin n → ℂ) : tang ρ (0 : Form n) x = 0 := wedge_zero _
+
+private theorem space_tangEq_of_sub (h : TangEq ρ (f - g) 0) : TangEq ρ f g := by
+  filter_upwards [h] with x hx
+  rwa [tang_sub, space_tang_zero, sub_eq_zero] at hx
+
+private theorem space_isWeakDbarB_zero_zero : IsWeakDbarB ρ (0 : Form n) 0 := by
+  intro φ _ K
+  have : ∀ x, wedge (fun j ↦ dzbar j φ x) (0 : Finset (Fin n) → ℂ) K = 0 := fun x ↦ by
+    rw [wedge_zero, Pi.zero_apply]
+  simp [space_tang_zero, this]
+
+private theorem space_ipB_zero_left (g : Form n) : ipB ρ 0 g = 0 := by
+  have h := ipB_smul_left (ρ := ρ) 0 (0 : Form n) g
+  rwa [zero_smul, zero_mul] at h
+
+private theorem space_ipB_zero_right (hρ : IsDefining ρ) (f : Form n) : ipB ρ f 0 = 0 := by
+  rw [← ipB_conj_symm hρ, space_ipB_zero_left, map_zero]
+
+/-- Membership in `Ker ∂̄*_b`. -/
+theorem space_isAdjointDbarB_zero_iff (hρ : IsDefining ρ) {s : Form n} :
+    IsAdjointDbarB ρ s 0 ↔ MemL2B ρ s ∧ ∀ u v, MemL2B ρ u → MemL2B ρ v →
+      IsWeakDbarB ρ u v → ipB ρ v s = 0 := by
+  refine ⟨fun h ↦ ⟨h.1, fun u v hu hv huv ↦ ?_⟩, fun h ↦ ⟨h.1, MemL2B.zero,
+    fun u v hu hv huv ↦ ?_⟩⟩
+  · rw [← h.2.2 u v hu hv huv, space_ipB_zero_right hρ]
+  · rw [h.2 u v hu hv huv, space_ipB_zero_right hρ]
+
+private theorem space_adj_sub (hρ : IsDefining ρ) {s t : Form n} (hs : IsAdjointDbarB ρ s 0)
+    (ht : IsAdjointDbarB ρ t 0) : IsAdjointDbarB ρ (s - t) 0 := by
+  rw [space_isAdjointDbarB_zero_iff hρ] at hs ht ⊢
+  refine ⟨hs.1.sub hρ ht.1, fun u v hu hv huv ↦ ?_⟩
+  rw [ipB_sub_right hρ hv hs.1 ht.1, hs.2 u v hu hv huv, ht.2 u v hu hv huv, sub_zero]
+
+/-- `∂̄_b u = r` and `r ∈ Ker ∂̄*_b` imply `r = 0`. -/
+private theorem space_tangEq_zero_of_range (hρ : IsDefining ρ) {r : Form n} (hu : MemL2B ρ u)
+    (hr : IsAdjointDbarB ρ r 0) (h : IsWeakDbarB ρ u r) : TangEq ρ r 0 :=
+  tangEq_zero_of_ipB_self hρ hr.1
+    (((space_isAdjointDbarB_zero_iff hρ).1 hr).2 u r hu hr.1 h)
+
 theorem tangEq_zero_of_isClosedB_of_isCoclosedB (hρ : IsDefining ρ) (h : IsClosedB ρ f)
     (h' : IsCoclosedB ρ f) : TangEq ρ f 0 := by
-  sorry
+  exact tangEq_zero_of_ipB_self hρ h.1 (h'.2 f h)
 
 theorem IsProjB.tangEq (hρ : IsDefining ρ) {p' : Form n} (h : IsProjB ρ f p)
     (h' : IsProjB ρ f p') : TangEq ρ p p' := by
-  sorry
+  refine space_tangEq_of_sub (tangEq_zero_of_isClosedB_of_isCoclosedB hρ ?_ ?_)
+  · refine ⟨h.2.1.1.sub hρ h'.2.1.1, ?_⟩
+    have := h.2.1.2.sub hρ h'.2.1.2 h.2.1.1 MemL2B.zero h'.2.1.1 MemL2B.zero
+    rwa [sub_zero] at this
+  · refine ⟨h.2.1.1.sub hρ h'.2.1.1, fun g hg ↦ ?_⟩
+    have e : p - p' = (f - p') - (f - p) := by abel
+    rw [e, ipB_sub_left hρ h'.2.2.1 h.2.2.1 hg.1, h'.2.2.2 g hg, h.2.2.2 g hg, sub_zero]
 
 theorem IsSzegoB.tangEq (hρ : IsDefining ρ) {s s' : Form n} (h : IsSzegoB ρ f s)
     (h' : IsSzegoB ρ f s') : TangEq ρ s s' := by
-  sorry
+  have hk := space_adj_sub hρ h.2.1 h'.2.1
+  refine space_tangEq_of_sub (tangEq_zero_of_ipB_self hρ hk.1 ?_)
+  have hf := h.1
+  have e : s - s' = (f - s') - (f - s) := by abel
+  conv_lhs => arg 2; rw [e]
+  rw [ipB_sub_left hρ (hf.sub hρ h'.2.1.1) (hf.sub hρ h.2.1.1) hk.1, h'.2.2 _ hk, h.2.2 _ hk,
+    sub_zero]
 
 theorem IsCanonicalB.tangEq (hρ : IsDefining ρ) {u' : Form n} (h : IsCanonicalB ρ f u)
     (h' : IsCanonicalB ρ f u') : TangEq ρ u u' := by
-  sorry
+  obtain ⟨hf, hu, s, hs, hus⟩ := h
+  obtain ⟨-, hu', s', hs', hus'⟩ := h'
+  have hd := hus.sub hρ hus' hu.1 (hf.sub hρ hs.1) hu'.1 (hf.sub hρ hs'.1)
+  rw [show (f - s) - (f - s') = s' - s by abel] at hd
+  have hr := space_adj_sub hρ hs' hs
+  have h0 := space_tangEq_zero_of_range hρ (hu.1.sub hρ hu'.1) hr hd
+  refine space_tangEq_of_sub (tangEq_zero_of_isClosedB_of_isCoclosedB hρ ?_ ?_)
+  · exact ⟨hu.1.sub hρ hu'.1,
+      TangEq.isWeakDbarB (Filter.Eventually.of_forall fun _ ↦ rfl) h0 hd⟩
+  · refine ⟨hu.1.sub hρ hu'.1, fun g hg ↦ ?_⟩
+    rw [ipB_sub_left hρ hu.1 hu'.1 hg.1, hu.2 g hg, hu'.2 g hg, sub_zero]
 
 /-- `K_b f = 0` if `∂̄*_b f = 0`. -/
 theorem isCanonicalB_zero (hf : IsAdjointDbarB ρ f 0) : IsCanonicalB ρ f 0 := by
-  sorry
+  refine ⟨hf.1, ⟨MemL2B.zero, fun g _ ↦ space_ipB_zero_left g⟩, f, hf, ?_⟩
+  rw [sub_self]
+  exact space_isWeakDbarB_zero_zero
 
 /-- `∂̄_b K_b ∂̄_b f = ∂̄_b f`. -/
 theorem IsCanonicalB.isWeakDbarB (hρ : IsDefining ρ) (hf : MemL2B ρ f)
     (hfg : IsWeakDbarB ρ f g) (hv : IsCanonicalB ρ g v) : IsWeakDbarB ρ v g := by
-  sorry
+  obtain ⟨hg, hv', s, hs, hvs⟩ := hv
+  have hd := hfg.sub hρ hvs hf hg hv'.1 (hg.sub hρ hs.1)
+  rw [sub_sub_cancel] at hd
+  have h0 := space_tangEq_zero_of_range hρ (hf.sub hρ hv'.1) hs hd
+  refine TangEq.isWeakDbarB (Filter.Eventually.of_forall fun _ ↦ rfl) ?_ hvs
+  filter_upwards [h0] with x hx
+  rw [tang_sub, hx, space_tang_zero, sub_zero]
+
+/-! ## The homotopy relation -/
+
+private theorem space_ipB_add_right (hρ : IsDefining ρ) (hf : MemL2B ρ f) (hg : MemL2B ρ g)
+    (hh : MemL2B ρ h) : ipB ρ f (g + h) = ipB ρ f g + ipB ρ f h := by
+  rw [← ipB_conj_symm hρ (g + h) f, ipB_add_left hρ hg hh hf, map_add, ipB_conj_symm hρ,
+    ipB_conj_symm hρ]
+
+private theorem space_degPart_zero_form (q : ℕ) : degPart q (0 : Form n) = 0 := by
+  ext J x; simp [degPart]
+
+private theorem space_degPart_sub (q : ℕ) (f g : Form n) :
+    degPart q (f - g) = degPart q f - degPart q g := by
+  ext J x; by_cases h : #J = q <;> simp [degPart, h]
+
+private theorem space_degPart_degPart (q r : ℕ) (f : Form n) :
+    degPart q (degPart r f) = if q = r then degPart q f else 0 := by
+  ext J x
+  by_cases h : q = r
+  · subst h
+    by_cases hJ : #J = q <;> simp [degPart, hJ]
+  · by_cases hJ : #J = q <;> simp [degPart, hJ, h]
+
+private theorem space_closed_degPart (hρ : IsDefining ρ) (h : IsClosedB ρ f) (q : ℕ) :
+    IsClosedB ρ (degPart q f) := by
+  refine ⟨h.1.degPart hρ q, ?_⟩
+  have := h.2.degPart q
+  rwa [space_degPart_zero_form] at this
+
+private theorem space_coclosed_degPart (hρ : IsDefining ρ) (h : IsCoclosedB ρ f) (q : ℕ) :
+    IsCoclosedB ρ (degPart q f) := by
+  refine ⟨h.1.degPart hρ q, fun g hg ↦ ?_⟩
+  rw [ipB_degPart_left]
+  exact h.2 _ (space_closed_degPart hρ hg q)
+
+/-- A range element has no component of degree `0`. -/
+private theorem space_ipB_degPart_zero (hρ : IsDefining ρ) {r : Form n} (hr : MemL2B ρ r)
+    (h : IsWeakDbarB ρ u r) (k : Form n) : ipB ρ r (degPart 0 k) = 0 := by
+  rw [← ipB_degPart_left, TangEq.ipB (h.tangEq_degPart_zero hρ hr)
+    (Filter.Eventually.of_forall fun _ ↦ rfl), space_ipB_zero_left]
+
+private theorem space_adj_degPart (hρ : IsDefining ρ) {k : Form n} (hk : IsAdjointDbarB ρ k 0)
+    (q : ℕ) : IsAdjointDbarB ρ (degPart q k) 0 := by
+  rw [space_isAdjointDbarB_zero_iff hρ] at hk ⊢
+  refine ⟨hk.1.degPart hρ q, fun u v hu hv huv ↦ ?_⟩
+  cases q with
+  | zero => exact space_ipB_degPart_zero hρ hv huv k
+  | succ q =>
+    rw [← ipB_degPart_left]
+    exact hk.2 _ _ (hu.degPart hρ q) (hv.degPart hρ (q + 1)) (huv.degPart q)
+
+private theorem space_sum_degPart (f : Form n) : ∑ q ∈ range (n + 1), degPart q f = f := by
+  ext J x
+  have h : #J < n + 1 := by
+    have := card_le_univ J
+    rw [Fintype.card_fin] at this
+    omega
+  rw [Finset.sum_apply, Finset.sum_apply,
+    sum_eq_single_of_mem #J (mem_range.2 h) fun q _ hq ↦ by simp [degPart, Ne.symm hq]]
+  simp [degPart]
+
+private theorem space_ipB_sum_left (hρ : IsDefining ρ) (hh : MemL2B ρ h) (F : ℕ → Form n)
+    (s : Finset ℕ) (hF : ∀ q ∈ s, MemL2B ρ (F q)) :
+    MemL2B ρ (∑ q ∈ s, F q) ∧ ipB ρ (∑ q ∈ s, F q) h = ∑ q ∈ s, ipB ρ (F q) h := by
+  induction s using Finset.induction_on with
+  | empty => exact ⟨MemL2B.zero, space_ipB_zero_left _⟩
+  | insert a s ha ih =>
+    obtain ⟨h1, h2⟩ := ih fun q hq ↦ hF q (mem_insert_of_mem hq)
+    have h3 := hF a (mem_insert_self a s)
+    rw [sum_insert ha, sum_insert ha, ipB_add_left hρ h3 h1 hh, h2]
+    exact ⟨h3.add hρ h1, rfl⟩
+
+/-- The closed form `f - p - s - v` is orthogonal to `Ker ∂̄*_b`. -/
+private theorem space_ipB_remainder (hρ : IsDefining ρ) (hn : 2 ≤ n) (hsol : SolvableB ρ)
+    {s k : Form n} (hf : MemL2B ρ f) (hp : IsProjB ρ (degPart 0 f) p)
+    (hS : IsSzegoB ρ (degPart (n - 1) f) s) (hv : IsCoclosedB ρ v)
+    (hp0 : degPart 0 p = p) (hsn : degPart (n - 1) s = s)
+    (hX : IsClosedB ρ (f - p - s - v)) (hk : IsAdjointDbarB ρ k 0) :
+    ipB ρ (f - p - s - v) k = 0 := by
+  set X := f - p - s - v with hXdef
+  have hkm := hk.1
+  have hp' : ∀ q, q ≠ 0 → degPart q p = 0 := fun q hq ↦ by
+    rw [← hp0, space_degPart_degPart, ite_eq_right hq]
+  have hs' : ∀ q, q ≠ n - 1 → degPart q s = 0 := fun q hq ↦ by
+    rw [← hsn, space_degPart_degPart, ite_eq_right hq]
+  have key : ∀ q ∈ range (n + 1), ipB ρ (degPart q X) k = 0 := by
+    intro q hq
+    have hqn : q ≤ n := Nat.le_of_lt_succ (mem_range.1 hq)
+    have hXq := space_closed_degPart hρ hX q
+    have hvq := space_coclosed_degPart hρ hv q
+    by_cases h0 : q = 0
+    · have e : degPart q X = (degPart 0 f - p) - degPart 0 v := by
+        rw [h0, hXdef]
+        simp only [space_degPart_sub, hp0, hs' 0 (by omega), sub_zero]
+      have hc : IsCoclosedB ρ (degPart q X) := by
+        refine ⟨hXq.1, fun g hg ↦ ?_⟩
+        have hv0 := space_coclosed_degPart hρ hv 0
+        rw [e, ipB_sub_left hρ hp.2.2.1 hv0.1 hg.1, hp.2.2.2 g hg, hv0.2 g hg, sub_zero]
+      rw [TangEq.ipB (tangEq_zero_of_isClosedB_of_isCoclosedB hρ hXq hc)
+        (Filter.Eventually.of_forall fun _ ↦ rfl), space_ipB_zero_left]
+    by_cases h1 : q + 2 ≤ n
+    · obtain ⟨u, hu, huX⟩ := hsol.2 q (by omega) h1 _ (isDegree_degPart q X) hXq
+      exact ((space_isAdjointDbarB_zero_iff hρ).1 hk).2 u _ hu hXq.1 huX
+    by_cases h2 : q = n - 1
+    · have hvc : IsClosedB ρ (degPart q v) :=
+        ⟨hvq.1, isWeakDbarB_zero_of_isDegree (q := q) (by omega) (isDegree_degPart q v)⟩
+      have hv0 : ipB ρ (degPart q v) k = 0 := by
+        rw [TangEq.ipB (tangEq_zero_of_isClosedB_of_isCoclosedB hρ hvc hvq)
+          (Filter.Eventually.of_forall fun _ ↦ rfl), space_ipB_zero_left]
+      have e : degPart q X = (degPart (n - 1) f - s) - degPart q v := by
+        rw [h2, hXdef]
+        simp only [space_degPart_sub, hsn, hp' (n - 1) (by omega), sub_zero]
+      have hfs := (hf.degPart hρ (n - 1)).sub hρ hS.2.1.1
+      rw [e, ipB_sub_left hρ hfs hvq.1 hkm, hS.2.2 k hk, hv0, sub_zero]
+    · have hz : TangEq ρ (degPart q X) 0 := Filter.Eventually.of_forall fun x ↦ by
+        rw [space_tang_zero]
+        funext K
+        have hK := card_le_univ K
+        rw [Fintype.card_fin] at hK
+        rw [tang_degPart, ite_eq_right (by omega), Pi.zero_apply]
+      rw [TangEq.ipB hz (Filter.Eventually.of_forall fun _ ↦ rfl), space_ipB_zero_left]
+  have h := (space_ipB_sum_left hρ hkm (fun q ↦ degPart q X) (range (n + 1))
+    fun q _ ↦ hX.1.degPart hρ q).2
+  rw [space_sum_degPart] at h
+  rw [h]
+  exact sum_eq_zero key
+
+/-- The homotopy relation, for `p` of degree `0` and `s` of degree `n - 1`. -/
+private theorem space_homotopy (hρ : IsDefining ρ) (hn : 2 ≤ n) (hsol : SolvableB ρ)
+    {s w : Form n} (hfg : IsWeakDbarB ρ f g) (hp : IsProjB ρ (degPart 0 f) p)
+    (hS : IsSzegoB ρ (degPart (n - 1) f) s) (hv : IsCanonicalB ρ g v)
+    (hw : IsCanonicalB ρ f w) (hp0 : degPart 0 p = p) (hsn : degPart (n - 1) s = s) :
+    IsWeakDbarB ρ w (f - p - s - v) := by
+  have hf := hw.1
+  have hg := hv.1
+  have hdv := hv.isWeakDbarB hρ hf hfg
+  obtain ⟨-, hwm, s', hs', hws⟩ := hw
+  have hvc := hv.2.1
+  have hpm := hp.2.1.1
+  have hsm := hS.2.1.1
+  have hsc : IsWeakDbarB ρ s 0 := by
+    refine isWeakDbarB_zero_of_isDegree (q := n - 1) (by omega) ?_
+    rw [← hsn]
+    exact isDegree_degPart _ _
+  have hX : IsClosedB ρ (f - p - s - v) := by
+    refine ⟨((hf.sub hρ hpm).sub hρ hsm).sub hρ hvc.1, ?_⟩
+    have h := ((hfg.sub hρ hp.2.1.2 hf hg hpm MemL2B.zero).sub hρ hsc (hf.sub hρ hpm)
+      (hg.sub hρ MemL2B.zero) hsm MemL2B.zero).sub hρ hdv ((hf.sub hρ hpm).sub hρ hsm)
+      ((hg.sub hρ MemL2B.zero).sub hρ MemL2B.zero) hvc.1 hg
+    simpa using h
+  have hY : IsAdjointDbarB ρ (p + s + v) 0 := by
+    refine (space_isAdjointDbarB_zero_iff hρ).2 ⟨(hpm.add hρ hsm).add hρ hvc.1,
+      fun u r hu hr hur ↦ ?_⟩
+    have h1 : ipB ρ r p = 0 := by
+      rw [← hp0]
+      exact space_ipB_degPart_zero hρ hr hur p
+    have h2 : ipB ρ r s = 0 := ((space_isAdjointDbarB_zero_iff hρ).1 hS.2.1).2 u r hu hr hur
+    have h3 : ipB ρ r v = 0 := by
+      rw [← ipB_conj_symm hρ, hvc.2 r ⟨hr, hur.isWeakDbarB_zero hρ hu hr⟩, map_zero]
+    rw [space_ipB_add_right hρ hr (hpm.add hρ hsm) hvc.1, space_ipB_add_right hρ hr hpm hsm,
+      h1, h2, h3, add_zero, add_zero]
+  have hk := space_adj_sub hρ hs' hY
+  have e : s' - (p + s + v) = (f - p - s - v) - (f - s') := by abel
+  have hfs := hf.sub hρ hs'.1
+  have h0 : ipB ρ (s' - (p + s + v)) (s' - (p + s + v)) = 0 := by
+    have h1 := space_ipB_remainder hρ hn hsol hf hp hS hvc hp0 hsn hX hk
+    have h2 : ipB ρ (f - s') (s' - (p + s + v)) = 0 :=
+      ((space_isAdjointDbarB_zero_iff hρ).1 hk).2 w _ hwm.1 hfs hws
+    conv_lhs => arg 2; rw [e]
+    rw [ipB_sub_left hρ hX.1 hfs hk.1, h1, h2, sub_zero]
+  have hz := tangEq_zero_of_ipB_self hρ hk.1 h0
+  refine TangEq.isWeakDbarB (Filter.Eventually.of_forall fun _ ↦ rfl) ?_ hws
+  filter_upwards [hz] with x hx
+  rw [space_tang_zero, e, tang_sub, sub_eq_zero] at hx
+  exact hx.symm
 
 /-- The homotopy relation of p. 251, `∂̄_b K_b f + K_b ∂̄_b f = f - P_b f - S_b f`, for `n ≥ 2`.
 Here `P_b` acts on the component of degree `0` and `S_b` on that of degree `n - 1`. -/
@@ -451,6 +824,27 @@ theorem homotopyB (hρ : IsDefining ρ) (hn : 2 ≤ n) (hs : SolvableB ρ) {s w 
     (hS : IsSzegoB ρ (degPart (n - 1) f) s)
     (hv : IsCanonicalB ρ g v) (hw : IsCanonicalB ρ f w) :
     IsWeakDbarB ρ w (f - p - s - v) := by
-  sorry
+  have hf := hw.1
+  have hf0 := hf.degPart hρ 0
+  have hfn := hf.degPart hρ (n - 1)
+  -- `p` has only degree `0`
+  have hp' : IsProjB ρ (CH.degPart 0 f) (CH.degPart 0 p) := by
+    refine ⟨hf0, space_closed_degPart hρ hp.2.1 0, ?_⟩
+    have h := space_coclosed_degPart hρ hp.2.2 0
+    rwa [space_degPart_sub, space_degPart_degPart, ite_eq_left rfl] at h
+  -- and `s` only degree `n - 1`
+  have hS' : IsSzegoB ρ (CH.degPart (n - 1) f) (CH.degPart (n - 1) s) := by
+    refine ⟨hfn, space_adj_degPart hρ hS.2.1 _, fun k hk ↦ ?_⟩
+    have e : CH.degPart (n - 1) f - CH.degPart (n - 1) s =
+        CH.degPart (n - 1) (CH.degPart (n - 1) f - s) := by
+      rw [space_degPart_sub, space_degPart_degPart, ite_eq_left rfl]
+    rw [e, ipB_degPart_left]
+    exact hS.2.2 _ (space_adj_degPart hρ hk _)
+  have h := space_homotopy hρ hn hs hfg hp' hS' hv hw
+    (by rw [space_degPart_degPart, ite_eq_left rfl])
+    (by rw [space_degPart_degPart, ite_eq_left rfl])
+  refine TangEq.isWeakDbarB (Filter.Eventually.of_forall fun _ ↦ rfl) ?_ h
+  filter_upwards [hp.tangEq hρ hp', hS.tangEq hρ hS'] with x h1 h2
+  simp only [tang_sub, h1, h2]
 
 end CH
