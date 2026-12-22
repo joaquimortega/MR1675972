@@ -85,3 +85,63 @@ M_α for n ≥ 2 was not computed directly; there (6.8′), (6.9′) rest on the
 **(b.4) Lemmas of (c)**, n = 1,2,3, 40000 pairs with r, s down to 10^{−6}, near and far from the diagonal: the identities (c.1) hold to 10^{−15};
 sup |h|²/(d²|A|) = 2; sup |ξ∧g|_e/(d|g|_z) = 1; sup |g|_z/((|A|/r)^{1/2}|g|_ζ) = 1.4; the kernel constant of (c.3) is finite (between .06 and 4.7 for α = .3, 1, 2.5).
 Integral lemma (c.5): r^cI(r) for r → 0 against the constant: 10.2/10.4, 41.0/40.7, 54.0/79.3 (c = 0.2, slow convergence), 52.9/52.6 (Monte Carlo error ~1%).
+
+## (c) Proofs
+Let q = #J be the degree of the *output*, 0 ≤ q ≤ n−1, M = n−q−1. By `conj_kernelInt`, for ζ ≠ z, `opKInt α f J z` = ∫_𝔹 w_α(ζ) B_ζ(f(ζ), k(e_J)) dm(ζ), w_α = `ballW` ~ r^{α−1}, where for a covector g of degree q
+  k(g) = c_I d^{−2n} Ā^{−(α+M)}A^{−(q+1)} [P₁ z∧g − P₂Ā^{−1} ζ∧Vg],  Vg = s g + z∧(z̄⌟g),  P₁ = P_M^{(α−1,−n)}(1−2t), P₂ = P_M^{(α,−n)}(1−2t).
+The scalar factor has modulus c_I d^{−2n}|A|^{−(n+α)}. All covectors are arbitrary elements of ℂ^{Finset (Fin n)}; k(g) is linear in g, and forms of mixed degree are sums of at most n+1 pieces, orthogonal for all norms.
+
+**(c.1) Collapse of the bracket.** Put Gg = s g + z̄⌟(z∧g). From z∧(z̄⌟g)+z̄⌟(z∧g) = |z|²g and (z∧)² = (z̄⌟)² = 0:
+ (i) B_z(u,g) = ⟨u, Gg⟩_e; (ii) z∧Gg = z∧g [z∧z̄⌟(z∧g) = |z|² z∧g, and s+|z|² = 1]; (iii) V(Gg) = s g
+ [V(Gg) = s²g + s(z̄⌟z∧g) + s z∧z̄⌟g + 0 = s(s+|z|²)g]. Hence
+  bracket(Gg) = b := P₁ z∧g − (s/Ā)P₂ ζ∧g.
+
+**(c.2) Geometry.** By `norm_sq_sub` and its version with ζ, z exchanged: d²|A|² = s|h|²+|h̄·z|² = r|h|²+|h̄·ζ|². Also |h|² ≤ 2|A|, r ≤ 2|A|, s ≤ 2|A| (`nsq_sub_le`, `one_sub_nsq_le`).
+ (i) |h|² ≤ 4d²|A|. If d² ≥ ½: |h|² ≤ 2|A|. If d² < ½: rs = (1−d²)|A|² ≥ |A|²/2, so max(r,s) ≥ |A|/√2 and max(r,s)|h|² ≤ d²|A|².
+ (ii) ξ := z−(s/Ā)ζ satisfies Āξ = (Ā−s)z − s h = −(h·z̄)z − s h, because Ā−s = |z|²−ζ·z̄. So
+   |ξ∧g|_e ≤ |A|^{−1}(|h·z̄||z∧g|_e + s|h||g|_e) ≤ d|z∧g|_e + d√s|g|_e ≤ √2 d|g|_z.
+
+**(c.3) Kernel bound.** |k(Gg)|_ζ ≤ C|A|^{1/2−n−α}d^{1−2n}|g|_z for ζ ≠ z in 𝔹, C = C(n,α).
+ P₁, P₂ are polynomials in t ∈ [0,1] with P₁(1) = P₂(1) (`remark4_jacobi_neg_one`), so |P_i| ≤ C, |P₁−P₂| ≤ C(1−t) = Cd² ≤ Cd.
+ b = (P₁−P₂)z∧g + P₂ ξ∧g, so |b|_e ≤ Cd|g|_z by (c.2)(ii), and √r|b|_e ≤ C d|A|^{1/2}|g|_z.
+ ζ∧b = P₁ ζ∧z∧g = P₁ h∧z∧g, so |ζ∧b|_e ≤ C|h||z∧g|_e ≤ C d|A|^{1/2}|g|_z by (c.2)(i). Add the squares and multiply by the scalar factor. ∎
+ By duality: if u(z) = ∫w_αB_ζ(F(ζ),k(e_J))dm, then |u(z)|_z² = ⟨u,Gu⟩_e = ∫w_αB_ζ(F, k(Gu(z)))dm, and Cauchy–Schwarz for B_ζ gives
+  **|u(z)|_z ≤ C∫_𝔹 r^{α−1}|A|^{1/2−n−α}d^{1−2n}|F(ζ)|_ζ dm(ζ).**  (1)
+
+**(c.4) Transport of the dz_I-part** (instead of the paper's "commutator"). For a covector g: |g|_z ≤ (10|A|/r)^{1/2}|g|_ζ.
+ |z∧g|_e² ≤ 2|ζ∧g|_e²+2|h|²|g|_e², so |g|_z² ≤ (s+2|h|²)|g|_e²+2|ζ∧g|_e² ≤ (6|A|/r)·r|g|_e² + 2|ζ∧g|_e², and 2 ≤ 4|A|/r.
+ For a (p,q)-form f, u = K_αf (coefficientwise in I): with E_zf the family (√s f_I)_I together with ((∂|z|²∧f)_I)_I (the coefficients of ∂|z|² taken at the *output* point),
+ |u(z)|_z² is the sum over the at most 2·2ⁿ members v of E_zu(z) of |v|_z², and each member is the integral (1) for the corresponding member of E_zf(ζ), since E_z acts on I only with constants independent of ζ.
+ The norm of each member at ζ is at most the tensor norm with the I-part at z and the J-part at ζ, which by the transport (applied in I for each vector of the J-part) is ≤ (10|A|/r)^{1/2}|f(ζ)|_ζ. So
+  **|K_αf(z)|_z ≤ C∫_𝔹 r^{α−1−κ}|A|^{1/2+κ−n−α}d^{1−2n}|f(ζ)|_ζ dm(ζ),  κ = 0 if p = 0, κ = 1/2 if p ≥ 1.**  (2)
+
+**(c.5) Integral lemma.** For ℓ > 0, c > 0, b := (n+ℓ+c)/2 and ζ ∈ 𝔹,
+  I := ∫_𝔹 s^{ℓ−1}|A|^{−(n+ℓ+c)}d^{1−2n}dm(z) ≤ C₀ r^{−c},  C₀ = πⁿ Σ_{k≥0} ((n−½)_k/k!)·Γ(k+ℓ)Γ(k+c)/Γ(k+b)² < ∞.
+ No splitting into near and far part and no change of variables:
+ 1. d^{1−2n} = (1−t)^{−(n−1/2)} = Σ_k ((n−½)_k/k!) t^k, positive terms, t < 1 off z = ζ; t^k = r^ks^k|A|^{−2k}. By Tonelli I = Σ_k ((n−½)_k/k!) r^k I_k, I_k = ∫s^{k+ℓ−1}|A|^{−2(k+b)}dm.
+ 2. `integral_ball_norm_rpow` with α := k+ℓ, a := k+b: I_k = πⁿΓ(k+ℓ)/Γ(γ) · ₂F₁(a,a;γ;x), γ = n+k+ℓ, x = |ζ|².
+ 3. ₂F₁(a,a;γ;x) ≤ Γ(γ)Γ(κ')/Γ(a)² (1−x)^{−κ'}, κ' := 2a−γ = k+c > 0. Termwise: the coefficient of x^j/j! on the left is Γ(a+j)²Γ(γ)/(Γ(a)²Γ(γ+j)), on the right Γ(γ)Γ(κ'+j)/Γ(a)², and
+   Γ(a+j)² ≤ Γ(γ+j)Γ(κ'+j) by log-convexity (γ+κ' = 2a, `Real.convexOn_log_Gamma`). This replaces Euler's transformation and works for every c > 0.
+ 4. r^kI_k ≤ πⁿΓ(k+ℓ)Γ(k+c)/Γ(k+b)² · r^{−c}.
+ 5. Summability: with L = ℓ+c, Γ(k+ℓ)Γ(k+c) ≤ Γ(k)Γ(k+L) for k ≥ 1 (log-convexity again), and Γ(k+a')/(Γ(k)k^{a'}) → 1, so the k-th term is O(k^{(n−3/2)+L−2b}) = O(k^{−3/2}).
+ *Uniformity:* for fixed L, C₀ ≤ C(n,L)(1+Γ(ℓ)Γ(c)); so ℓC₀ stays bounded as ℓ → 0.  (3)
+
+**(c.6) (6.6′), version K.** Multiply (2) by s^{ℓ−1}, integrate in z, Tonelli. The inner integral is I with n+ℓ+c = n+α−1/2−κ, i.e. c = α−ℓ−1/2−κ > 0: exactly the stated range. The result is
+ r^{α−1−κ}·r^{−(α−ℓ−1/2−κ)} = r^{ℓ−1/2}. ∎ (For a.e. z the integral (1) converges absolutely if the right side is finite; otherwise nothing is claimed.)
+ *Version S.* α > 1/2 may be ≤ 1, where `canonical_eq_opKInt` (α > 1) does not apply. Use instead `theorem51_interior` (α > 0): for f_I masked (`mask`, degree 0 removed) and smooth up to ∂𝔹, `opKInt α (mask f_I)` is canonical;
+ `isCanonical_opK` says the same of `opK α f I`; `IsCanonical.ae_eq` gives equality a.e., which is all an integral inequality needs. For q ≥ 1 masking does not increase the norm.
+
+**(c.7) (6.7′).** Let u = `opK α f`, smooth on the closed ball (`pqSmooth_opK`). Apply (6.6′) with 0 < ℓ < ½(α−1/2−κ), multiplied by 2ℓ, and let ℓ → 0:
+ left: 2ℓ∫(1−|z|²)^{ℓ−1}F dm → ∫_{∂𝔹}F dσ for F continuous on the closed ball (polar coordinates: 2ℓ∫₀¹(1−ρ²)^{ℓ−1}ρ^{2n−1}dρ → 1, the mass concentrating at ρ = 1); F(z) = |u(z)|_z is continuous and on ∂𝔹 it is the norm of (a.1);
+ right: by (3) the constants ℓC stay bounded (c → α−1/2−κ > 0, L fixed), and ∫r^{ℓ−1/2}|f|dm ≤ ∫r^{−1/2}|f|dm. ∎
+ So neither (5.2), `wedge_boundary_eq`, nor a Forelli–Rudin estimate on the sphere is needed.
+
+**(c.8) Proposition 6.4′.** M_α = (i/2)(K̄_αK_{α+1} − K_αK̄_{α+1}) (`opMdd`), and |`pqConj` f| = |f|, so by K̄f = conj K(f̄) it suffices to treat K̄_αK_{α+1}; the other term is the same for θ̄.
+ g = K_{α+1}θ is a `PQSmooth` (q,q−1)-form; ḡ is a (q−1,q)-form, so for the outer operator p = q−1: κ = 0 if q = 1, κ = 1/2 if q ≥ 2. For the inner one p = q ≥ 1, κ = 1/2.
+ (6.8′): ∫s^{ℓ−1}|K̄_αg|dm ≤ C∫s^{ℓ−1/2}|g|dm [α > ℓ+1/2+κ] ≤ C∫s^ℓ|θ|dm [(6.6′) for α+1 at ℓ+1/2: α+1 > ℓ+1/2+1]. The second condition is implied by the first.
+ (6.9′): ∫_{∂𝔹}|K̄_αg|dσ ≤ C∫s^{−1/2}|g|dm [(6.7′): α > 1/2+κ] ≤ C∫|θ|dm [(6.6′) for α+1 at ℓ = 1/2: α+1 > 3/2]. ∎
+
+**(c.9) Regularity of the solution.** For θ `PQSmooth`, `pqSmooth_opK` gives K_{α+1}θ and M_αθ smooth up to ∂𝔹; the composition, the boundary values and i∂∂̄M_αθ = θ (dθ = 0, q ≥ 1, `theorem63_c2`) are literal. **No regularization is used.**
+ For θ closed, smooth only in the open ball, ∫|θ|dm < ∞, let θ_ρ be the pull-back of θ under z ↦ ρz, ρ < 1. It is `PQSmooth`, closed, and ∫|θ_ρ|dm ≤ ρ^{−2n}∫|θ|dm (coefficients ρ^{2q}θ_{IJ}(ρz); 1−|z|² ≤ 1−|ρz|²,
+ z∧ = ρ^{−1}(ρz)∧, so |θ(ρz)|_z ≤ ρ^{−2}|θ(ρz)|_{ρz}). Hence ∫_{∂𝔹}|M_αθ_ρ|dσ ≤ C∫|θ|dm uniformly in ρ → 1, with i∂∂̄M_αθ_ρ = θ_ρ. To pass to a single solution on 𝔹 one still needs the limit ρ → 1
+ (version K of (6.8′) gives convergence in weighted L¹ for α large) and a definition of the boundary norm of the limit. This is an optional corollary, not part of Prop. 6.4, which is an a-priori estimate for the operator.
