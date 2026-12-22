@@ -21,6 +21,12 @@ pages 2–28). TeX preprint `literature/mats2.tex` differs from the print (secti
 Definitions: `Defs.lean` (frozen). Main statements: `comparator/statements.lean` (generated from the modules). Namespace `CH`.
 
 ## 2. Route
+This section is the plan made before the implementation. The proofs in Lean differ from it in these points; the module documents M01–M11 describe the proofs as they are.
+* Prop 3.4 (M02): the pair (u, ∂̄u) is shifted inward and mollified, then weak convergence and a plain cutoff are enough; no logarithmic cutoff.
+* M04: adjointness on polynomials comes from Prop 3.6, not from moments; the spectral gap is α.
+* M06: only the diagonal fields z_j∂_j − z̄_j∂̄_j are used in (R2); (R3) is not needed; Hardy only for s ≥ 2; the limit in (R5) is taken in the identities f = □_αv + h.
+* M08: the continuation to 0 < α ≤ 1 uses the affine family ∂̄*_βv, □_βv for smooth f, not polynomials.
+
 Notation: r = 1-|z|², E = Σ z_k∂_k, ε_j = dz̄_j∧, ι_j its contraction, ι = Σ z̄_j ι_j, q = degree.
 
 **General D** (M01–M03). Ω = β + ∂ρ⊗∂̄ρ/(-ρ) is a rank-one update of β; Lemma 2.1 is Sherman–Morrison plus the matrix determinant
