@@ -8,6 +8,7 @@ public import CanonicalHomotopy.PolyForms
 public import CanonicalHomotopy.BallL2
 public import CanonicalHomotopy.Regularity
 public import CanonicalHomotopy.UpDown
+public import CanonicalHomotopy.Boundary
 public import CanonicalHomotopy.BoundaryKernel
 public import CanonicalHomotopy.InteriorKernel
 public import CanonicalHomotopy.DDbar

@@ -45,6 +45,9 @@ variable {n : ℕ}
 /-- `f` is a `(0,q)`-form. -/
 def IsDegree (q : ℕ) (f : Form n) : Prop := ∀ J, #J ≠ q → f J = 0
 
+/-- The component of degree `q` of a form. -/
+def degPart (q : ℕ) (f : Form n) : Form n := fun J ↦ if #J = q then f J else 0
+
 /-- The derivative `∂g/∂z_j`. -/
 def dz (j : Fin n) (g : (Fin n → ℂ) → ℂ) (z : Fin n → ℂ) : ℂ :=
   (fderiv ℝ g z (Pi.single j 1) - Complex.I * fderiv ℝ g z (Pi.single j Complex.I)) / 2
