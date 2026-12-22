@@ -271,7 +271,7 @@ theorem isCoclosedL2_of_eqB (hα : 0 < α) (hv : SmoothUpTo (rhoBall n) v)
     IsCoclosedL2 (rhoBall n) α u := by
   refine ⟨hu, fun g hg ↦ ?_⟩
   rw [← ip_conj_symm (isDefining_rhoBall n), ip_eq_of_eqB hα hv e hg.1
-    (.of_smoothUpTo (isDefining_rhoBall n) hα smoothUpTo_zero) hg.2, ip_zero_left_poly, map_zero]
+    (.of_smoothUpTo (isDefining_rhoBall n) hα smoothUpTo_zero) hg.2, zero_ip, map_zero]
 
 theorem isProj_of_decomp {q r : Form n} (hα : 0 < α) (hf : SmoothUpTo (rhoBall n) f)
     (hu : SmoothUpTo (rhoBall n) u) (hw : SmoothUpTo (rhoBall n) w)

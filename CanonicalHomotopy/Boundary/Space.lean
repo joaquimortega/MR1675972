@@ -455,10 +455,6 @@ private theorem space_integral_wedge (hρ : IsDefining ρ) (hu : MemL2B ρ u)
   rw [← integral_const_mul]
   exact integral_congr_ae (Eventually.of_forall fun x ↦ by ring)
 
-private theorem space_wedge_sum (a : Fin n → ℂ) (V : Fin n → Finset (Fin n) → ℂ) :
-    wedge a (∑ i, V i) = ∑ i, wedge a (V i) := by
-  ext J; simp only [wedge, Finset.sum_apply, mul_sum]; exact sum_comm
-
 theorem isWeakDbarB_zero_zero : IsWeakDbarB ρ (0 : Form n) 0 := by
   intro φ _ K
   have : ∀ x, wedge (fun j ↦ dzbar j φ x) (0 : Finset (Fin n) → ℂ) K = 0 := fun x ↦ by
@@ -512,7 +508,7 @@ theorem IsWeakDbarB.isWeakDbarB_zero (hρ : IsDefining ρ) (hu : MemL2B ρ u) (h
     rw [h _ (contDiff_dzbar (m := ∞) (j := j) hφ (by simp)) L,
       space_integral_wedge hρ hu (contDiff_dzbar (m := ∞) (j := j) hφ (by simp)) L]
   rw [space_integral_wedge hρ hf hφ K]
-  simp only [h1, space_wedge_sum]
+  simp only [h1, wedge_sum]
   rw [sum_wedge_wedge_eq_zero hsym, Pi.zero_apply]
 
 theorem IsWeakDbarB.degPart (h : IsWeakDbarB ρ u f) (q : ℕ) :

@@ -29,28 +29,6 @@ variable {F G : Form (n + 1)}
 
 /-! ## At a point of `∂D̃` -/
 
-/-- The signs `(-1)^#I` cancel in `formInner`. -/
-theorem fibre_formInner_sign (G : Matrix (Fin n) (Fin n) ℂ) (v w : Finset (Fin n) → ℂ)
-    (c d : ℂ) : formInner G (fun I ↦ (-1) ^ #I * c * v I) (fun I ↦ (-1) ^ #I * d * w I) =
-      c * conj d * formInner G v w := by
-  simp only [formInner_eq_sum, Finset.mul_sum]
-  refine Finset.sum_congr rfl fun I _ ↦ Finset.sum_congr rfl fun J _ ↦ ?_
-  by_cases h : #J = #I
-  · have h1 : ((-1 : ℂ) ^ #I) * (-1) ^ #I = 1 := by rw [← mul_pow]; simp
-    simp only [map_mul, map_pow, map_neg, map_one, h]
-    linear_combination gramMatrix G I J * c * conj d * v I * conj (w J) * h1
-  · simp [gramMatrix_eq_zero G h]
-
-/-- Wedging and the sign `(-1)^#I` anticommute. -/
-theorem fibre_wedge_sign (a : Fin n → ℂ) (g : Finset (Fin n) → ℂ) (I : Finset (Fin n)) :
-    wedge a (fun J ↦ (-1) ^ #J * g J) I = -((-1) ^ #I * wedge a g I) := by
-  simp only [wedge, Finset.mul_sum, ← Finset.sum_neg_distrib]
-  refine Finset.sum_congr rfl fun j hj ↦ ?_
-  have h : (-1 : ℂ) ^ #I = (-1) ^ #(I.erase j) * (-1) := by
-    rw [← pow_succ, Finset.card_erase_add_one hj]
-  rw [h]
-  ring
-
 theorem lowPart_tang_rhoUp (hρ : IsDefining ρ) (F : Form (n + 1)) (z : Fin n → ℂ) (τ : ℂ) :
     lowPart (tang (rhoUp ρ) F (Fin.snoc z ((√(-ρ z) : ℂ) * τ))) =
       wedge (dbarRho ρ z) (fibreForm ρ F z τ) := by
@@ -79,7 +57,7 @@ theorem topPart_tang_rhoUp (hρ : IsDefining ρ) (F : Form (n + 1)) {z : Fin n �
     rw [Complex.mul_conj', hτ]
     simp
   rw [tang, topPart_wedge, dbarRho_rhoUp_last hρ, init_dbarRho_rhoUp hρ, hinit, hlast, htop,
-    fibre_wedge_sign, hm]
+    wedge_sign, hm]
   linear_combination (((-1) ^ #I) * wedge (dbarRho ρ z) b I) * h1
 
 theorem densityB_rhoUp (hρ : IsDefining ρ) (F G : Form (n + 1)) {z : Fin n → ℂ} (hz : ρ z < 0)
@@ -101,7 +79,7 @@ theorem densityB_rhoUp (hρ : IsDefining ρ) (F G : Form (n + 1)) {z : Fin n →
   have hz' : z ∈ dom ρ := hz
   rw [densityB, betaMatrix_rhoUp_inv hρ (by rwa [hinit]), betaMatrix_rhoUp hρ, blockUp_det,
     hinit, formInner_blockUp, lowPart_tang_rhoUp hρ, lowPart_tang_rhoUp hρ, htop, htop,
-    fibre_formInner_sign, hw, density_eq hρ 1 _ _ hz', sub_self, Real.rpow_zero]
+    formInner_sign, hw, density_eq hρ 1 _ _ hz', sub_self, Real.rpow_zero]
   push_cast
   ring
 
@@ -148,7 +126,7 @@ theorem memL2B_rhoUp_iff (hρ : IsDefining ρ) : MemL2B (rhoUp ρ) F ↔
     Complex.measurable_ofReal.comp (hc.measurable.neg.sqrt.comp measurable_fst)
   have ha (j : Fin n) : AEStronglyMeasurable (fun q : (Fin n → ℂ) × ℂ ↦ dbarRho ρ q.1 j)
       (fibProd ρ) :=
-    ((contDiff_dbarRho hρ j).continuous.comp continuous_fst).aestronglyMeasurable
+    ((contDiff_dbarRho hρ.contDiff j).continuous.comp continuous_fst).aestronglyMeasurable
   have hmeas : (∀ K, AEStronglyMeasurable (fun x ↦ tang (rhoUp ρ) F x K)
       (bdryMeasure (rhoUp ρ))) ↔
       ∀ J, AEStronglyMeasurable (fun q ↦ fibreForm ρ F q.1 q.2 J) (fibProd ρ) := by

@@ -213,14 +213,6 @@ theorem ip_add_right_poly (hf : IsPoly f) (hg : IsPoly g) (hh : IsPoly h) :
     ip (rhoBall n) α h (f + g) = ip (rhoBall n) α h f + ip (rhoBall n) α h g :=
   ip_add_right (isDefining_rhoBall n) (hh.memL2 hα) (hf.memL2 hα) (hg.memL2 hα)
 
-omit hα in
-theorem ip_zero_left_poly (h : Form n) : ip (rhoBall n) α 0 h = 0 := by
-  simpa using ip_smul_left (ρ := rhoBall n) (α := α) 0 0 h
-
-omit hα in
-theorem ip_zero_right_poly (h : Form n) : ip (rhoBall n) α h 0 = 0 := by
-  rw [← ip_conj_symm (isDefining_rhoBall n), ip_zero_left_poly, map_zero]
-
 theorem ip_self_nonneg_poly (hf : IsPoly f) : 0 ≤ (ip (rhoBall n) α f f).re :=
   (Complex.le_def.1 (ip_self_nonneg (isDefining_rhoBall n) hα (hf.memL2 hα))).1
 
@@ -576,7 +568,7 @@ theorem ip_polyN_left (hα : 0 < α) (hf : IsPoly f) (hg : IsPoly g) :
     obtain ⟨w, hw, hw'⟩ := polyN_mem_range hα hf
     conv_lhs => rw [← boxBall_polyN_add (α := α) g]
     rw [ip_add_right_poly hα hg.polyN.boxBall (hg.polyHarm) hf.polyN, hw',
-      ip_boxBall_left hα hw hg.polyHarm, boxBall_polyHarm hα hg, ip_zero_right_poly,
+      ip_boxBall_left hα hw hg.polyHarm, boxBall_polyHarm hα hg, ip_zero,
       add_zero]
   have hρ := isDefining_rhoBall n
   rw [key hf hg, ← ip_boxBall_left hα (hf.polyN) hg.polyN, ← ip_conj_symm hρ,
@@ -590,7 +582,7 @@ theorem ip_polyK_left (hα : 0 < α) (hf : IsPoly f) (hg : IsPoly g) :
 /-- `Π_α f` is orthogonal to `∂̄*_α K*_α g`. -/
 theorem ip_polyProj_dbarStarBall (hα : 0 < α) (hf : IsPoly f) (hg : IsPoly g) :
     ip (rhoBall n) α (polyProj α f) (dbarStarBall α (polyKstar α g)) = 0 := by
-  rw [← ip_dbar_left hα hf.polyProj hg.polyKstar, dbar_polyProj hα hf, ip_zero_left_poly]
+  rw [← ip_dbar_left hα hf.polyProj hg.polyKstar, dbar_polyProj hα hf, zero_ip]
 
 theorem ip_polyProj_left (hα : 0 < α) (hf : IsPoly f) (hg : IsPoly g) :
     ip (rhoBall n) α (polyProj α f) g = ip (rhoBall n) α f (polyProj α g) := by
@@ -611,7 +603,7 @@ theorem norm_boxBall_polyN_add (hα : 0 < α) (hf : IsPoly f) :
         (ip (rhoBall n) α (polyHarm α f) (polyHarm α f)).re := by
   rw [← ip_add_self_of_orth hα hf.polyN.boxBall hf.polyHarm, boxBall_polyN_add]
   rw [ip_boxBall_left hα (hf.polyN) hf.polyHarm, boxBall_polyHarm hα hf,
-    ip_zero_right_poly]
+    ip_zero]
 
 /-- The spectral gap on the range of `□_α`. -/
 theorem gap_polyN (hα : 0 < α) (hf : IsPoly f) :

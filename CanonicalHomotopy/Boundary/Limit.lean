@@ -69,7 +69,7 @@ theorem exists_mul_integral_rpow_le (hρ : IsDefining ρ) :
     ∃ C, ∀ α, 0 < α → α ≤ 1 → α * ∫ z in dom ρ, (-ρ z) ^ (α - 1) ≤ C := by
   obtain ⟨c, hc, hcle⟩ := exists_le_normSq_dbarRho hρ
   obtain ⟨T, -, hT⟩ := exists_neg_rho_le hρ
-  have ha := contDiff_dbarRho hρ
+  have ha := contDiff_dbarRho hρ.contDiff
   set ψ : Fin n → (Fin n → ℂ) → ℂ := fun j z ↦ conj (dbarRho ρ z j) with hψdef
   have hψ (j : Fin n) : ContDiff ℝ ∞ (ψ j) := Complex.conjCLE.contDiff.comp (ha j)
   have hQc := continuous_sum_dzbar hψ
@@ -462,7 +462,7 @@ theorem isWeakDbarB_dbar (hρ : IsDefining ρ) (hu : ∀ J, ContDiff ℝ ∞ (u 
     rw [h1, wedge_wedge]
     simp only [Pi.add_apply, Pi.neg_apply, Pi.smul_apply, smul_eq_mul, tang]
     ring
-  have ha (j : Fin n) := (contDiff_dbarRho hρ j).continuous
+  have ha (j : Fin n) := (contDiff_dbarRho hρ.contDiff j).continuous
   have hw (a : (Fin n → ℂ) → Fin n → ℂ) (w : (Fin n → ℂ) → Finset (Fin n) → ℂ)
       (ha : ∀ j, Continuous fun x ↦ a x j) (hw : ∀ J, Continuous fun x ↦ w x J)
       (J : Finset (Fin n)) : Continuous fun x ↦ wedge (a x) (w x) J := by

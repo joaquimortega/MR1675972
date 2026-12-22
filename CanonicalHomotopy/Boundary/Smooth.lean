@@ -144,7 +144,7 @@ theorem isSmoothB_lift (hρ : IsDefining ρ) {f : Form n} (hf : SmoothUpTo ρ f)
     split_ifs
     · exact contDiffOn_const
     · exact (hf _).comp (initL n).contDiff.contDiffOn fun x hx ↦ init_mem_closure_dom hx
-  have ha := contDiff_dbarRho hρ.rhoUp
+  have ha := contDiff_dbarRho hρ.rhoUp.contDiff
   simp only [tang, wedge]
   exact ContDiffOn.sum fun j _ ↦ (contDiffOn_const.mul (ha j).contDiffOn).mul (hl _)
 

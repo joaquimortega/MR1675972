@@ -861,10 +861,6 @@ theorem ip_add_left_poly (hf : IsPoly f) (hg : IsPoly g) (hh : IsPoly h) :
 theorem ip_add_right_poly (hf : IsPoly f) (hg : IsPoly g) (hh : IsPoly h) :
     ip (rhoBall n) α h (f + g) = ip (rhoBall n) α h f + ip (rhoBall n) α h g
 
-theorem ip_zero_left_poly (h : Form n) : ip (rhoBall n) α 0 h = 0
-
-theorem ip_zero_right_poly (h : Form n) : ip (rhoBall n) α h 0 = 0
-
 theorem ip_self_nonneg_poly (hf : IsPoly f) : 0 ≤ (ip (rhoBall n) α f f).re
 
 theorem ip_dbarStarBall_left (hf : IsPoly f) (hg : IsPoly g) :

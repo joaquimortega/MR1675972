@@ -64,7 +64,7 @@ private theorem weak_wedge_identity (hρ : IsDefining ρ) (φ : (Fin n → ℂ) 
     ring
   have hprod (j k : Fin n) : dzbar k (fun y ↦ dbarRho ρ y j * φ y) z =
       dzbar k (fun y ↦ dbarRho ρ y j) z * φ z + a j * d k :=
-    dzbar_mul (((contDiff_dbarRho hρ j).differentiable (by simp)) z)
+    dzbar_mul (((contDiff_dbarRho hρ.contDiff j).differentiable (by simp)) z)
       ((hφ.differentiable (by simp)) z)
   have hsecond : ∑ j ∈ J, sgn j J * ∑ k ∈ J.erase j, sgn k (J.erase j) *
       (u ((J.erase j).erase k) z * (a j * d k)) = wedge a (wedge d U) J := by
@@ -124,7 +124,7 @@ theorem isWeakDbar_wedge_dbarRho (hρ : IsDefining ρ) (h : IsWeakDbar (dom ρ) 
     IsWeakDbar (dom ρ) (fun J z ↦ tang ρ u z J) (fun J z ↦ -tang ρ v z J) := by
   intro φ hφ J
   have hD := isOpen_dom hρ
-  have ha := contDiff_dbarRho hρ
+  have ha := contDiff_dbarRho hρ.contDiff
   have haφ (j : Fin n) : IsTest (dom ρ) fun z ↦ dbarRho ρ z j * φ z :=
     hφ.mul_contDiffOn hD (ha j).contDiffOn
   -- the two sides as single integrals
@@ -707,7 +707,7 @@ private theorem weak_integrableOn_of_memL2 (hρ : IsDefining ρ) (hf : MemL2 ρ 
     simp only [tang, wedge]
     exact Finset.aestronglyMeasurable_fun_sum _ fun j _ ↦
       (aestronglyMeasurable_const.mul
-        (contDiff_dbarRho hρ j).continuous.aestronglyMeasurable).mul
+        (contDiff_dbarRho hρ.contDiff j).continuous.aestronglyMeasurable).mul
           (hf.aestronglyMeasurable _)
   have hsm : AEStronglyMeasurable (fun z ↦ (√(-ρ z) : ℂ) * f J z) (volume.restrict (dom ρ)) :=
     (Complex.continuous_ofReal.comp

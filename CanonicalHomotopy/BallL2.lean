@@ -33,7 +33,7 @@ theorem isCoclosedL2_dbarStarBall (hα : 0 < α) (hw : IsPoly u) :
   have hρ := isDefining_rhoBall n
   refine ⟨hw.dbarStarBall.memL2 hα, fun g hg ↦ ?_⟩
   have h := (hw.isAdjointDbar hα).2.2 g 0 hg.1 .zero hg.2
-  rw [← ip_conj_symm hρ, h, ip_zero_left_poly, map_zero]
+  rw [← ip_conj_symm hρ, h, zero_ip, map_zero]
 
 theorem isProj_polyProj (hα : 0 < α) (hf : IsPoly f) :
     IsProj (rhoBall n) α f (polyProj α f) := by
@@ -214,7 +214,7 @@ theorem solvable_ball (hα : 0 < α) : Solvable (rhoBall n) α := by
     have h2 : IsProj (rhoBall n) α f f := by
       refine ⟨hf.1, hf, ?_⟩
       rw [sub_self]
-      exact ⟨.zero, fun g _ ↦ ip_zero_left_poly g⟩
+      exact ⟨.zero, fun g _ ↦ zero_ip g⟩
     have h3 := (isProj_iff hρ hα hf.1 hp.2.1.1).1 hp
     rw [← (isProj_iff hρ hα hf.1 hf.1).1 h2] at h3
     exact (toL2_eq_iff hρ hα hp.2.1.1 hf.1).1 h3 J

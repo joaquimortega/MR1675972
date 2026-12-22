@@ -32,7 +32,7 @@ theorem continuous_sum_dzbar {ψ : Fin n → (Fin n → ℂ) → ℂ} (hψ : ∀
 /-- `∑ ψ_j ∂ρ/∂z̄_j` is continuous for smooth `ψ_j`. -/
 theorem continuous_sum_mul_dbarRho (hρ : IsDefining ρ) {ψ : Fin n → (Fin n → ℂ) → ℂ}
     (hψ : ∀ j, ContDiff ℝ ∞ (ψ j)) : Continuous fun z ↦ ∑ j, ψ j z * dbarRho ρ z j :=
-  continuous_finsetSum _ fun j _ ↦ (hψ j).continuous.mul (contDiff_dbarRho hρ j).continuous
+  continuous_finsetSum _ fun j _ ↦ (hψ j).continuous.mul (contDiff_dbarRho hρ.contDiff j).continuous
 
 private theorem sum_conj_dbarRho_mul (z : Fin n → ℂ) :
     ∑ j, conj (dbarRho ρ z j) * dbarRho ρ z j =
@@ -57,7 +57,7 @@ theorem integral_comp_rho_mul (hρ : IsDefining ρ) {h k : ℝ → ℝ} (hh : �
       funext fun t ↦ (hh t).deriv]⟩
   obtain ⟨a1, a2, a3⟩ := isTest_comp_rho hρ hhc hδ h0 (by simp)
   obtain ⟨b1, b2, b3⟩ := isTest_comp_rho hρ (contDiff_zero.2 hk) hδ hk0 (by simp)
-  have ha (j : Fin n) := (contDiff_dbarRho hρ j).continuous
+  have ha (j : Fin n) := (contDiff_dbarRho hρ.contDiff j).continuous
   have hdψ (j : Fin n) : Continuous (dzbar j (ψ j)) :=
     (contDiff_dzbar (m := ∞) (hψ j) (by simp)).continuous
   have i1 (j : Fin n) : Integrable fun z ↦ ((h (-ρ z) : ℝ) : ℂ) * dzbar j (ψ j) z :=
@@ -152,7 +152,7 @@ theorem integral_comp_rho_mul_of_tendsto (hρ : IsDefining ρ) {k : ℕ → ℝ 
   set S : (Fin n → ℂ) → ℂ := fun z ↦ ∑ j, ψ j z * dbarRho ρ z j
   set Q : (Fin n → ℂ) → ℂ := fun z ↦ ∑ j, dzbar j (ψ j) z
   have hSc : Continuous S := continuous_finsetSum _ fun j _ ↦ (hψ j).continuous.mul
-    (contDiff_dbarRho hρ j).continuous
+    (contDiff_dbarRho hρ.contDiff j).continuous
   have hQc : Continuous Q := continuous_sum_dzbar hψ
   obtain ⟨M, hM⟩ := (isCompact_closure_dom hρ).exists_bound_of_continuousOn hSc.continuousOn
   have hD := measurableSet_dom hρ
@@ -323,7 +323,7 @@ theorem exists_eq_sum_mul_dbarRho (hρ : IsDefining ρ) {φ : (Fin n → ℂ) �
     · exact (Real.smoothTransition.contDiff.contDiffAt.comp s (by fun_prop)).div contDiffAt_id
         (lt_of_lt_of_le (by positivity) hs).ne'
   set A : (Fin n → ℂ) → ℝ := fun z ↦ ∑ j, ‖dbarRho ρ z j‖ ^ 2
-  have ha := contDiff_dbarRho hρ
+  have ha := contDiff_dbarRho hρ.contDiff
   have hAc : ContDiff ℝ ∞ A := ContDiff.sum fun j _ ↦ (ha j).norm_sq ℝ
   refine ⟨fun j z ↦ φ z * conj (dbarRho ρ z j) * (g (A z) : ℂ), fun j ↦
     (hφ.mul (Complex.conjCLE.contDiff.comp (ha j))).mul
@@ -348,7 +348,7 @@ theorem exists_eq_sum_mul_dbarRho (hρ : IsDefining ρ) {φ : (Fin n → ℂ) �
 theorem exists_volume_shell_le (hρ : IsDefining ρ) :
     ∃ C, ∀ ε, 0 < ε → volume.real {z | -ε < ρ z ∧ ρ z < 0} ≤ C * ε := by
   obtain ⟨c, hc, hcle⟩ := exists_le_normSq_dbarRho hρ
-  have ha := contDiff_dbarRho hρ
+  have ha := contDiff_dbarRho hρ.contDiff
   set ψ : Fin n → (Fin n → ℂ) → ℂ := fun j z ↦ conj (dbarRho ρ z j)
   have hψ (j : Fin n) : ContDiff ℝ ∞ (ψ j) := Complex.conjCLE.contDiff.comp (ha j)
   have hQc : Continuous fun z ↦ ∑ j, dzbar j (ψ j) z := continuous_sum_dzbar hψ

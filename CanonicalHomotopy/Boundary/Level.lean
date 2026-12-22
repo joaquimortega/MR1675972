@@ -40,12 +40,6 @@ theorem sum_wedge_wedge_eq_zero {V : Fin n → Fin n → Finset (Fin n) → ℂ}
 
 /-! ## The defining function -/
 
-/-- The coefficients of `∂̄ρ` are smooth. -/
-theorem contDiff_dbarRho (hρ : IsDefining ρ) (j : Fin n) :
-    ContDiff ℝ ∞ fun z ↦ dbarRho ρ z j :=
-  contDiff_iff_contDiffAt.2 fun _ ↦
-    contDiffAt_dbarRho (m := ∞) hρ.contDiff.contDiffAt le_rfl j
-
 /-- Lebesgue measure on `D` is finite. -/
 theorem isFiniteMeasure_restrict_dom (hρ : IsDefining ρ) :
     IsFiniteMeasure (volume.restrict (dom ρ)) :=
