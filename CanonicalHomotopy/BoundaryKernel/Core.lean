@@ -197,7 +197,6 @@ theorem norm_ballInner_wedge_le {v : Finset (Fin n) → ℂ} {M N : ℝ} (hζ : 
     ‖ballInner ζ v (wedge z T)‖ ≤
       (2 ^ n * (4 * n * M * N + 2 * n ^ 3 * M * N)) * √‖1 - bdot ζ z‖ := by
   set a := ‖1 - bdot ζ z‖
-  have _ : 0 ≤ N := (norm_nonneg _).trans (hT ∅)
   have ha0 : 0 ≤ a := norm_nonneg _
   have ha2 : a ≤ 2 := by
     refine (norm_sub_le _ _).trans ?_

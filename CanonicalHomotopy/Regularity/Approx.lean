@@ -369,7 +369,6 @@ theorem wd_dilate {g : (Fin n → ℂ) → ℂ} (hg : ContDiffOn ℝ ∞ g (dom 
 def dil (k : ℕ) : ℝ := 1 - 1 / ((k : ℝ) + 2)
 
 theorem dil_mem (k : ℕ) : 1 / 2 ≤ dil k ∧ dil k < 1 := by
-  have _h : (0 : ℝ) ≤ k := Nat.cast_nonneg k
   have h1 : 0 < 1 / ((k : ℝ) + 2) := by positivity
   have h2 : 1 / ((k : ℝ) + 2) ≤ 1 / 2 := one_div_le_one_div_of_le (by norm_num) (by linarith)
   constructor <;> simp only [dil] <;> linarith

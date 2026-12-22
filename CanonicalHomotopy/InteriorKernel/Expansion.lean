@@ -185,9 +185,6 @@ theorem exists_norm_gYX_le (hz : nsq z < 1) {M : ℝ}
   set N := (dlt z)⁻¹ * (n * n + n * (1 + n * n)) with hN
   set C1 := 2 ^ n * (M * N) + 2 ^ n * (n * M * (n * N)) with hC1
   set C2 := 4 * n / dlt z ^ 2 * (2 ^ n * (M * n) + 2 ^ n * (n * M * (n * n))) with hC2
-  have _ : 0 ≤ N := by positivity
-  have _ : 0 ≤ C1 := by positivity
-  have _ : 0 ≤ C2 := by positivity
   refine ⟨K * ((C1 + C2) * (κ ^ n)⁻¹), fun ζ hζ hne ↦ ?_⟩
   have hζ1 := (mem_dom_iff.1 hζ).le
   have hd : 0 < ‖ζ - z‖ := norm_pos_iff.2 (sub_ne_zero.2 hne)

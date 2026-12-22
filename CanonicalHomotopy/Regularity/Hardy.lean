@@ -497,7 +497,6 @@ theorem hardy_aux (hs : 2 < s) (hv : ContDiff ℝ ∞ v) :
     simp only [x1, x2]
     exact hardy_pointwise (by linarith) (Real.rpow_nonneg (rp_pos hz).le _) (rp_pos hz).le b
   rw [← h] at key
-  have _n0 : (0 : ℝ) ≤ n := Nat.cast_nonneg n
   have p1 := E2_nonneg s v
   have p2 := E2_nonneg s (radial v)
   have t0 : 0 < (s - 1) ^ 2 := by nlinarith

@@ -28,7 +28,6 @@ theorem norm_cpow_neg_le {w s : ℂ} {R : ℝ} (hδ : 0 < δ) (hδ1 : δ ≤ 1) 
     (h0 : 0 ≤ s.re) (hs : ‖s‖ ≤ R) :
     ‖w ^ (-s)‖ ≤ δ ^ (-R) * Real.exp (Real.pi * R) := by
   have hw0 : w ≠ 0 := norm_pos_iff.1 (hδ.trans_le hw)
-  have _ : 0 ≤ R := (norm_nonneg _).trans hs
   rw [Complex.norm_cpow_of_ne_zero hw0, div_eq_mul_inv, ← Real.exp_neg]
   have h1 : ‖w‖ ^ (-s).re ≤ δ ^ (-R) := by
     rw [Complex.neg_re]

@@ -97,7 +97,6 @@ theorem one_sub_absASq_ge (hz : nsq z < 1) (hζ : nsq ζ ≤ 1) :
     nlinarith
   rw [one_sub_absASq (norm_pos_iff.1 h0), le_div_iff₀ (by positivity)]
   have h3 := norm_sq_le_nsq (ζ - z)
-  have _ : 0 ≤ 1 - nsq z := by linarith
   calc _ ≤ (1 - nsq z) / 4 * ‖ζ - z‖ ^ 2 * 4 := by gcongr
     _ = (1 - nsq z) * ‖ζ - z‖ ^ 2 := by ring
     _ ≤ (1 - nsq z) * nsq (ζ - z) := by gcongr
@@ -221,9 +220,7 @@ private theorem rpow_mul_le_add {r d δ c ε e H K : ℝ} (hr : 0 < r) (hr1 : r 
     (hδ : 0 < δ) (hc : 0 < c) (he : e ≤ 0) (hK : 0 ≤ K) (hH0 : 0 ≤ H) (hH : H ≤ K * d ^ e)
     (hrc : d < δ → c < r) :
     r ^ (ε - 1) * H ≤ (1 + c ^ (ε - 1)) * K * d ^ e + K * δ ^ e * r ^ (ε - 1) := by
-  have _ := Real.rpow_nonneg hr.le (ε - 1)
   have h5 := Real.rpow_nonneg hc.le (ε - 1)
-  have _ := Real.rpow_nonneg hd.le e
   rcases lt_or_ge d δ with h6 | h6
   · have h7 : r ^ (ε - 1) ≤ 1 + c ^ (ε - 1) := by
       rcases le_total 0 (ε - 1) with h8 | h8

@@ -201,7 +201,6 @@ theorem norm_aPar_sq (hz : nsq z ≤ 1) (hζ : nsq ζ ≤ 1) :
 
 theorem one_sub_absASq (h : 1 - bdot ζ z ≠ 0) : 1 - absASq ζ z =
     ((1 - nsq z) * nsq (ζ - z) + ‖bdot (ζ - z) z‖ ^ 2) / ‖1 - bdot ζ z‖ ^ 2 := by
-  have _ : ‖1 - bdot ζ z‖ ^ 2 ≠ 0 := by positivity
   rw [← norm_sq_sub, absASq, rhoBall_eq, rhoBall_eq]
   field_simp
   ring
@@ -220,7 +219,6 @@ theorem absASq_lt_one (hz : nsq z < 1) (hζ : nsq ζ ≤ 1) (h : ζ ≠ z) : abs
   have h2 : 0 < 1 - absASq ζ z := by
     rw [one_sub_absASq h0]
     have : 0 < ‖1 - bdot ζ z‖ := norm_pos_iff.2 h0
-    have _ : 0 < (1 - nsq z) * nsq (ζ - z) := mul_pos (by linarith) h1
     positivity
   linarith
 

@@ -76,6 +76,8 @@ lake build CHChallenge CHSolution
 lake comparator --config comparator/config.json
 ```
 
+Comparator accepts the results only if it prints `Your solution is okay!`; its exit code is 0 even when it rejects them.
+
 Lean v4.37.0-rc2, Mathlib `a7bad5ae`, [Tau Ceti](https://github.com/TauCetiProject/TauCeti) `b1f62893`.
 
 ## Quality checks
@@ -85,9 +87,9 @@ Lean v4.37.0-rc2, Mathlib `a7bad5ae`, [Tau Ceti](https://github.com/TauCetiProje
 
 What the last pass did not do:
 
-- 15 proofs are still between 51 and 67 lines, mostly in `Boundary/` and `Adjoint/`. They have no natural place to split.
+- 15 proofs are still between 51 and 67 lines, mostly in `Boundary/` and `Adjoint/`. The agents judged that splitting them would not make them clearer.
 - Unnecessary hypotheses were removed where they were noticed or where a linter showed them. There was no systematic test of every hypothesis of every lemma.
-- A few small duplicates remain: `nsq` and `norm_sq_le_nsq` exist in two namespaces, and `Gamma_add_nat` and `hasSum_binCoeff` are close to library lemmas stated in another form.
+- Some small duplicates remain. Among them: `nsq`, `norm_sq_le_nsq` and `wedge_eq_zero_of_card` exist in two namespaces, `measurable_bdot_left` and `measurable_bdot_right` are wrappers, and `Gamma_add_nat` and `hasSum_binCoeff` are close to library lemmas stated in another form.
 
 ## License
 

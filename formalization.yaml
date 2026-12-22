@@ -584,8 +584,9 @@ automation:
         A coordinating session delegated work to background subagents with shell access to Lean, Lake
         and the sources of Mathlib and Tau Ceti. Each subagent worked on its own git branch in a
         separate worktree sharing the prebuilt packages. The coordinator merged a branch after
-        building it and running scripts/check_statements.py, which verifies that no statement
-        changed since the reviewed scaffold.
+        building it. During the implementation it also ran scripts/check_statements.py, which verifies
+        that no statement changed since the reviewed scaffold; the later quality pass was allowed to
+        change auxiliary lemmas, but not definitions or main results.
       prompting_notes: >-
         The user asked for this order of work:
           1. A blueprint in modules, with detailed proofs, Lean statements and dependencies.
@@ -638,7 +639,11 @@ review:
     - "Independent Claude agent (notebook of corrections against the printed pages)"
     - "Independent Claude agent (proofs of the estimates (6.6)–(6.9))"
   notes: >-
-    The reports are in reviews/. No human has checked the Lean statements against the paper yet.
+    The reports are in reviews/. After the review, hypotheses were removed from seven main results:
+    0 < n in CH.estimate66_kernel, CH.estimate66, CH.estimate66_printed and CH.estimate67, and q ≤ n in
+    CH.proposition64_ball, CH.proposition64_boundary and CH.proposition64_boundary_printed. The referee
+    had noted that they are not necessary (reviews/rv4_M13.md, S3); the final form was not reviewed
+    again. No human has checked the Lean statements against the paper yet.
 
 acknowledgements: >-
   Built on Mathlib and on Tau Ceti (hypergeometric functions, Jacobi polynomials, Sobolev spaces).
