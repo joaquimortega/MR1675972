@@ -842,6 +842,148 @@ private theorem discMean_integral_dradius (hρ : IsDefining ρ) {κ : Measure �
     exact discMean_continuousOn_radial hρ hc hzc m continuousOn_fst continuousOn_snd hcS
   exact ⟨hEi, hEr⟩
 
+/-- The derivative of the radius `√(λ(-ρ(y))) τ` of the discs with respect to `y`. -/
+private def discMean_dradius (ρ : (Fin n → ℂ) → ℝ) (y : Fin n → ℂ) (q : ℝ × ℂ) :
+    (Fin n → ℂ) →L[ℝ] ℂ :=
+  (Complex.ofRealCLM.comp ((√q.1 / (2 * √(-ρ y))) • -fderiv ℝ ρ y)).smulRight q.2
+
+/-- The derivative of the integrand of `discMean` with respect to `y`. -/
+private def discMean_deriv (ρ : (Fin n → ℂ) → ℝ) (m : ℤ) (c : (Fin (n + 1) → ℂ) → ℂ)
+    (y : Fin n → ℂ) (q : ℝ × ℂ) : (Fin n → ℂ) →L[ℝ] ℂ :=
+  q.2 ^ m • (fderivWithin ℝ c (closure (dom (rhoUp ρ)))
+      (Fin.snoc y ((√(q.1 * -ρ y) : ℂ) * q.2))).comp
+    ((snocL n).comp ((ContinuousLinearMap.id ℝ _).prod (discMean_dradius ρ y q)))
+
+private theorem discMean_hasFDerivAt_integrand (hρ : IsDefining ρ) (m : ℤ)
+    (hc : ContDiffOn ℝ ∞ c (closure (dom (rhoUp ρ)))) {U : Set (Fin n → ℂ)} (hU : IsOpen U)
+    (hUD : U ⊆ dom ρ) {q : ℝ × ℂ} (hq : q.1 ∈ Icc (0 : ℝ) 1 ∧ ‖q.2‖ = 1) {y : Fin n → ℂ}
+    (hy : y ∈ U) :
+    HasFDerivAt (fun y ↦ q.2 ^ m * c (Fin.snoc y ((√(q.1 * -ρ y) : ℂ) * q.2)))
+      (discMean_deriv ρ m c y q) y := by
+  have hmem {w : Fin n → ℂ} (hw : w ∈ U) :
+      (Fin.snoc w ((√(q.1 * -ρ w) : ℂ) * q.2) : Fin (n + 1) → ℂ) ∈ closure (dom (rhoUp ρ)) :=
+    snoc_sqrt_mem_closure_dom hρ (subset_closure (hUD hw)) hq.1 hq.2
+  set dS := fun y ↦ discMean_dradius ρ y q with hdS
+  unfold discMean_dradius at hdS
+  have ht : 0 < -ρ y := neg_pos.2 (hUD hy)
+  have hρd : HasFDerivAt ρ (fderiv ℝ ρ y) y :=
+    (hρ.contDiff.differentiable (by simp) y).hasFDerivAt
+  have hs : HasFDerivAt (fun y ↦ (√(q.1 * -ρ y) : ℂ) * q.2) (dS y) y := by
+    have h1 := (Complex.ofRealCLM.hasFDerivAt.comp y
+      ((hρd.fun_neg.sqrt ht.ne').const_mul (√q.1))).mul_const q.2
+    have h2 : (fun y ↦ (√(q.1 * -ρ y) : ℂ) * q.2) =
+        fun y ↦ (Complex.ofRealCLM ∘ fun y ↦ √q.1 * √(-ρ y)) y * q.2 := by
+      funext y
+      simp only [Function.comp_apply, Complex.ofRealCLM_apply, Real.sqrt_mul hq.1.1,
+        Complex.ofReal_mul]
+    rw [h2]
+    refine h1.congr_fderiv ?_
+    refine ContinuousLinearMap.ext fun v ↦ ?_
+    simp [hdS]
+    ring
+  have hx : HasFDerivAt (fun y ↦ (Fin.snoc y ((√(q.1 * -ρ y) : ℂ) * q.2) : Fin (n + 1) → ℂ))
+      ((snocL n).comp ((ContinuousLinearMap.id ℝ _).prod (dS y))) y := by
+    have h := (snocL n).hasFDerivAt.comp y ((hasFDerivAt_id y).prodMk hs)
+    simpa [Function.comp_def, snocL_apply] using h
+  have h := ((hc.differentiableOn (by simp) _ (hmem hy)).hasFDerivWithinAt).comp y
+    (hx.hasFDerivWithinAt (s := U)) fun w hw ↦ hmem hw
+  exact (h.hasFDerivAt (hU.mem_nhds hy)).const_mul (q.2 ^ m)
+
+private theorem discMean_norm_dradius_le {y : Fin n → ℂ} {q : ℝ × ℂ}
+    (hq : q.1 ∈ Icc (0 : ℝ) 1 ∧ ‖q.2‖ = 1) {t₀ Cρ : ℝ} (ht₀ : 0 < t₀) (ht : t₀ ≤ -ρ y)
+    (hCρ : ‖fderiv ℝ ρ y‖ ≤ Cρ) :
+    ‖discMean_dradius ρ y q‖ ≤ ‖Complex.ofRealCLM‖ * (1 / (2 * √t₀) * Cρ) := by
+  have hCρ0 : 0 ≤ Cρ := (norm_nonneg _).trans hCρ
+  have hcoef : ‖√q.1 / (2 * √(-ρ y))‖ ≤ 1 / (2 * √t₀) := by
+    rw [Real.norm_of_nonneg (by positivity)]
+    refine div_le_div₀ zero_le_one (Real.sqrt_le_one.2 hq.1.2) ?_ ?_
+    · exact mul_pos two_pos (Real.sqrt_pos.2 ht₀)
+    · exact mul_le_mul_of_nonneg_left (Real.sqrt_le_sqrt ht) zero_le_two
+  have h1 : ‖(√q.1 / (2 * √(-ρ y))) • -fderiv ℝ ρ y‖ ≤ 1 / (2 * √t₀) * Cρ := by
+    rw [norm_smul, norm_neg]
+    exact mul_le_mul hcoef hCρ (norm_nonneg _) (by positivity)
+  refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun v ↦ ?_
+  simp only [discMean_dradius, ContinuousLinearMap.smulRight_apply, smul_eq_mul, norm_mul, hq.2,
+    mul_one]
+  refine (ContinuousLinearMap.le_opNorm Complex.ofRealCLM _).trans ?_
+  rw [mul_assoc]
+  exact mul_le_mul_of_nonneg_left (ContinuousLinearMap.le_of_opNorm_le _ h1 v)
+    (norm_nonneg Complex.ofRealCLM)
+
+private theorem discMean_norm_deriv_le (m : ℤ) {y : Fin n → ℂ}
+    {q : ℝ × ℂ} (hq : q.1 ∈ Icc (0 : ℝ) 1 ∧ ‖q.2‖ = 1) {t₀ Cρ Cc : ℝ} (ht₀ : 0 < t₀)
+    (ht : t₀ ≤ -ρ y) (hCρ : ‖fderiv ℝ ρ y‖ ≤ Cρ)
+    (hCc : ‖fderivWithin ℝ c (closure (dom (rhoUp ρ)))
+      (Fin.snoc y ((√(q.1 * -ρ y) : ℂ) * q.2))‖ ≤ Cc) :
+    ‖discMean_deriv ρ m c y q‖ ≤
+      Cc * (‖snocL n‖ * (1 + ‖Complex.ofRealCLM‖ * (1 / (2 * √t₀) * Cρ))) := by
+  have hCρ0 : 0 ≤ Cρ := (norm_nonneg _).trans hCρ
+  have hCc0 : 0 ≤ Cc := (norm_nonneg _).trans hCc
+  have hd := discMean_norm_dradius_le hq ht₀ ht hCρ
+  have hp : ‖(ContinuousLinearMap.id ℝ (Fin n → ℂ)).prod (discMean_dradius ρ y q)‖ ≤
+      1 + ‖Complex.ofRealCLM‖ * (1 / (2 * √t₀) * Cρ) := by
+    rw [ContinuousLinearMap.opNorm_prod, Prod.norm_def]
+    refine max_le (ContinuousLinearMap.norm_id_le.trans ?_) (hd.trans ?_)
+    · exact le_add_of_nonneg_right (by positivity)
+    · exact le_add_of_nonneg_left zero_le_one
+  simp only [discMean_deriv, norm_smul, norm_zpow, hq.2, _root_.one_zpow, one_mul]
+  refine (ContinuousLinearMap.opNorm_comp_le _ _).trans
+    (mul_le_mul hCc ?_ (norm_nonneg _) hCc0)
+  exact (ContinuousLinearMap.opNorm_comp_le _ _).trans
+    (mul_le_mul_of_nonneg_left hp (norm_nonneg _))
+
+private theorem discMean_continuousOn_deriv (hρ : IsDefining ρ) (m : ℤ)
+    (hc : ContDiffOn ℝ ∞ c (closure (dom (rhoUp ρ)))) {z : Fin n → ℂ}
+    (hz : z ∈ closure (dom ρ)) :
+    ContinuousOn (discMean_deriv ρ m c z) (Icc (0 : ℝ) 1 ×ˢ Metric.sphere (0 : ℂ) 1) := by
+  set K := closure (dom (rhoUp ρ))
+  set S := Icc (0 : ℝ) 1 ×ˢ Metric.sphere (0 : ℂ) 1
+  have hfd : ContinuousOn (fderivWithin ℝ c K) K :=
+    hc.continuousOn_fderivWithin (uniqueDiffOn_closure_dom hρ.rhoUp) (by simp)
+  have hτ : ∀ q ∈ S, q.2 ≠ 0 := fun q hq ↦
+    norm_ne_zero_iff.1 (by simp [show ‖q.2‖ = 1 by simpa using hq.2])
+  have h1 : ContinuousOn (fun q : ℝ × ℂ ↦
+      fderivWithin ℝ c K (Fin.snoc z ((√(q.1 * -ρ z) : ℂ) * q.2))) S :=
+    hfd.comp (Continuous.continuousOn (by fun_prop)) fun q hq ↦
+      snoc_sqrt_mem_closure_dom hρ hz hq.1 (by simpa using hq.2)
+  have h2 : Continuous fun q : ℝ × ℂ ↦
+      (snocL n).comp ((ContinuousLinearMap.id ℝ _).prod (discMean_dradius ρ z q)) := by
+    refine continuous_clm_apply.2 fun v ↦ ?_
+    simp only [discMean_dradius, ContinuousLinearMap.comp_apply, ContinuousLinearMap.prod_apply,
+      ContinuousLinearMap.smulRight_apply, ContinuousLinearMap.id_apply, smul_apply]
+    fun_prop
+  exact (continuousOn_snd.zpow₀ m fun q hq ↦ Or.inl (hτ q hq)).smul
+    (h1.clm_comp h2.continuousOn)
+
+/-- The derivative of the integrand in the direction `v`: the derivative of `c` in the
+directions of `z`, and in the radius of the discs. -/
+private theorem discMean_deriv_apply (m : ℤ) (z v : Fin n → ℂ) (q : ℝ × ℂ) :
+    discMean_deriv ρ m c z q v =
+      q.2 ^ m * dirWithin ρ (Fin.snoc v 0) c (Fin.snoc z ((√(q.1 * -ρ z) : ℂ) * q.2)) -
+        (fderiv ℝ ρ z v : ℂ) * (((√q.1 / (2 * √(-ρ z)) : ℝ) : ℂ) * (q.2 ^ m *
+          (q.2 * dwWithin ρ c (Fin.snoc z ((√(q.1 * -ρ z) : ℂ) * q.2)) +
+            conj q.2 * dwbarWithin ρ c (Fin.snoc z ((√(q.1 * -ρ z) : ℂ) * q.2))))) := by
+  set K := closure (dom (rhoUp ρ)) with hK
+  set dS := discMean_dradius ρ z q with hdS
+  unfold discMean_dradius at hdS
+  have hsn : (snocL n) (v, dS v) = Fin.snoc v 0 + Pi.single (Fin.last n) (dS v) := by
+    rw [snocL_apply]
+    ext i
+    refine Fin.lastCases ?_ (fun j ↦ ?_) i
+    · simp
+    · simp [Fin.castSucc_ne_last]
+  have hdv : dS v = ((√q.1 / (2 * √(-ρ z)) * -fderiv ℝ ρ z v : ℝ) : ℂ) * q.2 := by
+    simp [hdS]
+  have hsingle : (Pi.single (Fin.last n) (dS v) : Fin (n + 1) → ℂ) =
+      (√q.1 / (2 * √(-ρ z)) * -fderiv ℝ ρ z v) • Pi.single (Fin.last n) q.2 := by
+    rw [← Pi.single_smul, Complex.real_smul, hdv]
+  have h1 : discMean_deriv ρ m c z q v = q.2 ^ m * fderivWithin ℝ c K
+      (Fin.snoc z ((√(q.1 * -ρ z) : ℂ) * q.2)) ((snocL n) (v, dS v)) := rfl
+  rw [h1, hsn, map_add, hsingle, map_smul, hK, discMean_fderivWithin_single]
+  simp only [dirWithin, Complex.real_smul]
+  push_cast
+  ring
+
 /-- For even `m` the mean of a smooth function is differentiable in `D`. -/
 theorem hasFDerivWithinAt_discMean_interior (hρ : IsDefining ρ) {κ : Measure ℝ} [IsFiniteMeasure κ]
     (hκ : ∀ᵐ l ∂κ, l ∈ Icc (0 : ℝ) 1) {m : ℤ} (hm : Even m) {c : (Fin (n + 1) → ℂ) → ℂ}
@@ -850,159 +992,52 @@ theorem hasFDerivWithinAt_discMean_interior (hρ : IsDefining ρ) {κ : Measure 
     ∃ L : (Fin n → ℂ) →L[ℝ] ℂ, HasFDerivWithinAt (discMean ρ κ m c) L (closure (dom ρ)) z ∧
       ∀ v, L v = discMean ρ κ m (dirWithin ρ (Fin.snoc v 0) c) z -
         (fderiv ℝ ρ z v : ℂ) * rhoDeriv ρ κ m c z := by
-  set K := closure (dom (rhoUp ρ)) with hK
   obtain ⟨r, hr, hrD⟩ := Metric.nhds_basis_closedBall.mem_iff.1 ((isOpen_dom hρ).mem_nhds hz)
-  have hrc := hρ.contDiff.continuous
+  have hball : Metric.ball z r ⊆ dom ρ := Metric.ball_subset_closedBall.trans hrD
+  have hzc : z ∈ closure (dom ρ) := subset_closure hz
   -- bounds on the ball
   obtain ⟨y₀, hy₀, hmin⟩ := (isCompact_closedBall z r).exists_isMinOn
-    ⟨z, Metric.mem_closedBall_self hr.le⟩ (f := fun y ↦ -ρ y) hrc.neg.continuousOn
-  set t₀ := -ρ y₀
-  have ht₀pos : 0 < t₀ := neg_pos.2 (hrD hy₀)
+    ⟨z, Metric.mem_closedBall_self hr.le⟩ (f := fun y ↦ -ρ y)
+    hρ.contDiff.continuous.neg.continuousOn
   have hdρ : Continuous (fderiv ℝ ρ) := hρ.contDiff.continuous_fderiv (by simp)
   obtain ⟨Cρ, hCρ⟩ := (isCompact_closedBall z r).exists_bound_of_continuousOn hdρ.continuousOn
-  have hfd : ContinuousOn (fderivWithin ℝ c K) K :=
-    hc.continuousOn_fderivWithin (uniqueDiffOn_closure_dom hρ.rhoUp) (by simp)
-  obtain ⟨Cc, hCc⟩ := (isCompact_closure_dom hρ.rhoUp).exists_bound_of_continuousOn hfd
-  -- the integrand and its derivative
+  obtain ⟨Cc, hCc⟩ := (isCompact_closure_dom hρ.rhoUp).exists_bound_of_continuousOn
+    (hc.continuousOn_fderivWithin (uniqueDiffOn_closure_dom hρ.rhoUp) (by simp))
   set F : (Fin n → ℂ) → ℝ × ℂ → ℂ := fun y q ↦
     q.2 ^ m * c (Fin.snoc y ((√(q.1 * -ρ y) : ℂ) * q.2))
-  set dS : (Fin n → ℂ) → ℝ × ℂ → (Fin n → ℂ) →L[ℝ] ℂ := fun y q ↦
-    (Complex.ofRealCLM.comp ((√q.1 / (2 * √(-ρ y))) • -fderiv ℝ ρ y)).smulRight q.2 with hdS
-  set F' : (Fin n → ℂ) → ℝ × ℂ → (Fin n → ℂ) →L[ℝ] ℂ := fun y q ↦
-    q.2 ^ m • (fderivWithin ℝ c K (Fin.snoc y ((√(q.1 * -ρ y) : ℂ) * q.2))).comp
-      ((snocL n).comp ((ContinuousLinearMap.id ℝ _).prod (dS y q))) with hF'
-  set S := Icc (0 : ℝ) 1 ×ˢ Metric.sphere (0 : ℂ) 1
-  have hae : ∀ᵐ q ∂κ.prod circleMeasure, q ∈ S := discMean_ae_mem hκ
-  have hball {y} (hy : y ∈ Metric.ball z r) : y ∈ dom ρ :=
-    hrD (Metric.ball_subset_closedBall hy)
-  have hmem {y} (hy : y ∈ Metric.ball z r) {q : ℝ × ℂ} (hq : q ∈ S) :
-      (Fin.snoc y ((√(q.1 * -ρ y) : ℂ) * q.2) : Fin (n + 1) → ℂ) ∈ K :=
-    snoc_sqrt_mem_closure_dom hρ (subset_closure (hball hy)) hq.1 (by simpa using hq.2)
-  have hdiff : ∀ q ∈ S, ∀ y ∈ Metric.ball z r, HasFDerivAt (F · q) (F' y q) y := by
-    intro q hq y hy
-    have ht : 0 < -ρ y := neg_pos.2 (hball hy)
-    have hρd : HasFDerivAt ρ (fderiv ℝ ρ y) y :=
-      (hρ.contDiff.differentiable (by simp) y).hasFDerivAt
-    have hs : HasFDerivAt (fun y ↦ (√(q.1 * -ρ y) : ℂ) * q.2) (dS y q) y := by
-      have h1 := (Complex.ofRealCLM.hasFDerivAt.comp y
-        ((hρd.fun_neg.sqrt ht.ne').const_mul (√q.1))).mul_const q.2
-      have h2 : (fun y ↦ (√(q.1 * -ρ y) : ℂ) * q.2) =
-          fun y ↦ (Complex.ofRealCLM ∘ fun y ↦ √q.1 * √(-ρ y)) y * q.2 := by
-        funext y
-        simp only [Function.comp_apply, Complex.ofRealCLM_apply, Real.sqrt_mul hq.1.1,
-          Complex.ofReal_mul]
-      rw [h2]
-      refine h1.congr_fderiv ?_
-      refine ContinuousLinearMap.ext fun v ↦ ?_
-      simp [hdS]
-      ring
-    have hx : HasFDerivAt (fun y ↦ (Fin.snoc y ((√(q.1 * -ρ y) : ℂ) * q.2) : Fin (n + 1) → ℂ))
-        ((snocL n).comp ((ContinuousLinearMap.id ℝ _).prod (dS y q))) y := by
-      have h := (snocL n).hasFDerivAt.comp y ((hasFDerivAt_id y).prodMk hs)
-      simpa [Function.comp_def, snocL_apply] using h
-    have h := ((hc.differentiableOn (by simp) _ (hmem hy hq)).hasFDerivWithinAt).comp y
-      (hx.hasFDerivWithinAt (s := Metric.ball z r)) fun w hw ↦ hmem hw hq
-    exact (h.hasFDerivAt (Metric.isOpen_ball.mem_nhds hy)).const_mul (q.2 ^ m)
-  have hbound : ∀ q ∈ S, ∀ y ∈ Metric.ball z r, ‖F' y q‖ ≤
-      Cc * (‖snocL n‖ * (1 + ‖Complex.ofRealCLM‖ * (1 / (2 * √t₀) * Cρ))) := by
-    intro q hq y hy
+  set B := Cc * (‖snocL n‖ * (1 + ‖Complex.ofRealCLM‖ * (1 / (2 * √(-ρ y₀)) * Cρ)))
+  have hae : ∀ᵐ q ∂κ.prod circleMeasure, q.1 ∈ Icc (0 : ℝ) 1 ∧ ‖q.2‖ = 1 :=
+    (discMean_ae_mem hκ).mono fun q hq ↦ ⟨hq.1, by simpa using hq.2⟩
+  have hbound : ∀ᵐ q ∂κ.prod circleMeasure, ∀ y ∈ Metric.ball z r,
+      ‖discMean_deriv ρ m c y q‖ ≤ B := by
+    filter_upwards [hae] with q hq y hy
     have hyc := Metric.ball_subset_closedBall hy
-    have ht : t₀ ≤ -ρ y := hmin hyc
-    have hτ : ‖q.2‖ = 1 := by simpa using hq.2
-    have hCρ0 : 0 ≤ Cρ := (norm_nonneg _).trans (hCρ y hyc)
-    have hCc0 : 0 ≤ Cc := (norm_nonneg _).trans (hCc _ (hmem hy hq))
-    have hcoef : ‖√q.1 / (2 * √(-ρ y))‖ ≤ 1 / (2 * √t₀) := by
-      rw [Real.norm_of_nonneg (by positivity)]
-      refine div_le_div₀ zero_le_one (Real.sqrt_le_one.2 hq.1.2) ?_ ?_
-      · exact mul_pos two_pos (Real.sqrt_pos.2 ht₀pos)
-      · exact mul_le_mul_of_nonneg_left (Real.sqrt_le_sqrt ht) zero_le_two
-    have hd : ‖dS y q‖ ≤ ‖Complex.ofRealCLM‖ * (1 / (2 * √t₀) * Cρ) := by
-      have h1 : ‖(√q.1 / (2 * √(-ρ y))) • -fderiv ℝ ρ y‖ ≤ 1 / (2 * √t₀) * Cρ := by
-        rw [norm_smul, norm_neg]
-        exact mul_le_mul hcoef (hCρ y hyc) (norm_nonneg _) (by positivity)
-      refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun v ↦ ?_
-      simp only [hdS, ContinuousLinearMap.smulRight_apply, smul_eq_mul, norm_mul, hτ, mul_one]
-      refine (ContinuousLinearMap.le_opNorm Complex.ofRealCLM _).trans ?_
-      rw [mul_assoc]
-      exact mul_le_mul_of_nonneg_left (ContinuousLinearMap.le_of_opNorm_le _ h1 v)
-        (norm_nonneg Complex.ofRealCLM)
-    have hp : ‖(ContinuousLinearMap.id ℝ (Fin n → ℂ)).prod (dS y q)‖ ≤
-        1 + ‖Complex.ofRealCLM‖ * (1 / (2 * √t₀) * Cρ) := by
-      rw [ContinuousLinearMap.opNorm_prod, Prod.norm_def]
-      refine max_le (ContinuousLinearMap.norm_id_le.trans ?_) (hd.trans ?_)
-      · exact le_add_of_nonneg_right (by positivity)
-      · exact le_add_of_nonneg_left zero_le_one
-    rw [hF']
-    simp only [norm_smul, norm_zpow, hτ, _root_.one_zpow, one_mul]
-    refine (ContinuousLinearMap.opNorm_comp_le _ _).trans
-      (mul_le_mul (hCc _ (hmem hy hq)) ?_ (norm_nonneg _) hCc0)
-    exact (ContinuousLinearMap.opNorm_comp_le _ _).trans
-      (mul_le_mul_of_nonneg_left hp (norm_nonneg _))
-  have hz' : z ∈ Metric.ball z r := Metric.mem_ball_self hr
-  have hzc : z ∈ closure (dom ρ) := subset_closure hz
-  have hcontF' : ContinuousOn (F' z) S := by
-    have hτ : ∀ q ∈ S, q.2 ≠ 0 := fun q hq ↦
-      norm_ne_zero_iff.1 (by simp [show ‖q.2‖ = 1 by simpa using hq.2])
-    have h1 : ContinuousOn (fun q : ℝ × ℂ ↦
-        fderivWithin ℝ c K (Fin.snoc z ((√(q.1 * -ρ z) : ℂ) * q.2))) S :=
-      hfd.comp (Continuous.continuousOn (by fun_prop)) fun q hq ↦ hmem hz' hq
-    have h2 : Continuous fun q : ℝ × ℂ ↦
-        (snocL n).comp ((ContinuousLinearMap.id ℝ _).prod (dS z q)) := by
-      refine continuous_clm_apply.2 fun v ↦ ?_
-      simp only [hdS, ContinuousLinearMap.comp_apply, ContinuousLinearMap.prod_apply,
-        ContinuousLinearMap.smulRight_apply, ContinuousLinearMap.id_apply, smul_apply]
-      fun_prop
-    exact (continuousOn_snd.zpow₀ m fun q hq ↦ Or.inl (hτ q hq)).smul
-      (h1.clm_comp h2.continuousOn)
-  have hF'm : AEStronglyMeasurable (F' z) (κ.prod circleMeasure) := by
-    have h := hcontF'.aestronglyMeasurable (μ := κ.prod circleMeasure)
-      (measurableSet_Icc.prod Metric.isClosed_sphere.measurableSet)
-    rwa [Measure.restrict_eq_self_of_ae_mem hae] at h
-  have hF'i : Integrable (F' z) (κ.prod circleMeasure) :=
-    Integrable.of_bound hF'm _ (hae.mono fun q hq ↦ hbound q hq z hz')
-  have hD : HasFDerivAt (discMean ρ κ m c) (∫ q, F' z q ∂κ.prod circleMeasure) z := by
-    refine hasFDerivAt_integral_of_dominated_of_fderiv_le (F := F) (F' := F')
-      (bound := fun _ ↦ Cc * (‖snocL n‖ * (1 + ‖Complex.ofRealCLM‖ * (1 / (2 * √t₀) * Cρ))))
-      (Metric.ball_mem_nhds z hr) ?_ ?_ hF'm ?_ (integrable_const _) ?_
+    exact discMean_norm_deriv_le m hq (neg_pos.2 (hrD hy₀)) (hmin hyc) (hCρ y hyc)
+      (hCc _ (snoc_sqrt_mem_closure_dom hρ (subset_closure (hball hy)) hq.1 hq.2))
+  have hF'm : AEStronglyMeasurable (discMean_deriv ρ m c z) (κ.prod circleMeasure) := by
+    have h := (discMean_continuousOn_deriv hρ m hc hzc).aestronglyMeasurable
+      (μ := κ.prod circleMeasure) (measurableSet_Icc.prod Metric.isClosed_sphere.measurableSet)
+    rwa [Measure.restrict_eq_self_of_ae_mem (discMean_ae_mem hκ)] at h
+  have hF'i : Integrable (discMean_deriv ρ m c z) (κ.prod circleMeasure) :=
+    Integrable.of_bound hF'm B (hbound.mono fun q hq ↦ hq z (Metric.mem_ball_self hr))
+  have hD : HasFDerivAt (discMean ρ κ m c)
+      (∫ q, discMean_deriv ρ m c z q ∂κ.prod circleMeasure) z := by
+    refine hasFDerivAt_integral_of_dominated_of_fderiv_le (F := F)
+      (F' := discMean_deriv ρ m c) (bound := fun _ ↦ B)
+      (Metric.ball_mem_nhds z hr) ?_ ?_ hF'm hbound (integrable_const _) ?_
     · filter_upwards [Metric.ball_mem_nhds z hr] with y hy
       exact (integrable_discMean hρ hκ m hc.continuousOn
         (subset_closure (hball hy))).aestronglyMeasurable
     · exact integrable_discMean hρ hκ m hc.continuousOn hzc
-    · exact hae.mono fun q hq y hy ↦ hbound q hq y hy
-    · exact hae.mono fun q hq y hy ↦ hdiff q hq y hy
+    · exact hae.mono fun q hq y hy ↦
+        discMean_hasFDerivAt_integrand hρ m hc Metric.isOpen_ball hball hq hy
   refine ⟨_, hD.hasFDerivWithinAt, fun v ↦ ?_⟩
   rw [ContinuousLinearMap.integral_apply hF'i]
-  set A : ℝ × ℂ → ℂ := fun q ↦ q.2 ^ m *
-    dirWithin ρ (Fin.snoc v 0) c (Fin.snoc z ((√(q.1 * -ρ z) : ℂ) * q.2)) with hA
-  set E : ℝ × ℂ → ℂ := fun q ↦ ((√q.1 / (2 * √(-ρ z)) : ℝ) : ℂ) * (q.2 ^ m *
-    (q.2 * dwWithin ρ c (Fin.snoc z ((√(q.1 * -ρ z) : ℂ) * q.2)) +
-      conj q.2 * dwbarWithin ρ c (Fin.snoc z ((√(q.1 * -ρ z) : ℂ) * q.2)))) with hE
-  have hFE (q : ℝ × ℂ) : F' z q v = A q - (fderiv ℝ ρ z v : ℂ) * E q := by
-    have hsn : (snocL n) (v, dS z q v) = Fin.snoc v 0 + Pi.single (Fin.last n) (dS z q v) := by
-      rw [snocL_apply]
-      ext i
-      refine Fin.lastCases ?_ (fun j ↦ ?_) i
-      · simp
-      · simp [Fin.castSucc_ne_last]
-    have hdv : dS z q v = ((√q.1 / (2 * √(-ρ z)) * -fderiv ℝ ρ z v : ℝ) : ℂ) * q.2 := by
-      simp [hdS]
-    have hsingle : (Pi.single (Fin.last n) (dS z q v) : Fin (n + 1) → ℂ) =
-        (√q.1 / (2 * √(-ρ z)) * -fderiv ℝ ρ z v) • Pi.single (Fin.last n) q.2 := by
-      rw [← Pi.single_smul, Complex.real_smul, hdv]
-    have h1 : F' z q v = q.2 ^ m * fderivWithin ℝ c K
-        (Fin.snoc z ((√(q.1 * -ρ z) : ℂ) * q.2)) ((snocL n) (v, dS z q v)) := rfl
-    rw [h1, hsn, map_add, hsingle, map_smul, hK, discMean_fderivWithin_single]
-    simp only [hA, hE, dirWithin, Complex.real_smul]
-    push_cast
-    ring
-  have hAi : Integrable A (κ.prod circleMeasure) :=
-    integrable_discMean hρ hκ m (contDiffOn_dirWithin hρ _ hc).continuousOn hzc
-  obtain ⟨hEi, hEr⟩ : Integrable E (κ.prod circleMeasure) ∧
-      ∫ q, E q ∂κ.prod circleMeasure = rhoDeriv ρ κ m c z :=
-    discMean_integral_dradius hρ hκ hm hc hz
-  rw [integral_congr_ae (Eventually.of_forall hFE), integral_sub hAi (hEi.const_mul _),
-    integral_const_mul,
-    hEr]
+  have hAi := integrable_discMean hρ hκ m
+    (contDiffOn_dirWithin hρ (Fin.snoc v 0) hc).continuousOn hzc
+  obtain ⟨hEi, hEr⟩ := discMean_integral_dradius hρ hκ hm hc hz
+  rw [integral_congr_ae (Eventually.of_forall (discMean_deriv_apply m z v)),
+    integral_sub hAi (hEi.const_mul _), integral_const_mul, hEr]
   rfl
 
 /-- For even `m` the mean of a smooth function is differentiable up to the boundary, and its
