@@ -215,11 +215,17 @@ theorem mul_inv_pow_le {κ d t C : ℝ} {H : ℂ} (hκ : 0 < κ) (hd : 0 < d) (h
   calc _ ≤ ((κ * d ^ 2) ^ n)⁻¹ * (C * d) := mul_le_mul h1 hH (norm_nonneg _) (by positivity)
     _ = _ := by rw [mul_pow, ← pow_mul, mul_inv]; ring
 
-theorem integrable_sing (hz : nsq z < 1) (hn : 0 < n) {h : (Fin n → ℂ) → ℂ} {C : ℝ}
+theorem integrable_sing (hz : nsq z < 1) {h : (Fin n → ℂ) → ℂ} {C : ℝ}
     (hm : AEStronglyMeasurable h (volume.restrict (dom (rhoBall n))))
     (hC : ∀ ζ ∈ dom (rhoBall n), ζ ≠ z → ‖h ζ‖ ≤ C * ‖ζ - z‖ ^ (1 - 2 * n : ℝ)) {ε : ℝ}
     (hε : 0 < ε) :
     IntegrableOn (fun ζ ↦ (1 - nsq ζ) ^ (ε - 1) * ‖h ζ‖) (dom (rhoBall n)) := by
+  rcases Nat.eq_zero_or_pos n with rfl | hn
+  · have e : (fun ζ : Fin 0 → ℂ ↦ (1 - nsq ζ) ^ (ε - 1) * ‖h ζ‖) =
+        fun _ ↦ (1 - nsq (0 : Fin 0 → ℂ)) ^ (ε - 1) * ‖h 0‖ :=
+      funext fun ζ ↦ by rw [Subsingleton.elim ζ 0]
+    rw [e]
+    exact integrableOn_const (isDefining_rhoBall 0).isBounded.measure_lt_top.ne
   have : Nonempty (Fin n) := ⟨⟨0, hn⟩⟩
   set e : ℝ := 1 - 2 * n with he
   have hn1 : (1 : ℝ) ≤ n := by exact_mod_cast hn

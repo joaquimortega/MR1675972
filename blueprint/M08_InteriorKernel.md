@@ -155,8 +155,8 @@ theorem canonical_eq_opKInt (hα : 1 < α) (h : IsCanonical (rhoBall n) α f u) 
 * `numV` = N(ζ) = z∧e_J − Ā^{−1}ζ∧V. **`numV_eq`**: N = Ā^{−1}[ −(z̄·(ζ−z))z∧e_J − (ζ−z)∧V ]. Indeed z∧V = (1−|z|²)z∧e_J and Ā = (1−|z|²) − z̄·(ζ−z).
   `norm_numV_le`: |N_I| ≤ δ^{−1}(n²+n(1+n²))‖ζ−z‖ (`norm_topV_le`: |V_I| ≤ 1+n²).
 * `mul_inv_pow_le`: κd² ≤ t', |H| ≤ Cd ⇒ |t'^{−n}H| ≤ Cκ^{−n}d^{1−2n}.
-* **`integrable_sing`** (|z| < 1, n ≥ 1, ε > 0): |h| ≤ C‖ζ−z‖^{1−2n} ⇒ r^{ε−1}|h| ∈ L¹(D). ‖ζ−z‖^{1−2n} is integrable on bounded sets, 1−2n > −2n (`TauCeti.integrableOn_norm_sub_rpow_of_isBounded`),
-  and r^{ε−1} is integrable (`integrableOn_rpow`). Near z, r ≥ (1−|z|²)/2, so r^{ε−1} is bounded; away from z, ‖ζ−z‖^{1−2n} is bounded.
+* **`integrable_sing`** (|z| < 1, ε > 0): |h| ≤ C‖ζ−z‖^{1−2n} ⇒ r^{ε−1}|h| ∈ L¹(D). ‖ζ−z‖^{1−2n} is integrable on bounded sets, 1−2n > −2n (`TauCeti.integrableOn_norm_sub_rpow_of_isBounded`),
+  and r^{ε−1} is integrable (`integrableOn_rpow`). For n = 0 the ball is a point. Near z, r ≥ (1−|z|²)/2, so r^{ε−1} is bounded; away from z, ‖ζ−z‖^{1−2n} is bounded.
 
 ## 7. `Expansion.lean`: (5.3) is analytic in the weight
 * `jc M b k β` = (−1)^kC(M,k)(β+b+M+1)_k(β+k+1)_{M−k}/M!, a polynomial in β (`analyticAt_jc`). `jacobiAt_eq_sum`: P_M^{(β,b)} = Σ_{k≤M}jc M b k β t^k. `jacobiAt_prev`:
@@ -169,7 +169,7 @@ theorem canonical_eq_opKInt (hα : 1 < α) (h : IsCanonical (rhoBall n) α f u) 
 * `norm_preF_le`, `exists_norm_gYX_le`: |gY|, |gX| ≤ C‖ζ−z‖^{1−2n} on D∖{z}, if |g| ≤ M on D: |N| ≤ C‖ζ−z‖ for gY, 1−t ≤ C‖ζ−z‖ for gX, and 1−t ≥ κ‖ζ−z‖² (κ = (1−|z|²)/4).
 * Measurability: `measurable_absASq`, `measurable_preF`, `measurable_numV`, `aestronglyMeasurable_ballInner`.
 * `family_props`: §5 with r = 1−|ζ|², A = 1−ζ̄·z, h = gY_k, gX_k, by `integrable_sing`.
-* **`integrableOn_iInt`**: (5.3) converges absolutely for |z| < 1, β > 0, g bounded and measurable. **`analyticOnNhd_opKInt`**: β ↦ K_βg_J(z) is analytic on (0,∞), q < n.
+* **`integrableOn_iInt`**: (5.3) converges absolutely for |z| < 1, β > 0, g bounded and measurable. **`analyticOnNhd_opKInt`**: β ↦ K_βg_J(z) is analytic on (0,∞) (zero for J = univ).
 
 ## 8. `Box.lean`: the affine family
 * `dbar_congr`, `dbarStarBall_congr`: equality on the open set D passes to derivatives. `differentiableAt_smooth`.
@@ -531,7 +531,7 @@ theorem mul_inv_pow_le {κ d t C : ℝ} {H : ℂ} (hκ : 0 < κ) (hd : 0 < d) (h
     (hH : ‖H‖ ≤ C * d) (n : ℕ) :
     ‖(((t ^ n)⁻¹ : ℝ) : ℂ) * H‖ ≤ C * (κ ^ n)⁻¹ * d ^ (1 - 2 * n : ℝ)
 
-theorem integrable_sing (hz : nsq z < 1) (hn : 0 < n) {h : (Fin n → ℂ) → ℂ} {C : ℝ}
+theorem integrable_sing (hz : nsq z < 1) {h : (Fin n → ℂ) → ℂ} {C : ℝ}
     (hm : AEStronglyMeasurable h (volume.restrict (dom (rhoBall n))))
     (hC : ∀ ζ ∈ dom (rhoBall n), ζ ≠ z → ‖h ζ‖ ≤ C * ‖ζ - z‖ ^ (1 - 2 * n : ℝ)) {ε : ℝ}
     (hε : 0 < ε) :
@@ -611,7 +611,7 @@ theorem aestronglyMeasurable_ballInner
 theorem measurable_numV (z : Fin n → ℂ) (J I : Finset (Fin n)) :
     Measurable fun ζ ↦ numV z J ζ I
 
-theorem family_props (hJ : #J < n) (k : ℕ) :
+theorem family_props (k : ℕ) :
     (∀ β : ℝ, 0 < β → IntegrableOn (fun ζ ↦ wgt z β ζ * gY g z J k ζ) (dom (rhoBall n))) ∧
     (∀ β : ℝ, 0 < β → IntegrableOn (fun ζ ↦ wgt z β ζ * gX g z J k ζ) (dom (rhoBall n))) ∧
     AnalyticOnNhd ℝ (fun β ↦ ∫ ζ in dom (rhoBall n), wgt z β ζ * gY g z J k ζ) (Ioi 0) ∧
@@ -620,7 +620,7 @@ theorem family_props (hJ : #J < n) (k : ℕ) :
 theorem integrableOn_iInt (hJ : #J < n) (hβ : 0 < β) :
     IntegrableOn (iInt β g z J) (dom (rhoBall n))
 
-theorem analyticOnNhd_opKInt (hJ : #J < n) :
+theorem analyticOnNhd_opKInt :
     AnalyticOnNhd ℝ (fun β ↦ opKInt β g J z) (Ioi 0)
 ```
 
@@ -684,7 +684,7 @@ theorem continuousOn_ball (hg : SmoothUpTo (rhoBall n) g) (J : Finset (Fin n)) :
     ContinuousOn (g J) {ζ | nsq ζ ≤ 1}
 
 theorem opKInt_affine (hβ : 0 < β) (hg : SmoothUpTo (rhoBall n) g)
-    (hh : SmoothUpTo (rhoBall n) h) (hz : nsq z < 1) (hJ : #J < n) :
+    (hh : SmoothUpTo (rhoBall n) h) (hz : nsq z < 1) :
     opKInt β (g + (β : ℂ) • h) J z = opKInt β g J z + β * opKInt β h J z
 
 theorem opKInt_congr_ae

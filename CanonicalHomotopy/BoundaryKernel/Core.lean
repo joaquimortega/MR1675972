@@ -315,7 +315,7 @@ theorem integrableOn_kInt (hα : 0 < α) {M : ℝ}
     ((ae_restrict_mem measurableSet_domBall).mono fun ζ hζ ↦ hK ω hω.le ζ hζ)
 
 /-- `(f, κ_{sω}) → (f, κ_ω)`. -/
-theorem tendsto_ip_kappa (hα : 0 < α) (hn : 0 < n) {M : ℝ}
+theorem tendsto_ip_kappa (hα : 0 < α) {M : ℝ}
     (hm : ∀ J, AEStronglyMeasurable (f J) (volume.restrict (dom (rhoBall n))))
     (hf : ∀ J, ∀ ζ ∈ dom (rhoBall n), ‖f J ζ‖ ≤ M) (hω : nsq ω = 1)
     (T : Finset (Fin n) → ℂ) :
@@ -324,7 +324,10 @@ theorem tendsto_ip_kappa (hα : 0 < α) (hn : 0 < n) {M : ℝ}
   simp_rw [ip_kappa_eq]
   obtain ⟨K, hK0, hK⟩ := exists_norm_kInt_le (q := q) hα hf T
   set e : ℝ := n + α - 1 / 2 with he
-  have hn1 : (1 : ℝ) ≤ n := by exact_mod_cast hn
+  have hn1 : (1 : ℝ) ≤ n := by
+    refine Nat.one_le_cast.2 (Nat.one_le_iff_ne_zero.2 fun h ↦ ?_)
+    subst h
+    simp [nsq] at hω
   have hsm : ∀ s : ℝ, 0 < s ∧ s < 1 → nsq ((s : ℂ) • ω) ≤ 1 := fun s hs ↦
     (mem_dom_iff.1 (smul_mem_dom hs.1.le hs.2 hω.le)).le
   refine tendsto_integral_filter_of_dominated_convergence
@@ -388,7 +391,7 @@ theorem wedge_boundary_eq (hα : 0 < α) (h : IsCanonical (rhoBall n) α f u) {M
     rw [← sum_mul_conj_single (wedge ω (u · ω)) J', sum_wedge_mul_conj]
   rw [h1]
   refine tendsto_nhds_unique (tendsto_ip_eForm hα hq hω hc hu)
-    ((tendsto_ip_kappa (q := q) hα (by omega) hm hf hω T).congr' ?_)
+    ((tendsto_ip_kappa (q := q) hα hm hf hω T).congr' ?_)
   filter_upwards [Ioo_mem_nhdsLT zero_lt_one] with s hs
   refine ip_kappa hα h (mem_dom_iff.1 (smul_mem_dom hs.1.le hs.2 hω.le))
     (fun J hJ ↦ contract_basisForm_eq_zero (by omega)) ?_

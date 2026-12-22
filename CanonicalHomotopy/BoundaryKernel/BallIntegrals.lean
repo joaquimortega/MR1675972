@@ -50,7 +50,7 @@ theorem integral_ball_cpow (hα : 0 < α) (hz : nsq z < 1) (a b : ℂ) :
   have hw : IntegrableOn (fun ζ ↦ (ballW n α ζ : ℂ)) (dom (rhoBall n)) :=
     (integrableOn_ballW hα).ofReal
   have h := integral_cpow_mul_cpow hw
-    (continuous_bdot z).aestronglyMeasurable (Real.sqrt_nonneg _) h1 (ae_norm_bdot_le z) a b
+    (continuous_bdot z).aestronglyMeasurable h1 (ae_norm_bdot_le z) a b
     ((n : ℂ) + α) h2 (integral_ball_moment hα z)
   simpa only [conj_bdot] using h
 

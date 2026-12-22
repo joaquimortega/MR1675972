@@ -110,7 +110,7 @@ Families v : Finset (Fin n) → ℂ. The signs, `contract_wedge`, `wedge_self`, 
   with bounds |w||A_k|R^k). `norm_tsum_mul_pow_le`, `aestronglyMeasurable_tsum_mul_pow`: the sum is bounded and measurable.
 * `hasSum_integral_pairing`: if ∫wX^kX̄^l = δ_{kl}M_k then ∫w(ΣA_kX̄^k)(ΣB_kX^k) = ΣA_kB_kM_k. Apply the previous lemma twice.
 * **`integral_cpow_mul_cpow`**: if ∫wX^kX̄^l = δ_{kl} k!/(c)_k t^k then ∫w(1−X̄)^{−a}(1−X)^{−b} = Σ(a)_k(b)_k/(k!(c)_k)t^k = ₂F₁(a,b;c;t)
-  (`TauCeti.hasSum_ordinaryHypergeometric`, `HasSum.unique`).
+  (`TauCeti.hasSum_ordinaryHypergeometric`, `HasSum.unique`). The moment k = l = 0 shows μ ≠ 0, hence R ≥ 0.
 * **`integral_mul_cpow_mul_cpow`**: with an additional factor X the value is (a/c)t ₂F₁(a+1,b;c+1;t). Now A_{k+1}B_kM_{k+1} appears, and
   (a)_{k+1}/(k+1)!·(k+1)!/(c)_{k+1} = (a/c)(a+1)_k/(c+1)_k; the term A_0 is orthogonal to X·X^k.
 
@@ -288,14 +288,14 @@ theorem hasSum_integral_pairing (hw : Integrable w μ) (hX : AEStronglyMeasurabl
       (∫ x, w x * ((∑' k, A k * conj (X x) ^ k) * ∑' k, B k * X x ^ k) ∂μ)
 
 theorem integral_cpow_mul_cpow (hw : Integrable w μ) (hX : AEStronglyMeasurable X μ)
-    (h0 : 0 ≤ R) (hR : R < 1) (hXR : ∀ᵐ x ∂μ, ‖X x‖ ≤ R) (a b c : ℂ) {t : ℂ} (ht : ‖t‖ < 1)
+    (hR : R < 1) (hXR : ∀ᵐ x ∂μ, ‖X x‖ ≤ R) (a b c : ℂ) {t : ℂ} (ht : ‖t‖ < 1)
     (hM : ∀ k l, ∫ x, w x * (X x ^ k * conj (X x) ^ l) ∂μ =
       if k = l then k ! / (ascPochhammer ℂ k).eval c * t ^ k else 0) :
     ∫ x, w x * ((1 - conj (X x)) ^ (-a) * (1 - X x) ^ (-b)) ∂μ =
       ordinaryHypergeometric a b c t
 
 theorem integral_mul_cpow_mul_cpow (hw : Integrable w μ) (hX : AEStronglyMeasurable X μ)
-    (h0 : 0 ≤ R) (hR : R < 1) (hXR : ∀ᵐ x ∂μ, ‖X x‖ ≤ R) (a b c : ℂ) {t : ℂ} (ht : ‖t‖ < 1)
+    (hR : R < 1) (hXR : ∀ᵐ x ∂μ, ‖X x‖ ≤ R) (a b c : ℂ) {t : ℂ} (ht : ‖t‖ < 1)
     (hM : ∀ k l, ∫ x, w x * (X x ^ k * conj (X x) ^ l) ∂μ =
       if k = l then k ! / (ascPochhammer ℂ k).eval c * t ^ k else 0) :
     ∫ x, w x * (X x * ((1 - conj (X x)) ^ (-a) * (1 - X x) ^ (-b))) ∂μ =
@@ -675,7 +675,7 @@ theorem integrableOn_kInt (hα : 0 < α) {M : ℝ}
 theorem wedge_smul_smul (s : ℂ) (T : Finset (Fin n) → ℂ) :
     wedge (s • ω) T = s • wedge ω T
 
-theorem tendsto_ip_kappa (hα : 0 < α) (hn : 0 < n) {M : ℝ}
+theorem tendsto_ip_kappa (hα : 0 < α) {M : ℝ}
     (hm : ∀ J, AEStronglyMeasurable (f J) (volume.restrict (dom (rhoBall n))))
     (hf : ∀ J, ∀ ζ ∈ dom (rhoBall n), ‖f J ζ‖ ≤ M) (hω : nsq ω = 1)
     (T : Finset (Fin n) → ℂ) :

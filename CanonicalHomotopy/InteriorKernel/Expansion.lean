@@ -272,7 +272,7 @@ variable {M : ℝ} (hz : nsq z < 1)
 include hz hm hg
 
 /-- The two families satisfy the hypotheses of `analyticOnNhd_weight`. -/
-theorem family_props (hJ : #J < n) (k : ℕ) :
+theorem family_props (k : ℕ) :
     (∀ β : ℝ, 0 < β → IntegrableOn (fun ζ ↦ wgt z β ζ * gY g z J k ζ) (dom (rhoBall n))) ∧
     (∀ β : ℝ, 0 < β → IntegrableOn (fun ζ ↦ wgt z β ζ * gX g z J k ζ) (dom (rhoBall n))) ∧
     AnalyticOnNhd ℝ (fun β ↦ ∫ ζ in dom (rhoBall n), wgt z β ζ * gY g z J k ζ) (Ioi 0) ∧
@@ -299,11 +299,10 @@ theorem family_props (hJ : #J < n) (k : ℕ) :
     (measurable_const.sub continuous_nsq.measurable).aemeasurable
   have hAm : AEMeasurable (fun ζ ↦ 1 - bdot ζ z) (volume.restrict (dom (rhoBall n))) :=
     (measurable_const.sub (measurable_bdot_left z)).aemeasurable
-  have hn : 0 < n := by omega
   have iY : ∀ ε : ℝ, 0 < ε → _ := fun ε hε ↦
-    integrable_sing hz hn hYm (fun ζ h h' ↦ (hC ζ h h').1) hε
+    integrable_sing hz hYm (fun ζ h h' ↦ (hC ζ h h').1) hε
   have iX : ∀ ε : ℝ, 0 < ε → _ := fun ε hε ↦
-    integrable_sing hz hn hXm (fun ζ h h' ↦ (hC ζ h h').2) hε
+    integrable_sing hz hXm (fun ζ h h' ↦ (hC ζ h h').2) hε
   exact ⟨fun β hβ ↦ integrable_weight hrm hAm hYm (dlt_pos hz) hr hA iY hβ,
     fun β hβ ↦ integrable_weight hrm hAm hXm (dlt_pos hz) hr hA iX hβ,
     analyticOnNhd_weight hrm hAm hYm (dlt_pos hz) hr hA iY,
@@ -312,7 +311,7 @@ theorem family_props (hJ : #J < n) (k : ℕ) :
 /-- The integral (5.3) converges absolutely. -/
 theorem integrableOn_iInt (hJ : #J < n) (hβ : 0 < β) :
     IntegrableOn (iInt β g z J) (dom (rhoBall n)) := by
-  have hF := fun k ↦ family_props hz hm hg hJ k
+  have hF := fun k ↦ family_props (J := J) hz hm hg k
   have h : IntegrableOn (fun ζ ↦
       ∑ k ∈ range (n - #J - 1 + 1), (jc (n - #J - 1) (-n) k β : ℂ) *
         (wgt z β ζ * gY g z J k ζ) -
@@ -325,10 +324,12 @@ theorem integrableOn_iInt (hJ : #J < n) (hβ : 0 < β) :
   exact (iInt_expand hβ hz (mem_dom_iff.1 hζ) hJ).symm
 
 /-- **The operator (5.3) is real analytic in the weight.** -/
-theorem analyticOnNhd_opKInt (hJ : #J < n) :
-    AnalyticOnNhd ℝ (fun β ↦ opKInt β g J z) (Ioi 0) := by
-  have hF := fun k ↦ family_props hz hm hg hJ k
-  have hJu : J ≠ Finset.univ := fun h ↦ by simp [h] at hJ
+theorem analyticOnNhd_opKInt : AnalyticOnNhd ℝ (fun β ↦ opKInt β g J z) (Ioi 0) := by
+  by_cases hJu : J = Finset.univ
+  · simp only [opKInt, hJu, ite_true]
+    exact analyticOnNhd_const
+  have hJ : #J < n := by simpa using (card_lt_iff_ne_univ J).2 hJu
+  have hF := fun k ↦ family_props (J := J) hz hm hg k
   have h : AnalyticOnNhd ℝ (fun β ↦
       ∑ k ∈ range (n - #J - 1 + 1), (jc (n - #J - 1) (-n) k β : ℂ) *
         (∫ ζ in dom (rhoBall n), wgt z β ζ * gY g z J k ζ) -
