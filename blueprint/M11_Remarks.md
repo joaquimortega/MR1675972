@@ -76,11 +76,11 @@ and there is C with |F| ≤ C, |F'| ≤ C(1-s)^{-α} on [0,1).
 *Proof.* Analyticity: `TauCeti.analyticOnNhd_ordinaryHypergeometric`. Equation: `TauCeti.ordinaryHypergeometric_gaussEquation_of_norm_lt_one` (n+1 is not a nonpositive integer), a+b+1 = α+n+1.
 On [0,1/2] F, F' are continuous on a compact set and (1-s)^{-α} ≥ 1. On [1/2,1) use `energy_le`.
 
-`energy_le`. Let 0<α<1, c ≥ 0, κ real, s(1-s)F'' + (c-(c+α)s)F' = κF on [1/2,1). Then F² + Φ² is bounded there, Φ = (1-s)^αF'.
+`energy_le`. Let 0<α<1, c and κ real, s(1-s)F'' + (c-(c+α)s)F' = κF on [1/2,1). Then F² + Φ² is bounded there, Φ = (1-s)^αF'.
 *Proof.* Φ' = (1-s)^αF'' - α(1-s)^{α-1}F'. Multiply by s and use the equation with b = (1-s)^{α-1}, (1-s)^α = b(1-s):
 sΦ' = b(κF - (c-(c+α)s)F') - αsbF' = b(κF - c(1-s)F') = bκF - cΦ. Put a = (1-s)^{-α}; F' = aΦ. With E = F²+Φ²,
-  E' = 2FΦa + 2Φ(bκF - cΦ)/s ≤ aE + 2|κ|bE,
-because 2FΦ ≤ E, 1/s ≤ 2, -2cΦ²/s ≤ 0. Let G(s) = -(1-s)^{1-α}/(1-α) - 2|κ|(1-s)^α/α, so G' = a + 2|κ|b and G ≤ 0. Then (Ee^{-G})' ≤ 0
+  E' = 2FΦa + 2Φ(bκF - cΦ)/s ≤ (a + 2|κ|b + 4|c|)E,
+because 2FΦ ≤ E, 1/s ≤ 2, -2cΦ²/s ≤ 4|c|E. Let G(s) = -(1-s)^{1-α}/(1-α) - 2|κ|(1-s)^α/α - 4|c|(1-s), so G' = a + 2|κ|b + 4|c| and G ≤ 0. Then (Ee^{-G})' ≤ 0
 (`antitoneOn_of_deriv_nonpos`), hence E(s) ≤ E(s)e^{-G(s)} ≤ E(1/2)e^{-G(1/2)}. The bounds on F, F' follow from |x| ≤ 1+x². This needs no asymptotics of ₂F₁ at 1 and no connection coefficient.
 
 ### 1.3 `RadialForm.lean`: the form
@@ -252,7 +252,7 @@ theorem density_top (hρ : IsDefining ρ) (α : ℝ) (hz : z ∈ dom ρ)
 theorem hasDerivAt_one_sub_rpow (β : ℝ) {s : ℝ} (hs : s < 1) :
     HasDerivAt (fun s : ℝ ↦ (1 - s) ^ β) (-β * (1 - s) ^ (β - 1)) s
 
-theorem energy_le (hα0 : 0 < α) (hα1 : α < 1) (hc : 0 ≤ c)
+theorem energy_le (hα0 : 0 < α) (hα1 : α < 1)
     (hF : ∀ s ∈ Ico (1 / 2 : ℝ) 1, HasDerivAt F (deriv F s) s)
     (hF' : ∀ s ∈ Ico (1 / 2 : ℝ) 1, HasDerivAt (deriv F) (deriv (deriv F) s) s)
     (ode : ∀ s ∈ Ico (1 / 2 : ℝ) 1,

@@ -35,19 +35,75 @@ theorem hasDerivAt_one_sub_rpow (β : ℝ) {s : ℝ} (hs : s < 1) :
   rw [← e]
   exact h
 
+/-- The derivative of the weighted energy in `energy_le` is nonpositive. Here `x`, `y`, `z` are the
+values of `F`, `F'`, `F''` at `s`. -/
+private theorem energy_deriv_nonpos {α c κ s x y z : ℝ} (hs0 : 1 / 2 ≤ s) (hs1 : s < 1)
+    (ode : s * (1 - s) * z + (c - (c + α) * s) * y = κ * x) :
+    2 * x * y + 2 * ((1 - s) ^ α * y) * (-α * (1 - s) ^ (α - 1) * y + (1 - s) ^ α * z) -
+      (x ^ 2 + ((1 - s) ^ α * y) ^ 2) *
+        ((1 - s) ^ (-α) + 2 * |κ| * (1 - s) ^ (α - 1) + 4 * |c|) ≤ 0 := by
+  have h1 : 0 < 1 - s := by linarith
+  have h0 : 0 < s := by linarith
+  have hp : (1 - s) ^ α = (1 - s) ^ (α - 1) * (1 - s) := by
+    rw [← Real.rpow_add_one h1.ne', sub_add_cancel]
+  have hq : (1 - s) ^ (-α) * (1 - s) ^ α = 1 := by
+    rw [← Real.rpow_add h1]; simp
+  set a := (1 - s) ^ (-α)
+  set b := (1 - s) ^ (α - 1)
+  set Φ := (1 - s) ^ α * y
+  set E := x ^ 2 + Φ ^ 2 with hE
+  have ha : 0 < a := Real.rpow_pos_of_pos h1 _
+  have hb : 0 < b := Real.rpow_pos_of_pos h1 _
+  have e1 : y = a * Φ := by simp only [Φ]; rw [← mul_assoc, hq, one_mul]
+  have e2 : -α * b * y + (1 - s) ^ α * z = b * (κ * x) / s - c * Φ / s := by
+    rw [← sub_div, eq_div_iff h0.ne']
+    simp only [Φ]
+    linear_combination b * ode + (s * z + c * y) * hp
+  have e3 : 2 * x * y = 2 * x * Φ * a := by rw [e1]; ring
+  rw [e2, e3]
+  have i1 : 2 * x * Φ ≤ E := by
+    have := sq_nonneg (x - Φ); rw [hE]; nlinarith
+  have j2 : 1 / s ≤ 2 := by rw [div_le_iff₀ h0]; linarith
+  have i2 : 2 * Φ * (κ * x) / s ≤ E * (2 * |κ|) := by
+    have j1 : |2 * Φ * x| ≤ E := by
+      rw [abs_le, hE]
+      constructor <;> nlinarith [sq_nonneg (x - Φ), sq_nonneg (x + Φ)]
+    calc 2 * Φ * (κ * x) / s ≤ |2 * Φ * (κ * x) / s| := le_abs_self _
+      _ = |2 * Φ * x| * |κ| * (1 / s) := by
+          rw [abs_div, abs_of_pos h0, show 2 * Φ * (κ * x) = 2 * Φ * x * κ by ring, abs_mul]
+          ring
+      _ ≤ E * |κ| * 2 := by gcongr
+      _ = _ := by ring
+  have i3 : -(2 * Φ * (c * Φ) / s) ≤ E * (4 * |c|) := by
+    have j1 : Φ * Φ ≤ E := by rw [hE]; nlinarith [sq_nonneg x]
+    calc -(2 * Φ * (c * Φ) / s) = -c * (2 * (Φ * Φ) * (1 / s)) := by ring
+      _ ≤ |c| * (2 * (Φ * Φ) * (1 / s)) :=
+          mul_le_mul_of_nonneg_right (neg_le_abs c)
+            (mul_nonneg (mul_nonneg zero_le_two (mul_self_nonneg Φ)) (one_div_pos.2 h0).le)
+      _ ≤ |c| * (2 * E * 2) := by gcongr
+      _ = _ := by ring
+  have i1' := mul_le_mul_of_nonneg_right i1 ha.le
+  have i2' := mul_le_mul_of_nonneg_right i2 hb.le
+  have : 2 * Φ * (b * (κ * x) / s - c * Φ / s) =
+      2 * Φ * (κ * x) / s * b - 2 * Φ * (c * Φ) / s := by ring
+  rw [this]
+  linarith
+
 /-- The Gronwall estimate on `[1/2, 1)`. -/
-theorem energy_le (hα0 : 0 < α) (hα1 : α < 1) (hc : 0 ≤ c)
+theorem energy_le (hα0 : 0 < α) (hα1 : α < 1)
     (hF : ∀ s ∈ Ico (1 / 2 : ℝ) 1, HasDerivAt F (deriv F s) s)
     (hF' : ∀ s ∈ Ico (1 / 2 : ℝ) 1, HasDerivAt (deriv F) (deriv (deriv F) s) s)
     (ode : ∀ s ∈ Ico (1 / 2 : ℝ) 1,
       s * (1 - s) * deriv (deriv F) s + (c - (c + α) * s) * deriv F s = κ * F s) :
     ∃ C, ∀ s ∈ Ico (1 / 2 : ℝ) 1, F s ^ 2 + ((1 - s) ^ α * deriv F s) ^ 2 ≤ C := by
-  set G : ℝ → ℝ := fun s ↦ -(1 - s) ^ (1 - α) / (1 - α) - 2 * |κ| * (1 - s) ^ α / α
+  set G : ℝ → ℝ := fun s ↦
+    -(1 - s) ^ (1 - α) / (1 - α) - 2 * |κ| * (1 - s) ^ α / α - 4 * |c| * (1 - s)
   set E : ℝ → ℝ := fun s ↦ F s ^ 2 + ((1 - s) ^ α * deriv F s) ^ 2
-  have hG : ∀ s < 1, HasDerivAt G ((1 - s) ^ (-α) + 2 * |κ| * (1 - s) ^ (α - 1)) s := by
+  have hG : ∀ s < 1, HasDerivAt G ((1 - s) ^ (-α) + 2 * |κ| * (1 - s) ^ (α - 1) + 4 * |c|) s := by
     intro s hs
-    have h1 := ((hasDerivAt_one_sub_rpow (1 - α) hs).neg.div_const (1 - α)).sub
-      (((hasDerivAt_one_sub_rpow α hs).const_mul (2 * |κ|)).div_const α)
+    have h1 := (((hasDerivAt_one_sub_rpow (1 - α) hs).neg.div_const (1 - α)).sub
+      (((hasDerivAt_one_sub_rpow α hs).const_mul (2 * |κ|)).div_const α)).sub
+      (((hasDerivAt_id' s).const_sub 1).const_mul (4 * |c|))
     have h2 : 1 - α ≠ 0 := by linarith
     convert h1 using 1
     rw [show 1 - α - 1 = -α by ring]
@@ -56,7 +112,7 @@ theorem energy_le (hα0 : 0 < α) (hα1 : α < 1) (hc : 0 ≤ c)
   have hE : ∀ s ∈ Ico (1 / 2 : ℝ) 1, HasDerivAt (fun s ↦ E s * Real.exp (-G s))
       ((2 * F s * deriv F s + 2 * ((1 - s) ^ α * deriv F s) *
         (-α * (1 - s) ^ (α - 1) * deriv F s + (1 - s) ^ α * deriv (deriv F) s) -
-        E s * ((1 - s) ^ (-α) + 2 * |κ| * (1 - s) ^ (α - 1))) * Real.exp (-G s)) s := by
+        E s * ((1 - s) ^ (-α) + 2 * |κ| * (1 - s) ^ (α - 1) + 4 * |c|)) * Real.exp (-G s)) s := by
     intro s hs
     have h1 := (((hF s hs).pow 2).add (((hasDerivAt_one_sub_rpow α hs.2).mul (hF' s hs)).pow 2)).mul
       (hG s hs.2).neg.exp
@@ -64,61 +120,15 @@ theorem energy_le (hα0 : 0 < α) (hα1 : α < 1) (hc : 0 ≤ c)
     simp only [E, Pi.mul_apply, Pi.add_apply, Pi.pow_apply, Pi.neg_apply]
     norm_num
     ring
-  have hneg : ∀ s ∈ Ico (1 / 2 : ℝ) 1, 2 * F s * deriv F s + 2 * ((1 - s) ^ α * deriv F s) *
-      (-α * (1 - s) ^ (α - 1) * deriv F s + (1 - s) ^ α * deriv (deriv F) s) -
-        E s * ((1 - s) ^ (-α) + 2 * |κ| * (1 - s) ^ (α - 1)) ≤ 0 := by
-    intro s hs
-    have h1 : 0 < 1 - s := by linarith [hs.2]
-    have h0 : 0 < s := by linarith [hs.1]
-    have hp : (1 - s) ^ α = (1 - s) ^ (α - 1) * (1 - s) := by
-      rw [← Real.rpow_add_one h1.ne', sub_add_cancel]
-    have hq : (1 - s) ^ (-α) * (1 - s) ^ α = 1 := by
-      rw [← Real.rpow_add h1]; simp
-    set a := (1 - s) ^ (-α)
-    set b := (1 - s) ^ (α - 1)
-    set Φ := (1 - s) ^ α * deriv F s
-    have ha : 0 < a := Real.rpow_pos_of_pos h1 _
-    have hb : 0 < b := Real.rpow_pos_of_pos h1 _
-    have e1 : deriv F s = a * Φ := by simp only [Φ]; rw [← mul_assoc, hq, one_mul]
-    have e2 : -α * b * deriv F s + (1 - s) ^ α * deriv (deriv F) s =
-        b * (κ * F s) / s - c * Φ / s := by
-      have := ode s hs
-      rw [← sub_div, eq_div_iff h0.ne']
-      simp only [Φ]
-      linear_combination b * this + (s * deriv (deriv F) s + c * deriv F s) * hp
-    rw [e2]
-    have e3 : 2 * F s * deriv F s = 2 * F s * Φ * a := by rw [e1]; ring
-    rw [e3]
-    have i1 : 2 * F s * Φ ≤ E s := by
-      have := sq_nonneg (F s - Φ); simp only [E]; nlinarith
-    have i2 : 2 * Φ * (κ * F s) / s ≤ E s * (2 * |κ|) := by
-      have j1 : |2 * Φ * F s| ≤ E s := by
-        rw [abs_le]; simp only [E]
-        constructor <;> nlinarith [sq_nonneg (F s - Φ), sq_nonneg (F s + Φ)]
-      have j2 : 1 / s ≤ 2 := by rw [div_le_iff₀ h0]; linarith [hs.1]
-      calc 2 * Φ * (κ * F s) / s ≤ |2 * Φ * (κ * F s) / s| := le_abs_self _
-        _ = |2 * Φ * F s| * |κ| * (1 / s) := by
-            rw [abs_div, abs_of_pos h0, show 2 * Φ * (κ * F s) = 2 * Φ * F s * κ by ring, abs_mul]
-            ring
-        _ ≤ E s * |κ| * 2 := by gcongr
-        _ = _ := by ring
-    have i3 : 0 ≤ 2 * Φ * (c * Φ) / s := by
-      have : 0 ≤ Φ * Φ := mul_self_nonneg _
-      have : 2 * Φ * (c * Φ) = 2 * c * (Φ * Φ) := by ring
-      rw [this]; positivity
-    have i1' := mul_le_mul_of_nonneg_right i1 ha.le
-    have i2' := mul_le_mul_of_nonneg_right i2 hb.le
-    have : 2 * Φ * (b * (κ * F s) / s - c * Φ / s) =
-        2 * Φ * (κ * F s) / s * b - 2 * Φ * (c * Φ) / s := by ring
-    rw [this]
-    linarith
   have hanti : AntitoneOn (fun s ↦ E s * Real.exp (-G s)) (Ico (1 / 2 : ℝ) 1) := by
     refine antitoneOn_of_deriv_nonpos (convex_Ico _ _)
       (fun s hs ↦ (hE s hs).continuousAt.continuousWithinAt)
       (fun s hs ↦ (hE s (interior_subset hs)).differentiableAt.differentiableWithinAt)
       fun s hs ↦ ?_
     rw [(hE s (interior_subset hs)).deriv]
-    exact mul_nonpos_of_nonpos_of_nonneg (hneg s (interior_subset hs)) (Real.exp_pos _).le
+    have hs' := interior_subset hs
+    exact mul_nonpos_of_nonpos_of_nonneg (energy_deriv_nonpos hs'.1 hs'.2 (ode s hs'))
+      (Real.exp_pos _).le
   refine ⟨E (1 / 2) * Real.exp (-G (1 / 2)), fun s hs ↦ ?_⟩
   have h1 := hanti (left_mem_Ico.2 (by norm_num)) hs hs.1
   have h2 : 0 < 1 - s := by linarith [hs.2]
@@ -126,6 +136,7 @@ theorem energy_le (hα0 : 0 < α) (hα1 : α < 1) (hc : 0 ≤ c)
     have : 0 < 1 - α := by linarith
     have k2 : 0 ≤ (1 - s) ^ (1 - α) / (1 - α) := by positivity
     have k3 : 0 ≤ 2 * |κ| * (1 - s) ^ α / α := by positivity
+    have k4 : 0 ≤ 4 * |c| * (1 - s) := by have := h2.le; positivity
     simp only [G, neg_div]
     linarith
   calc E s = E s * 1 := (mul_one _).symm
@@ -152,7 +163,7 @@ theorem exists_radial (n q : ℕ) (hα0 : 0 < α) (hα1 : α < 1) : ∃ F : ℝ 
     linear_combination this
   refine ⟨F, hA.contDiffOn (uniqueDiffOn_Ioo _ _), ordinaryHypergeometric_zero _ _ _, ode, ?_⟩
   have sub : Ico (1 / 2 : ℝ) 1 ⊆ Ioo (-1) 1 := fun s hs ↦ ⟨by linarith [hs.1], hs.2⟩
-  obtain ⟨C₁, h1⟩ := energy_le (F := F) (κ := q * (α + n - q)) (c := n + 1) hα0 hα1 (by positivity)
+  obtain ⟨C₁, h1⟩ := energy_le (F := F) (κ := q * (α + n - q)) (c := n + 1) hα0 hα1
     (fun s hs ↦ (hA s (sub hs)).differentiableAt.hasDerivAt)
     (fun s hs ↦ (hA s (sub hs)).deriv.differentiableAt.hasDerivAt) fun s hs ↦ ode s (sub hs)
   have sub' : Icc (0 : ℝ) (1 / 2) ⊆ Ioo (-1) 1 := fun s hs ↦
