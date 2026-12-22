@@ -296,29 +296,6 @@ theorem starTerm_sub_mul (hg : ContDiff ℝ ∞ g) (hh : ContDiff ℝ ∞ h) (l 
     ← Finset.mul_sum]
   ring
 
-theorem dz_starTerm (hg : ContDiff ℝ ∞ g) (j l : Fin n) (c : ℂ) (z : Fin n → ℂ) :
-    dz j (starTerm l c g) z = starTerm l (c + 1) (dz j g) z := by
-  have h2 := contDiffAt_two hg z
-  have dg := hg.differentiable (by simp) z
-  have dd (k : Fin n) := (contDiff_infty_dz k hg).differentiable (by simp) z
-  have dE := (contDiff_eulerFn hg).differentiable (by simp) z
-  have dc : DifferentiableAt ℝ (fun w ↦ c * g w) z := dg.const_mul c
-  have dB : DifferentiableAt ℝ (fun w ↦ eulerFn g w + c * g w) z := dE.add dc
-  have dm (k : Fin n) : DifferentiableAt ℝ (fun w : Fin n → ℂ ↦ w k * dz k g w) z :=
-    (differentiableAt_apply k z).mul (dd k)
-  have dl := (contDiff_conj_coord (m := 1) l).differentiable (by simp) z
-  have e1 : dz j (starTerm l c g) z = _ :=
-    dz_add (dd l).neg (dl.mul dB)
-  have e2 : dz j (eulerFn g) z = dz j g z + eulerFn (dz j g) z := by
-    have : dz j (eulerFn g) z = _ := dz_sum _ (fun k _ ↦ dm k)
-    simp only [this, dz_mul (differentiableAt_apply _ z) (dd _), dz_coord,
-      Finset.sum_add_distrib, ite_mul, one_mul, zero_mul, Finset.sum_ite_eq, Finset.mem_univ,
-      ite_true, dz_dz_comm h2 (j := j), eulerFn]
-  rw [e1, dz_neg, dz_mul dl dB, dz_conj_coord, dz_add dE dc, dz_const_mul c dg, e2,
-    dz_dz_comm h2 (j := j) (k := l)]
-  simp only [starTerm]
-  ring
-
 theorem rot_starTerm (hg : ContDiff ℝ ∞ g) (j l : Fin n) (c : ℂ) (z : Fin n → ℂ) :
     rot j (starTerm l c g) z =
       starTerm l c (rot j g) z - (if j = l then 1 else 0) * starTerm l c g z := by
@@ -346,29 +323,6 @@ theorem rot_starTerm (hg : ContDiff ℝ ∞ g) (j l : Fin n) (c : ℂ) (z : Fin 
   by_cases e : j = l
   · subst e; simp; ring
   · simp [e, Ne.symm e]
-
-theorem lieDz_dbar_of_smooth (hf : Smooth f) (j : Fin n) : lieDz j (dbar f) = dbar (lieDz j f) := by
-  ext J z
-  have hd (l : Fin n) (I : Finset (Fin n)) :=
-    (contDiff_infty_dzbar l (hf I)).differentiable (by simp) z
-  have : lieDz j (dbar f) J z = _ := dz_sum J (fun l _ ↦ (hd l (J.erase l)).const_mul (sgn l J))
-  rw [this]
-  exact Finset.sum_congr rfl fun l _ ↦ by
-    rw [dz_const_mul _ (hd l _), dz_dzbar_comm (contDiffAt_two (hf _) z)]; rfl
-
-/-- **Proposition 3.2** on globally smooth forms. -/
-theorem lieDz_dbarStarBall_of_smooth (hf : Smooth f) (j : Fin n) (α : ℝ) :
-    lieDz j (dbarStarBall α f) = dbarStarBall (α + 1) (lieDz j f) := by
-  ext J z
-  have hd (l : Fin n) (c : ℂ) (I : Finset (Fin n)) :=
-    (contDiff_starTerm (hf I) l c).differentiable (by simp) z
-  have : lieDz j (dbarStarBall α f) J z = ∑ l ∈ Jᶜ,
-      dz j (fun w ↦ sgn l J * starTerm l (α + n - (#J + 1)) (f (insert l J)) w) z :=
-    dz_sum Jᶜ (fun l _ ↦ (hd l (α + n - (#J + 1)) (insert l J)).const_mul (sgn l J))
-  rw [this, dbarStarBall_eq]
-  refine Finset.sum_congr rfl fun l _ ↦ ?_
-  rw [dz_const_mul _ (hd l _ _), dz_starTerm (hf _)]
-  congr 2; push_cast; ring
 
 /-- `L_j` commutes with `∂̄`. -/
 theorem lieRot_dbar_of_smooth (hf : Smooth f) (j : Fin n) :
@@ -415,15 +369,6 @@ theorem lieRot_dbarStarBall_of_smooth (hf : Smooth f) (j : Fin n) (α : ℝ) :
   by_cases e : j = l
   · subst e; simp [hl]
   · by_cases hj : j ∈ J <;> simp [e, hj]; ring
-
-theorem lieDz_boxBall_of_smooth (hf : Smooth f) (j : Fin n) (α : ℝ) :
-    lieDz j (boxBall α f) = boxBall (α + 1) (lieDz j f) := by
-  rw [boxBall, boxBall, ← lieDz_dbar_of_smooth hf, ← lieDz_dbarStarBall_of_smooth hf,
-    ← lieDz_dbar_of_smooth (hf.dbarStarBall α),
-    ← lieDz_dbarStarBall_of_smooth hf.dbar]
-  ext J z
-  exact dz_add (((hf.dbarStarBall α).dbar J).differentiable (by simp) z)
-    ((hf.dbar.dbarStarBall α J).differentiable (by simp) z)
 
 theorem lieRot_boxBall_of_smooth (hf : Smooth f) (j : Fin n) (α : ℝ) :
     lieRot j (boxBall α f) = boxBall α (lieRot j f) := by

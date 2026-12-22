@@ -25,26 +25,14 @@ namespace CH
 
 variable {n : ℕ} {ι : Type*} {l : Filter ι}
 
-/-- The function `|z|²`. -/
-def nsq (z : Fin n → ℂ) : ℝ := ∑ j, ‖z j‖ ^ 2
-
 theorem contDiff_nsq {m : WithTop ℕ∞} : ContDiff ℝ m (nsq (n := n)) :=
   ContDiff.sum fun j _ ↦ (contDiff_norm_sq ℝ).comp (contDiff_apply ℝ (fun _ ↦ ℂ) j)
 
-/-- `|z|²` is nonnegative. -/
-theorem nsq_nonneg (z : Fin n → ℂ) : 0 ≤ nsq z := Finset.sum_nonneg fun _ _ ↦ by positivity
-
 theorem mem_domBall {z : Fin n → ℂ} : z ∈ dom (rhoBall n) ↔ nsq z < 1 := sub_neg
-
-/-- `‖z‖² ≤ |z|²`: the sup norm is at most the Euclidean norm. -/
-theorem norm_sq_le_nsq (z : Fin n → ℂ) : ‖z‖ ^ 2 ≤ nsq z := norm_sq_le_sum z
 
 /-- `|t z|² = t² |z|²` for real `t`. -/
 theorem nsq_smul (t : ℝ) (z : Fin n → ℂ) : nsq (t • z) = t ^ 2 * nsq z := by
   simp [nsq, mul_pow, Finset.mul_sum]
-
-theorem isCompact_nsq_le (R : ℝ) : IsCompact {z : Fin n → ℂ | nsq z ≤ R} :=
-  isCompact_sum_norm_sq_le R
 
 /-- `|u| < 3` if `|z| < 1` and `|z - u| < 2`. -/
 theorem nsq_lt_nine {z u : Fin n → ℂ} (hz : nsq z < 1) (hu : nsq (z - u) < 4) : nsq u < 9 := by

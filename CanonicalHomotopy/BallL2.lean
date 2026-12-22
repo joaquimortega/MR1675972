@@ -53,8 +53,7 @@ theorem ip_canonical_left (hα : 0 < α) (hf : IsPoly f) (hu : IsCanonical (rhoB
   have hρ := isDefining_rhoBall n
   obtain ⟨-, hu', p, ⟨hg, hp, hgp⟩, hup⟩ := hu
   have hv := hf.polyKstar (α := α)
-  have h1 : f = polyProj α f + dbarStarBall α (polyKstar α f) := by
-    rw [polyProj, sub_add_cancel]
+  have h1 : f = polyProj α f + dbarStarBall α (polyKstar α f) := (polyProj_add_dbarStarBall f).symm
   have h2 : ip (rhoBall n) α u (polyProj α f) = 0 :=
     hu'.2 _ (hf.polyProj.isClosedL2 hα (dbar_polyProj hα hf))
   have h3 := (hv.isAdjointDbar hα).2.2 u p hu'.1 hp.1 hup

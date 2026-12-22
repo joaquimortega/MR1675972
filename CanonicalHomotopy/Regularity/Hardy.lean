@@ -49,31 +49,35 @@ theorem rp_le_one (z : Fin n → ℂ) : rp z ≤ 1 := by
   have : 0 ≤ ∑ j, ‖z j‖ ^ 2 := Finset.sum_nonneg fun _ _ ↦ by positivity
   simp only [rhoBall]; linarith
 
+/-- The function `|z|²`. -/
+def nsq (z : Fin n → ℂ) : ℝ := ∑ j, ‖z j‖ ^ 2
+
+/-- `|z|²` is nonnegative. -/
+theorem nsq_nonneg (z : Fin n → ℂ) : 0 ≤ nsq z := Finset.sum_nonneg fun _ _ ↦ by positivity
+
 /-- `‖z‖² ≤ |z|²`: the sup norm is at most the Euclidean norm. -/
-theorem norm_sq_le_sum (z : Fin n → ℂ) : ‖z‖ ^ 2 ≤ ∑ j, ‖z j‖ ^ 2 := by
-  have h0 : 0 ≤ ∑ j, ‖z j‖ ^ 2 := Finset.sum_nonneg fun _ _ ↦ by positivity
-  have h : ‖z‖ ≤ √(∑ j, ‖z j‖ ^ 2) := by
+theorem norm_sq_le_nsq (z : Fin n → ℂ) : ‖z‖ ^ 2 ≤ nsq z := by
+  have h : ‖z‖ ≤ √(nsq z) := by
     rw [pi_norm_le_iff_of_nonneg (Real.sqrt_nonneg _)]
     exact fun j ↦ Real.le_sqrt_of_sq_le
       (Finset.single_le_sum (f := fun j ↦ ‖z j‖ ^ 2) (fun _ _ ↦ by positivity) (Finset.mem_univ j))
-  calc _ ≤ √(∑ j, ‖z j‖ ^ 2) ^ 2 := pow_le_pow_left₀ (norm_nonneg _) h 2
-    _ = _ := Real.sq_sqrt h0
+  calc _ ≤ √(nsq z) ^ 2 := pow_le_pow_left₀ (norm_nonneg _) h 2
+    _ = _ := Real.sq_sqrt (nsq_nonneg z)
 
 /-- The closed balls `{|z|² ≤ R}` are compact. -/
-theorem isCompact_sum_norm_sq_le (R : ℝ) :
-    IsCompact {z : Fin n → ℂ | ∑ j, ‖z j‖ ^ 2 ≤ R} := by
+theorem isCompact_nsq_le (R : ℝ) : IsCompact {z : Fin n → ℂ | nsq z ≤ R} := by
   refine Metric.isCompact_of_isClosed_isBounded
-    (isClosed_le (by fun_prop) continuous_const)
+    (isClosed_le (by unfold nsq; fun_prop) continuous_const)
     ((Metric.isBounded_closedBall (x := 0) (r := √R)).subset fun z hz ↦ ?_)
   rw [mem_closedBall_zero_iff]
-  exact Real.le_sqrt_of_sq_le ((norm_sq_le_sum z).trans hz)
+  exact Real.le_sqrt_of_sq_le ((norm_sq_le_nsq z).trans hz)
 
 /-- The closed ball, `{|z|² ≤ 1}`. -/
 def cball (n : ℕ) : Set (Fin n → ℂ) := {z | rhoBall n z ≤ 0}
 
 theorem isCompact_cball : IsCompact (cball n) := by
-  have : cball n = {z | ∑ j, ‖z j‖ ^ 2 ≤ 1} := Set.ext fun _ ↦ sub_nonpos
-  rw [this]; exact isCompact_sum_norm_sq_le 1
+  have : cball n = {z | nsq z ≤ 1} := Set.ext fun _ ↦ sub_nonpos
+  rw [this]; exact isCompact_nsq_le 1
 
 theorem ball_subset : dom (rhoBall n) ⊆ cball n :=
   fun z (hz : rhoBall n z < 0) ↦ show rhoBall n z ≤ 0 from hz.le
