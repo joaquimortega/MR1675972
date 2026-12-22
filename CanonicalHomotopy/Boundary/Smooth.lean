@@ -12,7 +12,7 @@ public import CanonicalHomotopy.Boundary.Fibre
 # Proposition 4.2: smoothness
 
 `f` is smooth up to the boundary if and only if `f̃|_b` is smooth; see
-`blueprint/M12_Boundary.md`, section 11.
+`blueprint/M12_Boundary.md`, section 12.
 -/
 
 @[expose] public noncomputable section
