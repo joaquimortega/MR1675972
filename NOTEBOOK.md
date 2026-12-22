@@ -142,8 +142,9 @@ For n = q = 1 this is the example of the paper. Checked: H; C(d_box), exact recu
 **N-44** p. 257, typo (4 places). f|_b for a form on D should be f̃|_b: "then clearly f|_b ∈ 𝓔ᵇ_*(∂D̃)", "f|_b is bounded if and only if", "if and only if f|_b ∈ L²_b(∂D̃)", and
 "clear that f̃ ∈ 𝓔ᵇ_*(∂D̃)" (f̃|_b).
 
-**N-45** pp. 257–258, gap. Prop. 4.2, smoothness: proved only for n = 1, D the disc ("for simplicity"). In general use collar coordinates (x,t) ∈ ∂D×[0,δ), w = √t e^{iθ}, and Whitney's theorem on even functions with
-parameters. "Clearly b(z) is smooth on D̄" needs the same theorem (b smooth on ∂D̃ and invariant ⇒ b = v(x,|w|²), v smooth). Checked: H.
+**N-45** pp. 257–258, gap. Prop. 4.2, smoothness: proved only for n = 1, D the disc ("for simplicity"), and "clearly b(z) is smooth on D̄" needs an argument too. Correction to use: for every D and n, without collar
+coordinates and without Whitney's theorem on even functions: the means ∫∫_{|τ|=1} τ^m c(z,√(−λρ) τ)|dτ|dκ(λ), m even, of a smooth c are smooth on D̄, because their first derivatives are means of the same kind of derivatives of c.
+The coefficients of b and a are such means of the coefficients of Φ and of their first derivatives. Details in `blueprint/M12_Boundary.md`, sections 11 and 12. Checked: H (twice).
 
 **N-46** p. 257, clarification. In Φ = w dw̄∧a+b the coefficient a may be singular at w = 0 (a = c/w for a smooth coefficient c of dw̄); this is the source of the loss of half a unit. Checked: H.
 
