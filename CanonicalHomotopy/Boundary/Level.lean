@@ -24,6 +24,20 @@ namespace CH
 
 variable {n : ℕ} {ρ : (Fin n → ℂ) → ℝ}
 
+/-! ## Symmetric second derivatives -/
+
+/-- `∑ dz̄_j ∧ dz̄_k ∧ V_{jk} = 0` for symmetric `V`: the algebra behind `∂̄² = 0`. -/
+theorem sum_wedge_wedge_eq_zero {V : Fin n → Fin n → Finset (Fin n) → ℂ}
+    (hV : ∀ j k, V j k = V k j) :
+    ∑ j, ∑ k, wedge (Pi.single j 1) (wedge (Pi.single k 1) (V j k)) = 0 := by
+  refine self_eq_neg.1 ?_
+  conv_lhs => rw [Finset.sum_comm]
+  rw [← Finset.sum_neg_distrib]
+  refine Finset.sum_congr rfl fun j _ ↦ ?_
+  rw [← Finset.sum_neg_distrib]
+  refine Finset.sum_congr rfl fun k _ ↦ ?_
+  rw [wedge_wedge, hV k j]
+
 /-! ## The circle -/
 
 theorem measurable_exp_mul_I : Measurable fun θ : ℝ ↦ Complex.exp (θ * Complex.I) := by

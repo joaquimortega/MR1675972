@@ -25,6 +25,12 @@ variable {n : ℕ} {ρ : (Fin n → ℂ) → ℝ} {f g h u v p : Form n}
 
 variable {F G : Form (n + 1)} {φ : (Fin (n + 1) → ℂ) → ℂ}
 
+/-- `-ρ |f|² + |∂̄ρ ∧ f|²` is controlled by the integrand of the norm of `L²_1`. -/
+theorem exists_sq_norm_le_density (hρ : IsDefining ρ) :
+    ∃ C, ∀ z ∈ dom ρ, ∀ (f : Form n) (J : Finset (Fin n)),
+      -ρ z * ‖f J z‖ ^ 2 + ‖tang ρ f z J‖ ^ 2 ≤ C * ‖density ρ 1 f f z‖ := by
+  sorry
+
 /-! ## Cutting off at the boundary -/
 
 /-- `∂̄(∂̄ρ ∧ u) = -∂̄ρ ∧ ∂̄u`. -/
