@@ -99,6 +99,7 @@ theorem space_memLp_top (hρ : IsDefining ρ) {G : (Fin n → ℂ) → ℂ}
 def space_coeff (ρ : (Fin n → ℂ) → ℝ) (I J : Finset (Fin n)) (x : Fin n → ℂ) : ℂ :=
   gramMatrix (betaMatrix ρ x)⁻¹ I J * (2 ^ n * (betaMatrix ρ x).det)
 
+/-- The integrand of `(f, g)_b` as a sum over the coefficients of `∂̄ρ ∧ f` and `∂̄ρ ∧ g`. -/
 theorem space_densityB_eq_sum (ρ : (Fin n → ℂ) → ℝ) (f g : Form n) (x : Fin n → ℂ) :
     densityB ρ f g x =
       ∑ I, ∑ J, space_coeff ρ I J x * (tang ρ f x I * conj (tang ρ g x J)) := by
@@ -107,6 +108,7 @@ theorem space_densityB_eq_sum (ρ : (Fin n → ℂ) → ℝ) (f g : Form n) (x :
   rw [sum_mul]
   exact sum_congr rfl fun J _ ↦ by rw [space_coeff]; ring
 
+/-- The coefficients of the integrand are continuous up to the boundary. -/
 theorem space_continuousOn_coeff (hρ : IsDefining ρ) (I J : Finset (Fin n)) :
     ContinuousOn (space_coeff ρ I J) (closure (dom ρ)) := by
   intro x hx
