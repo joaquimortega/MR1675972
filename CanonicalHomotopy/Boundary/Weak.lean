@@ -1026,8 +1026,8 @@ private theorem weak_integral_fibreForm_mul (hρ : IsDefining ρ) (H : Form (n +
   have hH' := (memL2B_rhoUp_iff hρ).1 hH
   have hfin' := isFiniteMeasure_fibProd hρ
   obtain ⟨C, hC⟩ := exists_sq_norm_le_density hρ
-  obtain ⟨B, hB⟩ := (weak_isTest_div_rho hρ hξ).1.2.1.exists_bound_of_continuous (
-    weak_isTest_div_rho hρ hξ).1.1.continuous
+  have hξ' := (weak_isTest_div_rho hρ hξ).1
+  obtain ⟨B, hB⟩ := hξ'.2.1.exists_bound_of_continuous hξ'.1.continuous
   obtain ⟨T, hT⟩ := (isCompact_closure_dom hρ).exists_bound_of_continuousOn
     hρ.contDiff.continuous.continuousOn
   have hi : Integrable (fun q ↦ fibreForm ρ H q.1 q.2 K * ξ q.1) (fibProd ρ) := by
