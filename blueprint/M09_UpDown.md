@@ -658,7 +658,7 @@ theorem formInner_integral_right {G : Matrix (Fin n) (Fin n) ℂ} {ν : Measure 
 theorem exists_formInner_eq_apply {G : Matrix (Fin n) (Fin n) ℂ} (hG : G.PosDef)
     (J : Finset (Fin n)) : ∃ e, ∀ v, formInner G v e = v J
 
-theorem two_re_formInner_le {G : Matrix (Fin n) (Fin n) ℂ} (hG : G.PosDef)
+theorem two_re_formInner_le {G : Matrix (Fin n) (Fin n) ℂ} (hG : G.PosSemidef)
     (v w : Finset (Fin n) → ℂ) :
     2 * (formInner G v w).re ≤ (formInner G v v).re + (formInner G w w).re
 

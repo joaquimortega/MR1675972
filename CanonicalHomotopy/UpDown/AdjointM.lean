@@ -50,10 +50,10 @@ theorem exists_formInner_eq_apply {G : Matrix (Fin n) (Fin n) ℂ} (hG : G.PosDe
     Matrix.one_mulVec, dotProduct_single, mul_one]
 
 /-- `2 Re ⟨v, w⟩ ≤ |v|² + |w|²`. -/
-theorem two_re_formInner_le {G : Matrix (Fin n) (Fin n) ℂ} (hG : G.PosDef)
+theorem two_re_formInner_le {G : Matrix (Fin n) (Fin n) ℂ} (hG : G.PosSemidef)
     (v w : Finset (Fin n) → ℂ) :
     2 * (formInner G v w).re ≤ (formInner G v v).re + (formInner G w w).re := by
-  have h := (Complex.le_def.1 (formInner_self_nonneg hG.posSemidef (v - w))).1
+  have h := (Complex.le_def.1 (formInner_self_nonneg hG (v - w))).1
   rw [formInner_sub_left, formInner_sub_right, formInner_sub_right,
     ← formInner_conj_symm hG.isHermitian v w] at h
   simp only [Complex.zero_re, Complex.sub_re, Complex.conj_re] at h
@@ -79,7 +79,7 @@ theorem exists_norm_apply_le {G : Matrix (Fin n) (Fin n) ℂ} (hG : G.PosDef)
         exact h1
       · field_simp
         exact h1
-  have h := two_re_formInner_le hG (u • v) e
+  have h := two_re_formInner_le hG.posSemidef (u • v) e
   rw [he, formInner_smul_left, formInner_smul_right, ← mul_assoc, hu, one_mul, Pi.smul_apply,
     smul_eq_mul, hu', Complex.ofReal_re] at h
   linarith [norm_nonneg (v J)]
@@ -103,7 +103,7 @@ theorem formInner_mean_le {G : Matrix (Fin n) (Fin n) ℂ} (hG : G.PosDef) {ν :
   have h4 : ∫ τ, 2 * (formInner G V (m τ)).re ∂ν ≤
       ∫ τ, ((formInner G V V).re + (formInner G (m τ) (m τ)).re) ∂ν :=
     integral_mono (h2.re.const_mul 2) ((integrable_const _).add hi.re)
-      fun τ ↦ two_re_formInner_le hG V (m τ)
+      fun τ ↦ two_re_formInner_le hG.posSemidef V (m τ)
   have h5 : ∫ τ, (formInner G V (m τ)).re ∂ν = (formInner G V V).re := by
     rw [← hV] at h3
     rw [← h3]
@@ -127,7 +127,7 @@ theorem formInner_fibreForm_le (hρ : IsDefining ρ) (g : Form (n + 1)) {z : Fin
   have hx := rhoUp_snoc_sqrt_neg hz hτ
   have h1 := formInner_lift_eq hρ m g hz hτ
   have h2 := formInner_lift_eq hρ m (lift m) hz hτ
-  have h3 := two_re_formInner_le ((posDef_omegaMatrix hρ.rhoUp hx).inv)
+  have h3 := two_re_formInner_le (posDef_omegaMatrix hρ.rhoUp hx).inv.posSemidef
     (lift m · (Fin.snoc z ((√(-ρ z) : ℂ) * τ))) (g · (Fin.snoc z ((√(-ρ z) : ℂ) * τ)))
   rw [h1, h2, fibreForm_lift] at h3
   simp only [hm] at h3
