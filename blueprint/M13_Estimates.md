@@ -448,7 +448,7 @@ Depends on nothing in M13 except `Basic`. r = 1−nsq ζ. The library integrates
 theorem Gamma_sq_le {a x y : ℝ} (hx : 0 < x) (hy : 0 < y) (h : x + y = 2 * a) :
     Real.Gamma a ^ 2 ≤ Real.Gamma x * Real.Gamma y
 ```
-`Real.convexOn_log_Gamma.2 hx hy` with weights 1/2, 1/2 at (x+y)/2 = a: 2 log Γ(a) ≤ log Γ(x)+log Γ(y). Exponentiate (`Real.Gamma_pos_of_pos`, `Real.log_mul`, `Real.log_le_log_iff`).
+For x ≤ y this is `Gamma_add_mul_Gamma_add_le` with ℓ = c = a−x (next item); the general case follows by symmetry.
 #### `Gamma_add_mul_Gamma_add_le`
 ```lean
 theorem Gamma_add_mul_Gamma_add_le {x ℓ c : ℝ} (hx : 0 < x) (hℓ : 0 ≤ ℓ) (hc : 0 ≤ c) :
@@ -460,7 +460,7 @@ If ℓ+c = 0, equality. Otherwise, with θ = c/(ℓ+c), x+ℓ = θx+(1−θ)(x+�
 theorem tendsto_Gamma_ratio {a : ℝ} (ha : 0 < a) :
     Tendsto (fun k : ℕ ↦ Real.Gamma (k + a) / (Real.Gamma k * (k : ℝ) ^ a)) atTop (𝓝 1)
 ```
-`Real.GammaSeq a m` = m^a m!/∏_{j≤m}(a+j) and Γ(a+(m+1)) = (∏_{j≤m}(a+j))Γ(a) (`Gamma_add_nat`, ascPochhammer as a product), so Γ(m+1+a)/(m! m^a) = Γ(a)/GammaSeq a m → 1 (`Real.GammaSeq_tendsto_Gamma`, Γ(a) ≠ 0). Put k = m+1 (`Filter.tendsto_add_atTop_iff_nat 1`): Γ(k) = m! (`Real.Gamma_nat_eq_factorial`) and (m/(m+1))^a → 1.
+Γ(x+1)/Γ(x+a) ∼ x^{1−a} (`Real.isEquivalent_Gamma_add_one_div_Gamma_add`, Tau Ceti), and Γ(x+1) = xΓ(x). Put x = k.
 #### `summable_gamma_series`
 ```lean
 theorem summable_gamma_series (hn : 0 < n) {L : ℝ} (hL : 0 < L) :
@@ -706,7 +706,7 @@ basisForm J is supported on degree #J. `Kernel.wedge_eq_zero_of_card` for the fi
 theorem IsBidegree.opK (hα : 0 < α) (hf : PQSmooth f) (h : IsBidegree p (q + 1) f) :
     IsBidegree p q (opK α f)
 ```
-Let #I ≠ p or #J ≠ q; show opK α f I J z = 0 for all z. Outside the closed ball it is 0 by definition (`simp [opK, hz]`). On the ball it is 0 a.e.: `opK_ae_eq_opKInt` is in T5, so repeat its proof as a private lemma (`theorem51_interior`, `isCanonical_opK`, `IsCanonical.ae_eq`). Case #I ≠ p: f I = 0, mask = 0 and opKInt α 0 = 0 (`ballInner` with 0). Case #J ≠ q: J = univ gives 0 by definition; otherwise `opKInt_eq` and iInt = 0: mask (f I) is supported on degree q+1 and the kernel on degree #J+1 ≠ q+1 (`kernelInt_eq_zero_of_card`), so all products in `ballInner` vanish, also after ζ∧ (degrees q+2 and #J+2). Then `Measure.eqOn_open_of_ae_eq` (`isOpen_dom_ball`) and `Set.EqOn.of_subset_closure` give 0 on the closed ball, opK being continuous there (`pqSmooth_opK`).
+Let #I ≠ p or #J ≠ q; show opK α f I J z = 0 for all z. Outside the closed ball it is 0 by definition (`simp [opK, hz]`). On the ball it is 0 a.e.: `opK_ae_eq_opKInt` is in T5, so repeat its proof as a private lemma (`theorem51_interior`, `isCanonical_opK`, `IsCanonical.ae_eq`). Case #I ≠ p: f I = 0, mask = 0 and opKInt α 0 = 0 (`ballInner` with 0). Case #J ≠ q: J = univ gives 0 by definition; otherwise `opKInt_eq` and iInt = 0: mask (f I) is supported on degree q+1 and the kernel on degree #J+1 ≠ q+1 (`kernelInt_eq_zero_of_card`), so all products in `ballInner` vanish, also after ζ∧ (degrees q+2 and #J+2). Then `Measure.eqOn_open_of_ae_eq` (`isOpen_domBall`) and `Set.EqOn.of_subset_closure` give 0 on the closed ball, opK being continuous there (`pqSmooth_opK`).
 #### `IsBidegree.pqConj`
 ```lean
 theorem IsBidegree.pqConj (h : IsBidegree p q f) : IsBidegree q p (pqConj f)
