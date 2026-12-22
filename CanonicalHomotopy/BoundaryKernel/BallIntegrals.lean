@@ -35,6 +35,7 @@ theorem continuous_bdot (z : Fin n → ℂ) : Continuous (bdot z) := by
   unfold bdot
   fun_prop
 
+/-- `ζ ↦ ζ̄·z` is continuous. -/
 theorem continuous_bdot_left (z : Fin n → ℂ) : Continuous fun ζ ↦ bdot ζ z := by
   unfold bdot
   fun_prop

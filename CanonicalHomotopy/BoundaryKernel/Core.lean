@@ -182,6 +182,7 @@ theorem norm_apply_le_sqrt (z : Fin n → ℂ) (j : Fin n) : ‖z j‖ ≤ √(n
   Real.le_sqrt_of_sq_le
     (single_le_sum (f := fun j ↦ ‖z j‖ ^ 2) (fun _ _ ↦ by positivity) (Finset.mem_univ j))
 
+/-- `|∑_J a_J b̄_J| ≤ 2ⁿ A B` for coefficients bounded by `A` and `B`. -/
 theorem norm_sum_mul_conj_le {a b : Finset (Fin n) → ℂ} {A B : ℝ} (ha : ∀ J, ‖a J‖ ≤ A)
     (hb : ∀ J, ‖b J‖ ≤ B) : ‖∑ J, a J * conj (b J)‖ ≤ 2 ^ n * (A * B) := by
   have hA : 0 ≤ A := (norm_nonneg _).trans (ha ∅)

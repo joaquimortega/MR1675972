@@ -718,18 +718,12 @@ theorem integrableOn_kInt (hα : 0 < α) {M : ℝ}
     (hf : ∀ J, ∀ ζ ∈ dom (rhoBall n), ‖f J ζ‖ ≤ M) (hω : nsq ω = 1)
     (T : Finset (Fin n) → ℂ) : IntegrableOn (kInt α q f ω T) (dom (rhoBall n))
 
-theorem wedge_smul_smul (s : ℂ) (T : Finset (Fin n) → ℂ) :
-    wedge (s • ω) T = s • wedge ω T
-
 theorem tendsto_ip_kappa (hα : 0 < α) {M : ℝ}
     (hm : ∀ J, AEStronglyMeasurable (f J) (volume.restrict (dom (rhoBall n))))
     (hf : ∀ J, ∀ ζ ∈ dom (rhoBall n), ‖f J ζ‖ ≤ M) (hω : nsq ω = 1)
     (T : Finset (Fin n) → ℂ) :
     Tendsto (fun s : ℝ ↦ ip (rhoBall n) α f (kappa α q ((s : ℂ) • ω) T)) (𝓝[<] 1)
       (𝓝 (ip (rhoBall n) α f (kappa α q ω T)))
-
-theorem contract_basisForm_card (a : Fin n → ℂ) {J' : Finset (Fin n)} (hJ' : #J' = q + 1)
-    {I : Finset (Fin n)} (hI : #I ≠ q) : contract a (basisForm J') I = 0
 
 theorem wedge_boundary_eq (hα : 0 < α) (h : IsCanonical (rhoBall n) α f u) {M : ℝ}
     (hf : ∀ J, ∀ ζ ∈ dom (rhoBall n), ‖f J ζ‖ ≤ M)
