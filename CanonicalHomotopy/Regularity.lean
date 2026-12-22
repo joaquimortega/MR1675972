@@ -156,7 +156,7 @@ theorem exists_limit_polyN (hα : 0 < α) {p : ℕ → Form n} (hp : ∀ k, IsPo
   have e (k l : ℕ) : polyN α (p k - p l) = polyN α (p k) - polyN α (p l) := by
     rw [eq_sub_iff_add_eq, ← polyN_add hα ((hp k).sub (hp l)) (hp l), sub_add_cancel]
   choose v hv hv' using fun J ↦ exists_limit (u := fun k ↦ polyN α (p k) J)
-    (fun k ↦ ((hp k).polyN (α := α)).smooth J) (by
+    (fun k ↦ (isPoly_polyN (α := α) (p k)).smooth J) (by
       simp only [e] at hN
       exact hN J)
   exact ⟨v, hv, hv'⟩
@@ -168,7 +168,7 @@ theorem exists_box (hα : 0 < α) (hf : SmoothUpTo (rhoBall n) f) :
   obtain ⟨p, hp, h0, h⟩ := exists_poly_approx_smooth hf
   obtain ⟨v, hv, hv'⟩ := exists_limit_polyN hα hp h
   have hQ := isNullClass_L2 (n := n) (atTop : Filter ℕ)
-  have hN (k : ℕ) := ((hp k).polyN (α := α)).smooth
+  have hN (k : ℕ) := (isPoly_polyN (α := α) (p k)).smooth
   have sbox : SmoothB (boxBall α v) := fun J ↦
     (hv.smoothB.dbarStarBall.dbar J).add (hv.smoothB.dbar.dbarStarBall J)
   have sh : SmoothB (f - boxBall α v) := fun J ↦ (hf.smoothB J).sub (sbox J)

@@ -884,11 +884,11 @@ theorem polyN_spec (hα : 0 < α) (hf : IsPoly f) : IsPoly (polyN α f) ∧
 theorem boxBall_eq_zero_of_boxBall_boxBall (hα : 0 < α) (hw : IsPoly w)
     (h : boxBall α (boxBall α w) = 0) : boxBall α w = 0
 
-theorem IsPoly.polyN (hf : IsPoly f) : IsPoly (polyN α f)
+theorem isPoly_polyN (f : Form n) : IsPoly (polyN α f)
 
-theorem IsPoly.polyK (hf : IsPoly f) : IsPoly (polyK α f)
+theorem isPoly_polyK (f : Form n) : IsPoly (polyK α f)
 
-theorem IsPoly.polyKstar (hf : IsPoly f) : IsPoly (polyKstar α f)
+theorem isPoly_polyKstar (f : Form n) : IsPoly (polyKstar α f)
 
 theorem IsPoly.polyHarm (hf : IsPoly f) : IsPoly (polyHarm α f)
 
@@ -974,7 +974,7 @@ theorem polyKstar_eq (hα : 0 < α) (hf : IsPoly f) : polyKstar α f = polyN α 
 theorem polyProj_of_dbar_eq_zero (hα : 0 < α) (hf : IsPoly f) (h0 : dbar f = 0) :
     polyProj α f = f
 
-theorem dbarStarBall_polyK (hf : IsPoly f) :
+theorem dbarStarBall_polyK (f : Form n) :
     dbarStarBall α (polyK α f) = 0
 
 theorem polyK_homotopy (hα : 0 < α) (hf : IsPoly f) :

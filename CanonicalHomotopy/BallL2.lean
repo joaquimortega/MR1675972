@@ -39,25 +39,25 @@ theorem isProj_polyProj (hα : 0 < α) (hf : IsPoly f) :
     IsProj (rhoBall n) α f (polyProj α f) := by
   refine ⟨hf.memL2 hα, hf.polyProj.isClosedL2 hα (dbar_polyProj hα hf), ?_⟩
   rw [← dbarStarBall_polyKstar]
-  exact isCoclosedL2_dbarStarBall hα hf.polyKstar
+  exact isCoclosedL2_dbarStarBall hα (isPoly_polyKstar f)
 
 theorem isCanonical_polyK (hα : 0 < α) (hf : IsPoly f) (h0 : f ∅ = 0) :
     IsCanonical (rhoBall n) α f (polyK α f) := by
-  refine ⟨h0, isCoclosedL2_dbarStarBall hα hf.polyN, _, isProj_polyProj hα hf, ?_⟩
+  refine ⟨h0, isCoclosedL2_dbarStarBall hα (isPoly_polyN f), _, isProj_polyProj hα hf, ?_⟩
   rw [← dbar_polyK hα hf h0]
-  exact hf.polyK.isWeakDbar
+  exact (isPoly_polyK f).isWeakDbar
 
 /-- `K*_α` is the adjoint of the canonical operator. -/
 theorem ip_canonical_left (hα : 0 < α) (hf : IsPoly f) (hu : IsCanonical (rhoBall n) α g u) :
     ip (rhoBall n) α u f = ip (rhoBall n) α g (polyKstar α f) := by
   have hρ := isDefining_rhoBall n
   obtain ⟨-, hu', p, ⟨hg, hp, hgp⟩, hup⟩ := hu
-  have hv := hf.polyKstar (α := α)
+  have hv := isPoly_polyKstar (α := α) f
   have h1 : f = polyProj α f + dbarStarBall α (polyKstar α f) := (polyProj_add_dbarStarBall f).symm
   have h2 : ip (rhoBall n) α u (polyProj α f) = 0 :=
     hu'.2 _ (hf.polyProj.isClosedL2 hα (dbar_polyProj hα hf))
   have h3 := (hv.isAdjointDbar hα).2.2 u p hu'.1 hp.1 hup
-  have h4 := hgp.2 _ (hv.isClosedL2 hα (dbar_dbar_of_isPoly hf.polyN))
+  have h4 := hgp.2 _ (hv.isClosedL2 hα (dbar_dbar_of_isPoly (isPoly_polyN f)))
   rw [ip_sub_left hρ hg hp.1 (hv.memL2 hα), sub_eq_zero] at h4
   conv_lhs => rw [h1]
   rw [ip_add_right hρ hu'.1 (hf.polyProj.memL2 hα) (hv.dbarStarBall.memL2 hα), h2, h3, h4,
@@ -99,7 +99,7 @@ theorem exists_isCanonical_bound (hα : 0 < α) (hf : MemL2 (rhoBall n) α f) (h
   choose p hp hp0 hpf using fun k : ℕ ↦
     exists_poly_approx hα hf (ε := 1 / ((k : ℝ) + 1)) (by positivity)
   have hmp (k) := (hp k).memL2 hα
-  have hmK (k) := ((hp k).polyK (α := α)).memL2 hα
+  have hmK (k) := (isPoly_polyK (α := α) (p k)).memL2 hα
   let F (k) : L2 (rhoBall n) α := (hmp k).toL2 hρ
   let U (k) : L2 (rhoBall n) α := (hmK k).toL2 hρ
   have hF : Tendsto F atTop (𝓝 (hf.toL2 hρ)) := by
@@ -132,7 +132,7 @@ theorem exists_isCanonical_bound (hα : 0 < α) (hf : MemL2 (rhoBall n) α f) (h
     rw [← (isProj_iff hρ hα (hmp k) hP.2.1.1).1 hP]
     refine (mem_graphL2_iff hρ hα (hmK k) hP.2.1.1).2 ?_
     rw [← dbar_polyK hα (hp k) (hp0 k ∅ h0)]
-    exact (hp k).polyK.isWeakDbar
+    exact (isPoly_polyK (p k)).isWeakDbar
   · rw [← norm_toL2_sq_re hρ hα hu, ← norm_toL2_sq_re hρ hα hf]
     refine le_of_tendsto_of_tendsto' ((hV.norm.pow 2).const_mul α) (hF.norm.pow 2) fun k ↦ ?_
     simp only [U, F]
