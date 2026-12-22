@@ -210,6 +210,26 @@ theorem exists_norm_dbarRho_sub_le (hρ : IsDefining ρ) : ∃ Λ, 0 ≤ Λ ∧
   rw [dist_eq_norm, dist_eq_norm] at h1
   exact (norm_le_pi_norm (dbarRho ρ z - dbarRho ρ w) j).trans h1
 
+/-- `|a ∧ x|²` is controlled by `|b ∧ x|²` and `|x|²` when the coefficients of `a` and `b` differ
+by at most `Λ L ε`, with `ε² ≤ T`. -/
+private theorem normSum_wedge_le_of_close {a b : Fin n → ℂ} {Λ L ε T : ℝ} (hΛ0 : 0 ≤ Λ)
+    (hL : 0 ≤ L) (hε : 0 ≤ ε) (hab : ∀ j, ‖(a - b) j‖ ≤ Λ * (L * ε)) (hεT : ε ^ 2 ≤ T)
+    (x : Finset (Fin n) → ℂ) :
+    normSum (wedge a x) ≤ 2 * normSum (wedge b x) +
+      2 * ((∑ _J : Finset (Fin n), (n : ℝ) ^ 2) * (Λ * L) ^ 2 * T) * normSum x := by
+  set M : ℝ := ∑ _J : Finset (Fin n), (n : ℝ) ^ 2
+  have hM : 0 ≤ M := sum_nonneg fun _ _ ↦ by positivity
+  have e : wedge a x = wedge b x + wedge (a - b) x := by rw [← add_wedge, add_sub_cancel]
+  have h2 := normSum_wedge_le (B := Λ * (L * ε)) (by positivity) hab x
+  have h3 : (Λ * (L * ε)) ^ 2 ≤ (Λ * L) ^ 2 * T := by
+    calc _ = (Λ * L) ^ 2 * ε ^ 2 := by ring
+      _ ≤ _ := mul_le_mul_of_nonneg_left hεT (by positivity)
+  have h4 : M * (Λ * (L * ε)) ^ 2 * normSum x ≤ M * ((Λ * L) ^ 2 * T) * normSum x :=
+    mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left h3 hM) (normSum_nonneg x)
+  rw [e]
+  refine (normSum_add_le _ _).trans ?_
+  linarith
+
 /-- The norm of `L²_α` at `z` is bounded by the norm at a point `w` that is farther from the
 boundary, if `|z - w|² = O(-ρ(w))`. -/
 theorem exists_density_translate_le (hρ : IsDefining ρ) (hα : 1 ≤ α) {C L : ℝ} (hC : 0 ≤ C)
@@ -219,7 +239,6 @@ theorem exists_density_translate_le (hρ : IsDefining ρ) (hα : 1 ≤ α) {C L 
   obtain ⟨c, K, hc, hK, h⟩ := exists_density_bounds hρ
   obtain ⟨Λ, hΛ0, hΛ⟩ := exists_norm_dbarRho_sub_le hρ
   set M : ℝ := ∑ _J : Finset (Fin n), (n : ℝ) ^ 2
-  have hM : 0 ≤ M := sum_nonneg fun _ _ ↦ by positivity
   set A := C + 2 + 2 * M * (Λ * L) ^ 2 * C
   have hA : 0 ≤ A := by positivity
   refine ⟨K * (C ^ (α - 1) * A) / c, div_nonneg (mul_nonneg hK.le (mul_nonneg
@@ -234,21 +253,9 @@ theorem exists_density_translate_le (hρ : IsDefining ρ) (hα : 1 ≤ α) {C L 
   have hN := normSum_nonneg x
   have hNa := normSum_nonneg (wedge (dbarRho ρ w) x)
   have h1 : normSum (wedge (dbarRho ρ z) x) ≤
-      2 * normSum (wedge (dbarRho ρ w) x) + 2 * (M * (Λ * L) ^ 2 * (C * S)) * normSum x := by
-    have e : wedge (dbarRho ρ z) x = wedge (dbarRho ρ w) x +
-        wedge (dbarRho ρ z - dbarRho ρ w) x := by rw [← add_wedge, add_sub_cancel]
-    have h2 := normSum_wedge_le (B := Λ * (L * ε)) (by positivity)
-      (b := dbarRho ρ z - dbarRho ρ w) (fun j ↦ (hΛ z (subset_closure hz) w (subset_closure hw)
-        j).trans (mul_le_mul_of_nonneg_left hzw hΛ0)) x
-    have h3 : (Λ * (L * ε)) ^ 2 ≤ (Λ * L) ^ 2 * (C * S) := by
-      have : ε ^ 2 ≤ C * S := by nlinarith
-      calc _ = (Λ * L) ^ 2 * ε ^ 2 := by ring
-        _ ≤ _ := mul_le_mul_of_nonneg_left this (by positivity)
-    have h4 : M * (Λ * (L * ε)) ^ 2 * normSum x ≤ M * ((Λ * L) ^ 2 * (C * S)) * normSum x :=
-      mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left h3 hM) hN
-    rw [e]
-    refine (normSum_add_le _ _).trans ?_
-    linarith
+      2 * normSum (wedge (dbarRho ρ w) x) + 2 * (M * (Λ * L) ^ 2 * (C * S)) * normSum x :=
+    normSum_wedge_le_of_close hΛ0 hL hε (fun j ↦ (hΛ z (subset_closure hz) w
+      (subset_closure hw) j).trans (mul_le_mul_of_nonneg_left hzw hΛ0)) (by nlinarith) x
   have hr : T ^ (α - 1) ≤ C ^ (α - 1) * S ^ (α - 1) := by
     rw [← Real.mul_rpow hC hS0.le]
     exact Real.rpow_le_rpow hT0.le hT (by linarith)
