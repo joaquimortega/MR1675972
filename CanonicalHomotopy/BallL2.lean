@@ -178,10 +178,24 @@ theorem IsCanonical.sub_ball (hα : 0 < α) (h : IsCanonical (rhoBall n) α f u)
 
 /-- The canonical operator is the bounded extension of `polyK`. -/
 theorem IsCanonical.norm_sub_polyK_le (hα : 0 < α) (h : IsCanonical (rhoBall n) α f u)
-    (hp : IsPoly p) (h0 : p ∅ = 0) :
+    (hp : IsPoly p) :
     α * (ip (rhoBall n) α (u - polyK α p) (u - polyK α p)).re ≤
-      (ip (rhoBall n) α (f - p) (f - p)).re :=
-  (h.sub_ball hα (isCanonical_polyK hα hp h0)).norm_le hα
+      (ip (rhoBall n) α (f - p) (f - p)).re := by
+  have hρ := isDefining_rhoBall n
+  have hp' := hp.trunc (· ≠ 0)
+  have h1 := (h.sub_ball hα (isCanonical_polyK hα hp' (by simp [trunc]))).norm_le hα
+  rw [polyK_trunc_ne_zero hα hp] at h1
+  obtain ⟨f0, -, -, ⟨hf, -⟩, -⟩ := id h
+  have hfp := hf.sub hρ (hp.memL2 hα)
+  -- removing the component of degree `0` of `f - p` does not increase the norm
+  have e : f - trunc (· ≠ 0) p = f - p - degPart 0 (f - p) := by
+    rw [sub_degPart_zero]
+    ext J z
+    by_cases hJ : J = ∅ <;> simp [trunc, hJ, f0]
+  refine h1.trans ?_
+  rw [e, ← norm_toL2_sq_re hρ hα (hfp.sub hρ (hfp.degPart hρ 0)), ← norm_toL2_sq_re hρ hα hfp,
+    ← starProjection_functionsL2_orthogonal hρ hα hfp]
+  exact pow_le_pow_left₀ (norm_nonneg _) (Submodule.norm_starProjection_apply_le _ _) 2
 
 /-- The projection is the bounded extension of `polyProj`. -/
 theorem IsProj.norm_sub_polyProj_le (hα : 0 < α) (h : IsProj (rhoBall n) α f u)

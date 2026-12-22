@@ -152,6 +152,10 @@ theorem boxP_mem_degLE (α : ℝ) {N : ℕ} {F : PForm n} (hF : F ∈ degLE N) :
   rw [proj_boxP, hF _ _ _ hab, hF _ _ _ (by omega)]
   simp
 
+/-- `□_α` on the forms of total degree at most `N`. -/
+def boxLE (α : ℝ) (N : ℕ) : degLE (n := n) N →ₗ[ℂ] degLE (n := n) N :=
+  (boxP α).restrict fun _ ↦ boxP_mem_degLE α
+
 namespace IsHodgeForm
 
 variable {α : ℝ} {B : PForm n → PForm n → ℂ} (h : IsHodgeForm α B)
@@ -185,10 +189,6 @@ theorem boxP_self (F : PForm n) :
   smul_left _ _ _ := h.smul_right _ _ _
   definite _ hF := Subtype.ext (h.definite _ hF)
 
-/-- `□_α` on the forms of total degree at most `N`. -/
-def boxN (_ : IsHodgeForm α B) (N : ℕ) : degLE (n := n) N →ₗ[ℂ] degLE (n := n) N :=
-  (boxP α).restrict fun _ ↦ boxP_mem_degLE α
-
 /-- **The spectral gap**. -/
 theorem gap (hα : 0 < α) (F : PForm n) :
     α * (B (boxP α F) F).re ≤ (B (boxP α F) (boxP α F)).re ∧
@@ -196,7 +196,7 @@ theorem gap (hα : 0 < α) (F : PForm n) :
   obtain ⟨N, hN⟩ := exists_mem_degLE F
   let _ : NormedAddCommGroup (degLE (n := n) N) := (h.core N).toNormedAddCommGroup
   let _ : InnerProductSpace ℂ (degLE (n := n) N) := .ofCore (h.core N).toCore
-  have hT : (h.boxN N).IsSymmetric := fun F G ↦ (h.symm_boxP G.val F.val).symm
+  have hT : (boxLE (n := n) α N).IsSymmetric := fun F G ↦ (h.symm_boxP G.val F.val).symm
   have h1 := gap_of_eigenvalues hT (δ := α) (fun x hx l hl ↦
     eigenvalue_boxP hα (fun h0 ↦ hx (Subtype.ext h0)) (congrArg Subtype.val hl)) hα.le ⟨F, hN⟩
   have h2 : (B F (boxP α F)).re = (B (boxP α F) F).re := by rw [h.symm_boxP]
@@ -211,7 +211,7 @@ theorem exists_decomp (F : PForm n) :
   obtain ⟨N, hN⟩ := exists_mem_degLE F
   let _ : NormedAddCommGroup (degLE (n := n) N) := (h.core N).toNormedAddCommGroup
   let _ : InnerProductSpace ℂ (degLE (n := n) N) := .ofCore (h.core N).toCore
-  have hT : (h.boxN N).IsSymmetric := fun F G ↦ (h.symm_boxP G.val F.val).symm
+  have hT : (boxLE (n := n) α N).IsSymmetric := fun F G ↦ (h.symm_boxP G.val F.val).symm
   obtain ⟨W, H, h1, h2⟩ := exists_eq_apply_apply_add hT ⟨F, hN⟩
   exact ⟨W.val, H.val, congrArg Subtype.val h1, congrArg Subtype.val h2⟩
 

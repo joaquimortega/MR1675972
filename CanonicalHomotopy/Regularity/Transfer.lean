@@ -299,6 +299,7 @@ theorem allNull_of_jetNull {g : ι → (Fin n → ℂ) → ℂ}
 
 /-! ### The limit on the ball -/
 
+/-- The ball `{|z| < 1}` is convex. -/
 theorem convex_domBall : Convex ℝ (dom (rhoBall n)) := by
   have h : ConvexOn ℝ univ (rhoBall n) := by
     have h1 (j : Fin n) : ConvexOn ℝ univ fun z : Fin n → ℂ ↦ ‖z j‖ ^ 2 :=

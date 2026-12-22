@@ -88,7 +88,7 @@ commute with every ε, ι; y's commute, d's commute, b's commute, and [d,b] = [d
 b_iy_j = y_jb_i + δ_ij. (The relation xx is not needed.) Definitions: P = Σb_iε_i (∂̄), Z = Σy_iι_i (ι), G = Σd_iι_i, E x d = Σx_id_i,
 Q = Σε_iι_i, S c = −G + Z(E + c − Q) (∂̄* with c = α+n).
 
-* `sum_delta`, `sum_add_delta`: sums with a Kronecker delta (`simp`, `sum_add_distrib`).
+* `sum_add_delta`: sums with a Kronecker delta (`simp`, `sum_add_distrib`).
 * `sum_antisymm`: if t_ij = −t_ji then Σ_ijt_ij = 0. Exchange the sums (`sum_comm`): s = −s, so 2s = 0, and R is a ℂ-algebra.
 * `P_mul_P`, `Z_mul_Z`, `G_mul_G` = 0. P² = Σ b_iε_ib_jε_j = Σ b_ib_jε_iε_j (`Commute.mul_mul_mul_comm`), antisymmetric. Same for Z, G.
 * `G_mul_Z`: GZ = −ZG. d_iι_iy_jι_j = d_iy_jι_iι_j = −y_jd_iι_jι_i = −(y_jι_j)(d_iι_i). Sum.
@@ -183,7 +183,7 @@ theorem exists_decomp (F : PForm n) :
 
 * `degLE N`: total degree ≤ N; finite-dimensional (it injects in a finite product of `restrictTotalDegree`). `mem_degLE`: F ∈ degLE N iff
   proj_{q,a,b}F = 0 for a+b>N. `exists_mem_degLE`. `boxP_mem_degLE`: by `proj_boxP`.
-* `core N`, `boxN N`: the inner product ⟨F,G⟩ = B(G,F) on degLE N (Mathlib's is linear in the second variable) and the restriction of □.
+* `core N`, `boxLE α N`: the inner product ⟨F,G⟩ = B(G,F) on degLE N (Mathlib's is linear in the second variable) and the restriction of □.
 * `gap`: α B(□F,F) ≤ B(□F,□F) and α B(□F,□F) ≤ B(□²F,□F) (real parts): `gap_of_eigenvalues` on degLE N ∋ F, `eigenvalue_boxP`.
 * `exists_decomp`: F = □²W + H, □H = 0.
 * `boxP_eq_zero_of_boxP_boxP`: □²W = 0 ⇒ B(□W,□W) = B(W,□²W) = 0 ⇒ □W = 0.
@@ -338,8 +338,6 @@ structure FormAlg {I R : Type*} [DecidableEq I] [Ring R] (ε ι x y d b : I → 
   xy : ∀ i j, Commute (x i) (y j)
   dx : ∀ i j, d i * x j = x j * d i + if i = j then 1 else 0
   bY : ∀ i j, b i * y j = y j * b i + if i = j then 1 else 0
-
-theorem sum_delta (i : I) (a : I → R) : ∑ j, (if i = j then a j else 0) = a i
 
 theorem sum_add_delta (j : I) (f g a : I → R) (h : ∀ i, f i = g i + if j = i then a i else 0) :
     ∑ i, f i = ∑ i, g i + a j
@@ -657,7 +655,7 @@ theorem boxP_self (F : PForm n) :
   smul_left _ _ _ := h.smul_right _ _ _
   definite _ hF := Subtype.ext (h.definite _ hF)
 
-def boxN (_ : IsHodgeForm α B) (N : ℕ) : degLE (n := n) N →ₗ[ℂ] degLE (n := n) N :=
+def boxLE (α : ℝ) (N : ℕ) : degLE (n := n) N →ₗ[ℂ] degLE (n := n) N :=
   (boxP α).restrict fun _ ↦ boxP_mem_degLE α
 
 theorem boxP_eq_zero_of_boxP_boxP {W : PForm n} (hW : boxP α (boxP α W) = 0) :

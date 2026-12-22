@@ -315,7 +315,7 @@ theorem IsCanonical.sub_ball (hα : 0 < α) (h : IsCanonical (rhoBall n) α f u)
     (h' : IsCanonical (rhoBall n) α g v) : IsCanonical (rhoBall n) α (f - g) (u - v)
 
 theorem IsCanonical.norm_sub_polyK_le (hα : 0 < α) (h : IsCanonical (rhoBall n) α f u)
-    (hp : IsPoly p) (h0 : p ∅ = 0) :
+    (hp : IsPoly p) :
     α * (ip (rhoBall n) α (u - polyK α p) (u - polyK α p)).re ≤
       (ip (rhoBall n) α (f - p) (f - p)).re
 
