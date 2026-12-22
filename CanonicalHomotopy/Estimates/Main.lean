@@ -63,9 +63,10 @@ theorem estimate66_kernel_uniform (hn : 0 < n) (hα : 0 < α) (hκ : κ = 0 ∨ 
         ENNReal.ofReal ((1 - nsq z) ^ (ℓ - 1 / 2) * pqNrm f z) := by
   sorry
 
-/-- `K_α` is the integral operator with kernel (5.3), for all `α > 0`. -/
+/-- `K_α` is the integral operator with kernel (5.3), for all `α > 0`; `mask` removes the component
+of degree `0`. -/
 theorem opK_ae_eq_opKInt (hα : 0 < α) (hf : PQSmooth f) (I J : Finset (Fin n)) :
-    opK α f I J =ᵐ[volume.restrict (dom (rhoBall n))] opKInt α (f I) J := by
+    opK α f I J =ᵐ[volume.restrict (dom (rhoBall n))] opKInt α (mask (f I)) J := by
   sorry
 
 /-- (6.6) with Lebesgue measure, uniformly for `ℓ → 0`. -/

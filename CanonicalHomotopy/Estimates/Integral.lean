@@ -35,12 +35,12 @@ theorem Gamma_add_mul_Gamma_add_le {x ℓ c : ℝ} (hx : 0 < x) (hℓ : 0 ≤ �
     Real.Gamma (x + ℓ) * Real.Gamma (x + c) ≤ Real.Gamma x * Real.Gamma (x + (ℓ + c)) := by
   sorry
 
-theorem tendsto_Gamma_ratio (a : ℝ) :
+theorem tendsto_Gamma_ratio {a : ℝ} (ha : 0 < a) :
     Tendsto (fun k : ℕ ↦ Real.Gamma (k + a) / (Real.Gamma k * (k : ℝ) ^ a)) atTop (𝓝 1) := by
   sorry
 
 /-- The terms of the series for the constant, without the factor that depends on `ℓ`. -/
-theorem summable_gamma_series (hn : 0 < n) (L : ℝ) :
+theorem summable_gamma_series (hn : 0 < n) {L : ℝ} (hL : 0 < L) :
     Summable fun k : ℕ ↦ (ascPochhammer ℝ k).eval (n - 1 / 2 : ℝ) / k.factorial *
       (Real.Gamma k * Real.Gamma (k + L) / Real.Gamma (k + (n + L) / 2) ^ 2) := by
   sorry
