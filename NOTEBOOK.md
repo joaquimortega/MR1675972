@@ -345,7 +345,7 @@ New entries. "Checked: Lean" refers to a declaration of the library.
 **N-117** p. 263, gap. Proposition 5.4 is stated for g ∈ L²_{α−1}(D̃) but applied to k^b_{α−1}(·,Z), |Z| = 1, which is not in L²_{α−1}. The formula for M holds as soon as the
 density of (f̃,g)_{α−1} is integrable, which is the case for bounded f. Harmless. Checked: Lean (`ip_lift_eq_ip_opM_of_integrable`).
 
-**N-118** p. 263, gap. Proposition 5.4 is stated without proof. The printed formula is correct, and the integral converges for almost every ζ. Checked: Lean (`prop54`).
+**N-118** p. 263. *Withdrawn.* This entry said that Proposition 5.4 is stated without proof. The proof is printed on pp. 265–266, after Remark 6, and it is correct. Checked: scan; Lean (`prop54`).
 
 **N-119** p. 259, clarification. The integral (5.2) converges absolutely at |z| = 1 only because ζ∧z = (ζ−z)∧z: the coefficients are O(|1−ζ̄·z|^{−(n+α)}), and the pairing gains |1−ζ̄·z|^{1/2}.
 
@@ -358,7 +358,8 @@ and it is a lemma. Checked: Lean (`isWeakDbar_iff_ip`).
 the library. Checked: Lean (`solvable_ball`, `IsCanonical.norm_le`).
 
 **N-123** p. 260, simplification. All of Theorem 5.2 follows from one statement: every f ∈ 𝓔_* is □_αv + h with v ∈ 𝓔_* and h a holomorphic function in 𝓔. Then K_αf = ∂̄*_αv, K*_αf = ∂̄v,
-P_αf = ∂̄∂̄*_αv + h. Of the rotation fields only z_j∂_j − z̄_j∂̄_j are needed. This closes N-63 for all α > 0. Checked: Lean (`exists_smooth_decomp`, `theorem52_*`).
+and ∂̄∂̄*_αv + h is the projection of f onto 𝒦_α
+(so P_αf = h for a function f). Of the rotation fields only z_j∂_j − z̄_j∂̄_j are needed. This closes N-63 for all α > 0. Checked: Lean (`exists_smooth_decomp`, `theorem52_*`).
 
 **N-124** p. 262, simplification. The continuation of (5.3) to 0 < α ≤ 1 can be done on the affine family W_β = ∂̄*_βv, F_β = □_βv, where F_α = f; (5.8) and self-adjointness need not be continued.
 This avoids N-76. Checked: Lean (`exists_affine_family`, `theorem51_interior`).
@@ -373,5 +374,7 @@ In (a), "closed" then means ∂f = 0 and ∂̄f = 0. For a sum of different bide
 **N-128** pp. 245–246, typos in the French abstract. "formes tangentielle" → "formes tangentielles"; "dans les cas des fonctions" → "dans le cas des fonctions"; "pour les ∂̄ canoniques" → "pour le ∂̄, canoniques".
 
 **N-129** p. 271, typo. [10] "matématicas" → "matemáticas". The pages of [19] look doubtful, but this was not checked against a source, so they are not changed.
+
+**N-130** typos. Résumé, p. 245–246: "les valeurs … sont donnés" → "sont données". P. 257: "a and b only depends" → "depend". P. 269: "straight forward" → "straightforward".
 
 **Independent check.** Three referees who did not write the list examined it and the Lean statements (`reviews/rv1_…`, `rv2_…`, `rv3_…`). Not checked independently: N-03, 09, 16, 24, 25, 30, 33, 42, 43, 46, 59, 67, 70, 73, 74, 76, 84, 90–92, 113, 114, 119.
