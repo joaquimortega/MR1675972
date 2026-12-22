@@ -493,7 +493,7 @@ theorem hasSum_one_sub_rpow {a t : ℝ} (h0 : 0 ≤ t) (h1 : t < 1) :
 Real part of `hasSum_binCoeff (a:ℂ)` at (t:ℂ): `binCoeff` is (a)_k/k! by definition (check with `unfold`), and (1−t:ℂ)^{−a} = ofReal((1−t)^{−a}) (`Complex.ofReal_cpow`, 0 ≤ 1−t).
 #### `lintegral_ball_le_tsum`
 ```lean
-theorem lintegral_ball_le_tsum (hn : 0 < n) {ℓ c : ℝ} (hℓ : 0 < ℓ) (hc : 0 < c)
+theorem lintegral_ball_le_tsum {ℓ c : ℝ} (hℓ : 0 < ℓ) (hc : 0 < c)
     (hζ : nsq ζ < 1) :
     ∫⁻ z in dom (rhoBall n), ENNReal.ofReal ((1 - nsq z) ^ (ℓ - 1) *
         ‖1 - bdot ζ z‖ ^ (-(n + (ℓ + c))) * (1 - absASq ζ z) ^ (1 / 2 - n : ℝ)) ≤
@@ -504,7 +504,7 @@ theorem lintegral_ball_le_tsum (hn : 0 < n) {ℓ c : ℝ} (hℓ : 0 < ℓ) (hc :
 For z in the ball with z ≠ ζ, t = absASq ζ z ∈ [0,1): (1−t)^{1/2−n} = Σ_k c_k t^k, c_k = (n−½)_k/k! ≥ 0 (`hasSum_one_sub_rpow` with a = n−½ > 0). For z = ζ the left side is 0 (`Real.zero_rpow`), so no null set is needed. t^k = r^k s^k ‖A‖^{−2k}. Hence integrand ≤ Σ' ofReal(c_k r^k · s^{k+ℓ−1}‖A‖^{−2(k+b)}), b = (n+ℓ+c)/2 (`ENNReal.ofReal_tsum_of_nonneg`). `lintegral_tsum` (measurable terms), `lintegral_const_mul'`, and `lintegral_rpow_mul_norm_rpow_le` with β = k+ℓ, b := k+b: 2(k+b)−(n+k+ℓ) = k+c > 0, and r^k·r^{−(k+c)} = r^{−c}.
 #### `exists_mul_lintegral_ball_le`
 ```lean
-theorem exists_mul_lintegral_ball_le (hn : 0 < n) (L : ℝ) {δ : ℝ} (hδ : 0 < δ) :
+theorem exists_mul_lintegral_ball_le (L : ℝ) {δ : ℝ} (hδ : 0 < δ) :
     ∃ C, 0 ≤ C ∧ ∀ ℓ c : ℝ, 0 < ℓ → δ ≤ c → ℓ + c = L → ∀ ζ : Fin n → ℂ, nsq ζ < 1 →
       ENNReal.ofReal ℓ * ∫⁻ z in dom (rhoBall n), ENNReal.ofReal ((1 - nsq z) ^ (ℓ - 1) *
         ‖1 - bdot ζ z‖ ^ (-(n + L)) * (1 - absASq ζ z) ^ (1 / 2 - n : ℝ)) ≤

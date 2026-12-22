@@ -32,7 +32,7 @@ theorem exists_mul_lintegral_kMaj_le (hn : 0 < n) (hδ : 0 < δ) (α κ : ℝ) :
       ENNReal.ofReal ℓ * ∫⁻ z in dom (rhoBall n),
         ENNReal.ofReal ((1 - nsq z) ^ (ℓ - 1) * kMaj n α κ ζ z) ≤
       ENNReal.ofReal (C * (1 - nsq ζ) ^ (ℓ - 1 / 2)) := by
-  obtain ⟨C, hC, h⟩ := exists_mul_lintegral_ball_le hn (α - 1 / 2 - κ) hδ
+  obtain ⟨C, hC, h⟩ := exists_mul_lintegral_ball_le (α - 1 / 2 - κ) hδ
   refine ⟨C, hC, fun ℓ hℓ hα ζ hζ ↦ ?_⟩
   have hr : 0 < 1 - nsq ζ := by linarith
   have h1 := h ℓ (α - 1 / 2 - κ - ℓ) hℓ (by linarith) (by ring) ζ hζ
