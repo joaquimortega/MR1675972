@@ -65,11 +65,11 @@ theorem integrableOn_discWeight (hα : 0 < α) (hf : MemL2 (rhoBall 1) α f) :
   have hD := (isOpen_domBall (n := 1)).measurableSet
   have hc : ContinuousOn (fun z ↦ (((-rhoBall 1 z) ^ α : ℝ) : ℂ)) (dom (rhoBall 1)) :=
     Complex.continuous_ofReal.comp_continuousOn
-      (contDiff_rhoBall'.continuous.neg.continuousOn.rpow_const fun _ _ ↦ .inr hα.le)
+      ((rhoBall_contDiff (m := ∞)).continuous.neg.continuousOn.rpow_const fun _ _ ↦ .inr hα.le)
   -- the top degree part of `f` is in `L²_α`
   have hi : IntegrableOn (fun z ↦ (-rhoBall 1 z) ^ α * ‖f {0} z‖ ^ 2) (dom (rhoBall 1)) := by
     refine Integrable.mono' (hf.integrable.norm.const_mul (2 ^ 1)⁻¹)
-      ((contDiff_rhoBall'.continuous.neg.continuousOn.rpow_const fun _ _ ↦
+      (((rhoBall_contDiff (m := ∞)).continuous.neg.continuousOn.rpow_const fun _ _ ↦
         .inr hα.le).aestronglyMeasurable hD |>.mul
           ((hf.aestronglyMeasurable {0}).norm.pow 2))
       ((ae_restrict_iff' hD).2 (.of_forall fun z hz ↦ ?_))

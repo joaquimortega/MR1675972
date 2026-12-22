@@ -86,8 +86,8 @@ because 2FΦ ≤ E, 1/s ≤ 2, -2cΦ²/s ≤ 0. Let G(s) = -(1-s)^{1-α}/(1-α) 
 ### 1.3 `RadialForm.lean`: the form
 u₀ = z̄⌟dz̄_Q (`coneForm`), u = F(s)u₀ (`radialForm`), f = F'(s)ω∧u₀ + qF(s)dz̄_Q (`radialDbar`), ω = Σz_jdz̄_j.
 
-*Exterior algebra.* `contract_basisForm_of_card`: (a⌟dz̄_Q)_J = 0 unless #J+1 = q; so u₀ has degree q-1 and ω∧u₀ degree q.
-`sum_sgn_mul_contract_single`: Σ_{j∈J}sgn(j,J)(e_j⌟v)_{J∖j} = #J·v_J. `sum_contract_wedge_single`: Σ_{j∉J}sgn(j,J)(e_j∧v)_{J∪j} = (n-#J)v_J. Both: each term is sgn²v_J.
+*Exterior algebra.* `Kernel.contract_basisForm_eq_zero`: (a⌟dz̄_Q)_J = 0 unless #J+1 = q; so u₀ has degree q-1 and ω∧u₀ degree q.
+`Kernel.sum_wedge_contract_single`: Σ_{j∈J}sgn(j,J)(e_j⌟v)_{J∖j} = #J·v_J. `sum_contract_wedge_single`: Σ_{j∉J}sgn(j,J)(e_j∧v)_{J∪j} = (n-#J)v_J. Both: each term is sgn²v_J.
 `contract_wedge_coneForm`: z̄⌟(ω∧u₀) = s u₀, by `contract_wedge` and z̄⌟u₀ = 0.
 
 *Derivatives.* ∂̄_jG(s) = G'(s)z_j, ∂_jG(s) = G'(s)z̄_j (`dzbar_radial`, `dz_radial`; chain rule and `dbarRho_rhoBall`); ∂̄_ju₀ = e_j⌟dz̄_Q, ∂_ju₀ = 0, ∂_j(ω∧u₀) = e_j∧u₀.
@@ -279,22 +279,13 @@ def radialDbar (F : ℝ → ℝ) (Q : Finset (Fin n)) : Form n := fun J z ↦
   ((deriv F (1 + rhoBall n z) : ℝ) : ℂ) * wedge z (coneForm Q z) J +
     (F (1 + rhoBall n z) : ℂ) * (#Q * basisForm Q J)
 
-theorem contract_basisForm_of_card (a : Fin n → ℂ) {J : Finset (Fin n)} (h : #J + 1 ≠ #Q) :
-    contract a (basisForm Q) J = 0
-
 theorem coneForm_eq_zero {J : Finset (Fin n)} (h : #J + 1 ≠ #Q) : coneForm Q z J = 0
 
 theorem wedge_coneForm_eq_zero {J : Finset (Fin n)} (h : #J ≠ #Q) :
     wedge z (coneForm Q z) J = 0
 
-theorem sum_sgn_mul_contract_single (v : Finset (Fin n) → ℂ) (J : Finset (Fin n)) :
-    ∑ j ∈ J, sgn j J * contract (Pi.single j 1) v (J.erase j) = #J * v J
-
 theorem sum_contract_wedge_single (v : Finset (Fin n) → ℂ) (J : Finset (Fin n)) :
     ∑ j ∈ Jᶜ, sgn j J * wedge (Pi.single j 1) v (insert j J) = (n - #J) * v J
-
-theorem sum_conj_mul_self (z : Fin n → ℂ) :
-    ∑ j, conj (z j) * z j = ((1 + rhoBall n z : ℝ) : ℂ)
 
 theorem contract_wedge_coneForm (Q : Finset (Fin n)) (z : Fin n → ℂ) :
     contract (fun j ↦ conj (z j)) (wedge z (coneForm Q z)) =
@@ -303,8 +294,6 @@ theorem contract_wedge_coneForm (Q : Finset (Fin n)) (z : Fin n → ℂ) :
 theorem one_add_rhoBall_mem (hz : z ∈ dom (rhoBall n)) : 1 + rhoBall n z ∈ Ico (0 : ℝ) 1
 
 theorem one_add_rhoBall_mem' (hz : z ∈ dom (rhoBall n)) : 1 + rhoBall n z ∈ Ioo (-1 : ℝ) 1
-
-theorem contDiff_rhoBall' : ContDiff ℝ ∞ (rhoBall n)
 
 theorem dzbar_radial {G : ℝ → ℝ} (hG : DifferentiableAt ℝ G (1 + rhoBall n z)) (j : Fin n) :
     dzbar j (fun w ↦ (G (1 + rhoBall n w) : ℂ)) z = deriv G (1 + rhoBall n z) * z j

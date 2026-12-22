@@ -7,6 +7,7 @@ module
 
 public import CanonicalHomotopy.DDbar.Smooth
 public import CanonicalHomotopy.Remarks.Radial
+public import CanonicalHomotopy.BoundaryKernel.Geometry
 
 /-!
 # The form of Remark 2: algebra
@@ -40,27 +41,13 @@ def radialDbar (F : ℝ → ℝ) (Q : Finset (Fin n)) : Form n := fun J z ↦
 
 /-! ### Exterior algebra -/
 
-theorem contract_basisForm_of_card (a : Fin n → ℂ) {J : Finset (Fin n)} (h : #J + 1 ≠ #Q) :
-    contract a (basisForm Q) J = 0 := by
-  refine Finset.sum_eq_zero fun j hj ↦ ?_
-  have : insert j J ≠ Q := fun e ↦ h (by
-    rw [← e, Finset.card_insert_of_notMem (Finset.mem_compl.1 hj)])
-  rw [basisForm, Pi.single_eq_of_ne this, mul_zero]
-
 theorem coneForm_eq_zero {J : Finset (Fin n)} (h : #J + 1 ≠ #Q) : coneForm Q z J = 0 :=
-  contract_basisForm_of_card _ h
+  Kernel.contract_basisForm_eq_zero h
 
 theorem wedge_coneForm_eq_zero {J : Finset (Fin n)} (h : #J ≠ #Q) :
     wedge z (coneForm Q z) J = 0 := by
   refine Finset.sum_eq_zero fun j hj ↦ ?_
   rw [coneForm_eq_zero (by rwa [Finset.card_erase_add_one hj]), mul_zero]
-
-theorem sum_sgn_mul_contract_single (v : Finset (Fin n) → ℂ) (J : Finset (Fin n)) :
-    ∑ j ∈ J, sgn j J * contract (Pi.single j 1) v (J.erase j) = #J * v J := by
-  rw [← nsmul_eq_mul, ← Finset.sum_const]
-  refine Finset.sum_congr rfl fun j hj ↦ ?_
-  rw [contract_single, ite_eq_right (Finset.notMem_erase j J), Finset.insert_erase hj,
-    sgn_erase_self, ← mul_assoc, sgn_mul_self, one_mul]
 
 theorem sum_contract_wedge_single (v : Finset (Fin n) → ℂ) (J : Finset (Fin n)) :
     ∑ j ∈ Jᶜ, sgn j J * wedge (Pi.single j 1) v (insert j J) = (n - #J) * v J := by
@@ -72,14 +59,11 @@ theorem sum_contract_wedge_single (v : Finset (Fin n) → ℂ) (J : Finset (Fin 
     Finset.erase_insert (Finset.mem_compl.1 hj), sgn_insert_self, ← mul_assoc, sgn_mul_self,
     one_mul]
 
-theorem sum_conj_mul_self (z : Fin n → ℂ) :
-    ∑ j, conj (z j) * z j = ((1 + rhoBall n z : ℝ) : ℂ) := by
-  simp [rhoBall, Complex.conj_mul']
-
 theorem contract_wedge_coneForm (Q : Finset (Fin n)) (z : Fin n → ℂ) :
     contract (fun j ↦ conj (z j)) (wedge z (coneForm Q z)) =
       ((1 + rhoBall n z : ℝ) : ℂ) • coneForm Q z := by
-  rw [contract_wedge, sum_conj_mul_self, coneForm, contract_self, wedge_zero, sub_zero]
+  rw [contract_wedge, show ∑ j, conj (z j) * z j = bdot z z from rfl, Kernel.bdot_self,
+    Kernel.rhoBall_eq, add_sub_cancel, coneForm, contract_self, wedge_zero, sub_zero]
 
 /-! ### Derivatives -/
 
@@ -91,12 +75,10 @@ theorem one_add_rhoBall_mem (hz : z ∈ dom (rhoBall n)) : 1 + rhoBall n z ∈ I
 theorem one_add_rhoBall_mem' (hz : z ∈ dom (rhoBall n)) : 1 + rhoBall n z ∈ Ioo (-1 : ℝ) 1 :=
   ⟨by linarith [(one_add_rhoBall_mem hz).1], (one_add_rhoBall_mem hz).2⟩
 
-theorem contDiff_rhoBall' : ContDiff ℝ ∞ (rhoBall n) := (isDefining_rhoBall n).contDiff
-
 theorem dzbar_radial {G : ℝ → ℝ} (hG : DifferentiableAt ℝ G (1 + rhoBall n z)) (j : Fin n) :
     dzbar j (fun w ↦ (G (1 + rhoBall n w) : ℂ)) z = deriv G (1 + rhoBall n z) * z j := by
   rw [dzbar_ofReal_comp (φ := fun t ↦ G (1 + t)) (hG.hasDerivAt.comp_const_add 1 _)
-    (contDiff_rhoBall'.differentiable (by simp) z)]
+    ((rhoBall_contDiff (m := ∞)).differentiable (by simp) z)]
   congr 1
   exact congrFun (dbarRho_rhoBall z) j
 
@@ -115,14 +97,18 @@ theorem contDiff_wedge_coneForm (Q J : Finset (Fin n)) :
   exact ContDiff.sum fun j _ ↦ (contDiff_const.mul (contDiff_apply ℝ (fun _ ↦ ℂ) j)).mul
     (contDiff_coneForm Q _)
 
+private theorem coneForm_eq_sum (Q J : Finset (Fin n)) : (fun w ↦ coneForm Q w J) =
+    fun w : Fin n → ℂ ↦ ∑ k ∈ Jᶜ, (sgn k J * basisForm Q (insert k J)) * conj (w k) :=
+  funext fun _ ↦ Finset.sum_congr rfl fun _ _ ↦ by ring
+
+private theorem differentiable_conj_coord (k : Fin n) :
+    Differentiable ℝ fun w : Fin n → ℂ ↦ conj (w k) :=
+  (Complex.conjCLE.contDiff.comp (contDiff_apply ℝ (fun _ ↦ ℂ) k)).differentiable one_ne_zero
+
 theorem dzbar_coneForm (Q J : Finset (Fin n)) (j : Fin n) :
     dzbar j (fun w ↦ coneForm Q w J) z = contract (Pi.single j 1) (basisForm Q) J := by
-  have h : (fun w ↦ coneForm Q w J) = fun w : Fin n → ℂ ↦
-      ∑ k ∈ Jᶜ, (sgn k J * basisForm Q (insert k J)) * conj (w k) := by
-    ext w; exact Finset.sum_congr rfl fun k _ ↦ by ring
-  have hd : ∀ k : Fin n, DifferentiableAt ℝ (fun w : Fin n → ℂ ↦ conj (w k)) z := fun k ↦
-    (Complex.conjCLE.contDiff.comp (contDiff_apply ℝ (fun _ ↦ ℂ) k)).differentiable one_ne_zero z
-  rw [h, dzbar_sum _ fun k _ ↦ (hd k).const_mul _, contract]
+  have hd (k : Fin n) := differentiable_conj_coord k z
+  rw [coneForm_eq_sum, dzbar_sum _ fun k _ ↦ (hd k).const_mul _, contract]
   refine Finset.sum_congr rfl fun k _ ↦ ?_
   rw [dzbar_const_mul _ (hd k), dzbar_conj_coord, Pi.single_apply]
   simp only [eq_comm (a := j)]
@@ -130,12 +116,8 @@ theorem dzbar_coneForm (Q J : Finset (Fin n)) (j : Fin n) :
 
 theorem dz_coneForm (Q J : Finset (Fin n)) (j : Fin n) :
     dz j (fun w ↦ coneForm Q w J) z = 0 := by
-  have h : (fun w ↦ coneForm Q w J) = fun w : Fin n → ℂ ↦
-      ∑ k ∈ Jᶜ, (sgn k J * basisForm Q (insert k J)) * conj (w k) := by
-    ext w; exact Finset.sum_congr rfl fun k _ ↦ by ring
-  have hd : ∀ k : Fin n, DifferentiableAt ℝ (fun w : Fin n → ℂ ↦ conj (w k)) z := fun k ↦
-    (Complex.conjCLE.contDiff.comp (contDiff_apply ℝ (fun _ ↦ ℂ) k)).differentiable one_ne_zero z
-  rw [h, dz_sum _ fun k _ ↦ (hd k).const_mul _]
+  have hd (k : Fin n) := differentiable_conj_coord k z
+  rw [coneForm_eq_sum, dz_sum _ fun k _ ↦ (hd k).const_mul _]
   exact Finset.sum_eq_zero fun k _ ↦ by rw [dz_const_mul _ (hd k), dz_conj_coord, mul_zero]
 
 theorem dz_wedge_coneForm (Q J : Finset (Fin n)) (j : Fin n) :
@@ -160,14 +142,14 @@ theorem dbar_radialForm (hF : ContDiffOn ℝ ∞ F (Ioo (-1) 1)) (hz : z ∈ dom
     (by simp)
   have hd' : DifferentiableAt ℝ (fun w ↦ (F (1 + rhoBall n w) : ℂ)) z :=
     Complex.ofRealCLM.differentiableAt.comp z (hd.comp z
-      ((contDiff_rhoBall'.differentiable (by simp) z).const_add 1))
+      (((rhoBall_contDiff (m := ∞)).differentiable (by simp) z).const_add 1))
   have hc : ∀ K, DifferentiableAt ℝ (fun w ↦ coneForm Q w K) z := fun K ↦
     (contDiff_coneForm Q K).differentiable (by simp) z
   have hJ : (#J : ℂ) * basisForm Q J = #Q * basisForm Q J := by
     by_cases h : J = Q
     · rw [h]
     · rw [basisForm, Pi.single_eq_of_ne h, mul_zero, mul_zero]
-  rw [radialDbar, ← hJ, ← sum_sgn_mul_contract_single, wedge, Finset.mul_sum, Finset.mul_sum,
+  rw [radialDbar, ← hJ, ← Kernel.sum_wedge_contract_single, wedge, Finset.mul_sum, Finset.mul_sum,
     ← Finset.sum_add_distrib, dbar]
   refine Finset.sum_congr rfl fun j _ ↦ ?_
   unfold radialForm
@@ -183,7 +165,7 @@ theorem dz_radialDbar (hF : ContDiffOn ℝ ∞ F (Ioo (-1) 1)) (hz : z ∈ dom (
   have hd := (hF.contDiffAt hm).differentiableAt (by simp)
   have hd1 := ((hF.deriv_of_isOpen isOpen_Ioo (m := ∞) le_rfl).contDiffAt hm).differentiableAt
     (by simp)
-  have hr := (contDiff_rhoBall'.differentiable (n := ∞) (by simp) z).const_add 1
+  have hr := ((rhoBall_contDiff (m := ∞)).differentiable (n := ∞) (by simp) z).const_add 1
   have h0 : DifferentiableAt ℝ (fun w ↦ (F (1 + rhoBall n w) : ℂ)) z :=
     Complex.ofRealCLM.differentiableAt.comp z (hd.comp z hr)
   have h1 : DifferentiableAt ℝ (fun w ↦ ((deriv F (1 + rhoBall n w) : ℝ) : ℂ)) z :=
@@ -213,7 +195,10 @@ theorem dbarStarBall_radialDbar (hF : ContDiffOn ℝ ∞ F (Ioo (-1) 1))
     have w1 : wedge z u K = ∑ k, z k * wedge (Pi.single k 1) u K := by
       conv_lhs => rw [wedge_eq_sum]
       simp
-    have w2 : (s : ℂ) = ∑ k, conj (z k) * z k := (sum_conj_mul_self z).symm
+    have w2 : (s : ℂ) = ∑ k, conj (z k) * z k := by
+      change _ = bdot z z
+      rw [Kernel.bdot_self]
+      simp [s, Kernel.rhoBall_eq]
     conv_rhs => rw [show ((deriv F s : ℝ) : ℂ) * wedge z u K =
       deriv F s * ∑ k, z k * wedge (Pi.single k 1) u K by rw [← w1], w2]
     simp only [dz_radialDbar hF hz, Finset.mul_sum, Finset.sum_mul, ← Finset.sum_add_distrib]

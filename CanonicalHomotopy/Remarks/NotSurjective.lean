@@ -33,7 +33,7 @@ theorem shell_subset (t : ℝ) : shell n t ⊆ dom (rhoBall n) := fun _ h ↦ h.
 
 theorem measurableSet_shell (t : ℝ) : MeasurableSet (shell n t) :=
   measurableSet_domBall.inter
-    (isClosed_le contDiff_rhoBall'.continuous.neg continuous_const).measurableSet
+    (isClosed_le (rhoBall_contDiff (m := ∞)).continuous.neg continuous_const).measurableSet
 
 theorem volume_dom_rhoBall_ne_top : volume (dom (rhoBall n)) ≠ ⊤ :=
   (isDefining_rhoBall n).isBounded.measure_lt_top.ne
@@ -119,7 +119,7 @@ def bump (n : ℕ) (ε : ℝ) (z : Fin n → ℂ) : ℂ := (profile ε (1 + rhoB
 theorem isTest_bump (hε : 0 < ε) : IsTest (dom (rhoBall n)) (bump n ε) := by
   have hsub : tsupport (bump n ε) ⊆ {z | ε ≤ -rhoBall n z} := by
     refine closure_minimal (fun z hz ↦ ?_) (isClosed_le continuous_const
-      contDiff_rhoBall'.continuous.neg)
+      (rhoBall_contDiff (m := ∞)).continuous.neg)
     by_contra h
     rw [Set.mem_ofPred_eq, not_le] at h
     refine hz ?_
@@ -132,7 +132,7 @@ theorem isTest_bump (hε : 0 < ε) : IsTest (dom (rhoBall n)) (bump n ε) := by
     change rhoBall n z < 0
     linarith
   exact ⟨Complex.ofRealCLM.contDiff.comp ((contDiff_profile ε).comp
-      (contDiff_const.add contDiff_rhoBall')),
+      (contDiff_const.add (rhoBall_contDiff (m := ∞)))),
     Metric.isCompact_of_isClosed_isBounded (isClosed_tsupport _)
       ((isDefining_rhoBall n).isBounded.subset hsub'), hsub'⟩
 
@@ -296,7 +296,8 @@ theorem integrableOn_of_memL2 {u : Form n} (hu : MemL2 (rhoBall n) (α - 1) u) :
     IntegrableOn (fun z ↦ (-rhoBall n z) ^ (α - 2) * ‖u ∅ z‖ ^ 2) (dom (rhoBall n)) := by
   have hD := (isOpen_domBall (n := n)).measurableSet
   have hc : ContinuousOn (fun z ↦ (-rhoBall n z) ^ (α - 2)) (dom (rhoBall n)) :=
-    contDiff_rhoBall'.continuous.neg.continuousOn.rpow_const fun z hz ↦ .inl (neg_pos.2 hz).ne'
+    (rhoBall_contDiff (m := ∞)).continuous.neg.continuousOn.rpow_const
+      fun z hz ↦ .inl (neg_pos.2 hz).ne'
   refine Integrable.mono' (hu.integrable.norm.const_mul (2 ^ n)⁻¹)
     ((hc.aestronglyMeasurable hD).mul ((hu.aestronglyMeasurable ∅).norm.pow 2))
     ((ae_restrict_iff' hD).2 (.of_forall fun z hz ↦ ?_))
