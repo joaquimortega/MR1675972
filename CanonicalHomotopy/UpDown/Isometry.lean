@@ -135,8 +135,8 @@ theorem ip_rhoUp_lift (hρ : IsDefining ρ) (hα : 1 < α) (f : Form n) (g : For
   field_simp
   ring
 
-/-- **Proposition 4.1 (i)**. The hypotheses on `f` and `g` are not needed in the proof. -/
-theorem ip_lift_lift (hρ : IsDefining ρ) (hα : 1 < α) (f g : Form n) :
+/-- **Proposition 4.1 (i)**, for `α > 1`. The case `α = 1` of the paper concerns `∂̄_b`. -/
+theorem prop41_i (hρ : IsDefining ρ) (hα : 1 < α) (f g : Form n) :
     ip (rhoUp ρ) (α - 1) (lift f) (lift g) = ip ρ α f g := by
   have := isProbabilityMeasure_diskMeasure hα
   rw [ip_rhoUp_lift hρ hα, ip]
@@ -146,11 +146,6 @@ theorem ip_lift_lift (hρ : IsDefining ρ) (hα : 1 < α) (f g : Form n) :
     (f := density ρ α f g)
   rw [probReal_univ, one_smul] at h
   exact h
-
-/-- **Proposition 4.1 (i)**, for `α > 1`. The case `α = 1` of the paper concerns `∂̄_b`. -/
-theorem prop41_i (hρ : IsDefining ρ) (hα : 1 < α) (f g : Form n) :
-    ip (rhoUp ρ) (α - 1) (lift f) (lift g) = ip ρ α f g :=
-  ip_lift_lift hρ hα f g
 
 /-- **Proposition 4.1 (i)**, the membership. -/
 theorem prop41_i_mem (hρ : IsDefining ρ) (hα : 1 < α) :

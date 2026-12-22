@@ -57,7 +57,7 @@ Used from M01: `lemma21_inner`, `lemma21_volume`. Used from M02: `ip`, `MemL2`, 
 | `prop54` | `UpDown/AdjointM.lean` | Proposition 5.4 |
 
 Also used in other modules: `integral_domUp`, `integrableOn_domUp`, `aestronglyMeasurable_domUp`,
-`ip_rhoUp_lift`, `formInner_omega_rhoUp`, `opM_eq_integral`, `ip_lift_lift`, `lift_dbarStar`,
+`ip_rhoUp_lift`, `formInner_omega_rhoUp`, `opM_eq_integral`, `prop41_i`, `prop41_iii`,
 `isClosedL2_lift_iff`, `isClosedL2_opM`.
 
 The definitions in `Defs.lean`:
@@ -166,8 +166,7 @@ theorem prop41_i (hρ : IsDefining ρ) (hα : 1 < α) (f g : Form n) :
     ip (rhoUp ρ) (α - 1) (lift f) (lift g) = ip ρ α f g
 ```
 
-**`ip_lift_lift`**, **`prop41_i`**: for g = g̃₁ the integrand does not depend on τ and diskMeasure has mass 1. No hypothesis on f, g is needed (both sides are 0 together if not integrable), and
-`prop41_i` has none.
+**`prop41_i`**: for g = g̃₁ the integrand does not depend on τ and diskMeasure has mass 1. No hypothesis on f, g is needed (both sides are 0 together if not integrable).
 
 ```lean
 theorem prop41_i_mem (hρ : IsDefining ρ) (hα : 1 < α) :
@@ -231,7 +230,7 @@ theorem prop41_iii (hρ : IsDefining ρ) (f : Form n) (J : Finset (Fin (n + 1)))
     lift (dbarStar ρ α f) J z = dbarStar (rhoUp ρ) (α - 1) (lift f) J z
 ```
 
-**`lift_dbarStar`**, **`prop41_iii`**: (∂̄*_αf)~ = ∂̄*_{α-1}f̃ in D̃. No regularity of f is needed, and the statement has no such hypothesis. *Proof.* Write both sums over j ∉ J as sums over all j
+**`prop41_iii`**: (∂̄*_αf)~ = ∂̄*_{α-1}f̃ in D̃. No regularity of f is needed, and the statement has no such hypothesis. *Proof.* Write both sums over j ∉ J as sums over all j
 (`sum_compl_eq`). J = lowSet I: the term j = last vanishes, because f̃_{last∪…} = 0. For j<n: β̃⁻¹ = diag(β⁻¹,1), the vector `gradVec` of ρ̃ has first components those of ρ (`gradVec_rhoUp_castSucc`), B̃ = B,
 ∂_k(f_{I∪j}∘init) = (∂_kf_{I∪j})∘init for k<n and 0 for k = last. The coefficient: (α-1)+(n+1)-(#I+1) = α+n-(#I+1). J = last∪lowSet I: both sides are 0.
 
@@ -646,9 +645,6 @@ theorem ip_rhoUp_lift (hρ : IsDefining ρ) (hα : 1 < α) (f : Form n) (g : For
     ip (rhoUp ρ) (α - 1) (lift f) g =
       (Real.Gamma (n + α) / (2 ^ n * Real.pi ^ n * Real.Gamma α) : ℝ) *
         ∫ p, density ρ α f (fun J _ ↦ fibreForm ρ g p.1 p.2 J) p.1 ∂upProd ρ α
-
-theorem ip_lift_lift (hρ : IsDefining ρ) (hα : 1 < α) (f g : Form n) :
-    ip (rhoUp ρ) (α - 1) (lift f) (lift g) = ip ρ α f g
 ```
 
 ### `UpDown/AdjointM.lean`
@@ -811,9 +807,9 @@ theorem dbarStar_apply {m : ℕ} (r : (Fin m → ℂ) → ℝ) (a : ℝ) (h : Fo
         gradVec r z j * conj (gradVec r z k) / bigB r z) * dz k (h (insert j J)) z +
       (a + m - (#J + 1)) / bigB r z * gradVec r z j * h (insert j J) z)
 
-theorem lift_dbarStar (hρ : IsDefining ρ) (f : Form n) (J : Finset (Fin (n + 1)))
-    {x : Fin (n + 1) → ℂ} (hx : x ∈ dom (rhoUp ρ)) :
-    lift (dbarStar ρ α f) J x = dbarStar (rhoUp ρ) (α - 1) (lift f) J x
+theorem prop41_iii (hρ : IsDefining ρ) (f : Form n) (J : Finset (Fin (n + 1)))
+    {z : Fin (n + 1) → ℂ} (hz : z ∈ dom (rhoUp ρ)) :
+    lift (dbarStar ρ α f) J z = dbarStar (rhoUp ρ) (α - 1) (lift f) J z
 
 theorem isClosedL2_lift_iff (hρ : IsDefining ρ) (hα : 1 < α) :
     IsClosedL2 (rhoUp ρ) (α - 1) (lift f) ↔ IsClosedL2 ρ α f

@@ -249,19 +249,19 @@ theorem omegaMatrix_rhoUp_det (hρ : IsDefining ρ) {x : Fin (n + 1) → ℂ}
     betaMatrix_rhoUp hρ, blockUp_det]
 
 /-- The signs `(-1)^#I` cancel in `formInner`. -/
-private theorem formInner_sign (G : Matrix (Fin n) (Fin n) ℂ) (v w : Finset (Fin n) → ℂ)
-    (c : ℂ) : formInner G (fun I ↦ (-1) ^ #I * c * v I) (fun I ↦ (-1) ^ #I * w I) =
-      c * formInner G v w := by
+theorem formInner_sign (G : Matrix (Fin n) (Fin n) ℂ) (v w : Finset (Fin n) → ℂ)
+    (c d : ℂ) : formInner G (fun I ↦ (-1) ^ #I * c * v I) (fun I ↦ (-1) ^ #I * d * w I) =
+      c * conj d * formInner G v w := by
   simp only [formInner_eq_sum, Finset.mul_sum]
   refine Finset.sum_congr rfl fun I _ ↦ Finset.sum_congr rfl fun J _ ↦ ?_
   by_cases h : #J = #I
   · have h1 : ((-1 : ℂ) ^ #I) * (-1) ^ #I = 1 := by rw [← mul_pow]; simp
     simp only [map_mul, map_pow, map_neg, map_one, h]
-    linear_combination gramMatrix G I J * c * v I * conj (w J) * h1
+    linear_combination gramMatrix G I J * c * conj d * v I * conj (w J) * h1
   · simp [gramMatrix_eq_zero G h]
 
 /-- Wedging and the sign `(-1)^#I` anticommute. -/
-private theorem wedge_sign (a : Fin n → ℂ) (g : Finset (Fin n) → ℂ) (I : Finset (Fin n)) :
+theorem wedge_sign (a : Fin n → ℂ) (g : Finset (Fin n) → ℂ) (I : Finset (Fin n)) :
     wedge a (fun J ↦ (-1) ^ #J * g J) I = -((-1) ^ #I * wedge a g I) := by
   simp only [wedge, Finset.mul_sum, ← Finset.sum_neg_distrib]
   refine Finset.sum_congr rfl fun j hj ↦ ?_
@@ -294,7 +294,7 @@ theorem formInner_omega_rhoUp (hρ : IsDefining ρ) {x : Fin (n + 1) → ℂ}
     rw [topPart_wedge, dbarRho_rhoUp_last hρ, hF]
     simp [wedge, hw]
   have hT2 : topPart (wedge (dbarRho (rhoUp ρ) x) g) =
-      fun I ↦ (-1) ^ #I * ((w • lowPart g - (1 : ℂ) • wedge d (topForm g)) I) := by
+      fun I ↦ (-1) ^ #I * 1 * ((w • lowPart g - (1 : ℂ) • wedge d (topForm g)) I) := by
     ext I
     have h1 : topPart g = fun J ↦ (-1) ^ #J * topForm g J := by
       ext J
