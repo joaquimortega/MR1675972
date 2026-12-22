@@ -145,3 +145,38 @@ The scalar factor has modulus c_I d^{−2n}|A|^{−(n+α)}. All covectors are ar
  For θ closed, smooth only in the open ball, ∫|θ|dm < ∞, let θ_ρ be the pull-back of θ under z ↦ ρz, ρ < 1. It is `PQSmooth`, closed, and ∫|θ_ρ|dm ≤ ρ^{−2n}∫|θ|dm (coefficients ρ^{2q}θ_{IJ}(ρz); 1−|z|² ≤ 1−|ρz|²,
  z∧ = ρ^{−1}(ρz)∧, so |θ(ρz)|_z ≤ ρ^{−2}|θ(ρz)|_{ρz}). Hence ∫_{∂𝔹}|M_αθ_ρ|dσ ≤ C∫|θ|dm uniformly in ρ → 1, with i∂∂̄M_αθ_ρ = θ_ρ. To pass to a single solution on 𝔹 one still needs the limit ρ → 1
  (version K of (6.8′) gives convergence in weighted L¹ for α large) and a definition of the boundary norm of the limit. This is an optional corollary, not part of Prop. 6.4, which is an a-priori estimate for the operator.
+
+## (d) Cost in Lean and split into tasks
+Line counts are guesses (±50%). No existing file changes; new directory `CanonicalHomotopy/Estimates/`. "Difficulty": 1 routine, 3 needs care.
+
+| Step | New lemmas | Library / Mathlib | Lines | Diff. |
+|---|---|---|---|---|
+| (a.1) norms | `nrm z v = √(B_z(v,v))`, `pqNrm`, `pqConj` invariance, continuity in z, Cauchy–Schwarz for `ballInner`, relation to `formInner` | `ballInner`, `const_mul_density`, `norm_ballInner_le` | 200 | 1 |
+| (c.1) | `ballInner_eq_inner_G`, `wedge_G`, `V_G` | `contract_wedge`, `wedge_wedge_self`, `contract_contract_self`, `sum_wedge_mul_conj` | 120 | 1 |
+| (c.2) | `nsq_sub_le_four`, `norm_xi_wedge_le`, ℓ²-bounds of wedge by the Euclidean length | `norm_sq_sub`, `one_sub_absASq`, `norm_one_sub_comm`, `nsq_sub_le`, `one_sub_nsq_le`, `sum_wedge_mul_conj` | 150 | 2 |
+| (c.3) | uniform kernel bound; |P₁−P₂| ≤ C(1−t); duality (1) | `conj_kernelInt`, `remark4_jacobi_neg_one`, `norm_scalarG` | 250 | 3 |
+| (c.4) | transport, inequality (2) for `PQForm` | — | 150 | 2 |
+| (c.5) | integral lemma with `lintegral`, constant, bound (3) | `integral_ball_norm_rpow`, `hasSum_binCoeff`, `lintegral_tsum`, `Real.convexOn_log_Gamma`, `Real.GammaSeq_tendsto_Gamma` | 350 | 3 |
+| (c.6) K | Tonelli in ℝ≥0∞ | `lintegral_lintegral_swap`; joint measurability of (ζ,z) ↦ majorant | 200 | 2 |
+| (c.6) S | a.e. equality `opK` = `opKInt` | `theorem51_interior`, `isCanonical_opK`, `IsCanonical.ae_eq`, `mask` | 80 | 1 |
+| (c.7) | 2ℓ∫(1−|z|²)^{ℓ−1}F → ∫_{∂𝔹}F dσ; limit of the inequality | `measurePreserving_homeomorphUnitSphereProd` | 250 | 3 |
+| (c.8) | (6.8′), (6.9′) | `opMdd`, `pqSmooth_opK`, `pqSmooth_opKbar`, `pqConj_pqConj` | 120 | 1 |
+
+`exists_norm_kInt_le`, `norm_ballInner_wedge_le`, `norm_numV_le`, `remark4_singularity` are *not* sufficient: the first two use the sup of |f|_e and lose r^{−1/2} against |f|_ζ, the last two are not uniform up to ∂𝔹.
+
+**Point to decide before stating (6.7′), (6.9′) in Lean:** `Fin n → ℂ` carries the sup norm, so `Measure.toSphere` and `Metric.sphere` on it are the wrong objects. dσ must be defined through `EuclideanSpace ℂ (Fin n)`
+(volume preserving map, real structure), or as F ↦ 2n∫_𝔹F(z/|z|)dm(z), |z|² = `nsq z`, which is ∫_{∂𝔹}F dσ by polar coordinates. The first is more readable in a statement, the second cheaper.
+
+**Tasks (independent files)**; T0 first, by one author, then T1–T4 in parallel with the statements of T0 fixed; T5, T6 at the end.
+* **T0** `Estimates/Defs.lean`: `nrm`, `pqNrm`, the measure dσ, and the statements of (2), (c.5), (6.6′), (6.7′), (6.8′), (6.9′) as stubs. To be reviewed by the coordinator.
+* **T1** `Estimates/Norm.lean`: (a.1), (c.1). Suitable for a cheaper model.
+* **T2** `Estimates/Kernel.lean`: (c.2)–(c.4), uses the statements of T1. Strong model for (c.3); (c.2) and (c.4) suitable for a cheaper one.
+* **T3** `Estimates/Integral.lean`: (c.5). Depends on nothing in M13. Parts: Γ-inequalities; hypergeometric bound; series and Tonelli.
+* **T4** `Estimates/Sphere.lean`: the limit 2ℓ∫(1−|z|²)^{ℓ−1}F → ∫F dσ. Depends only on the definition of dσ.
+* **T5** `Estimates/Main.lean`: (6.6′) K and S, then (6.7′). Depends on T2–T4.
+* **T6** `Estimates/DDbar.lean`: (6.8′), (6.9′). Only uses the statements of T5; suitable for a cheaper model.
+Critical path T0 → T1 → T2 → T5 → T6. If T4 is too expensive, everything except (6.7′), (6.9′) is unaffected.
+
+## Relation to the notebook
+The exponent, measures and sign in (a.4) were derived from the scan before N-108–N-111 were read, but no written derivation was committed before that reading. They agree with N-108, N-109, N-110 and N-112.
+Refinements: N-111 says "α > α₀(n)" for (6.7), (6.9); here α₀ = 1/2 or 1, independent of n. (6.8) needs no change. The proof does not use the operator of N-110.
