@@ -99,14 +99,14 @@ theorem integral_bdryMeasure_rhoUp {E : Type*} [NormedAddCommGroup E] [NormedSpa
       Real.pi • ∫ q, F (Fin.snoc q.1 ((√(-ρ q.1) : ℂ) * q.2)) ∂fibProd ρ := by
   sorry
 
-theorem integrable_bdryMeasure_rhoUp {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+theorem integrable_bdryMeasure_rhoUp {E : Type*} [NormedAddCommGroup E]
     (hρ : IsDefining ρ) (F : (Fin (n + 1) → ℂ) → E) :
     Integrable F (bdryMeasure (rhoUp ρ)) ↔
       Integrable (fun q ↦ F (Fin.snoc q.1 ((√(-ρ q.1) : ℂ) * q.2))) (fibProd ρ) := by
   sorry
 
 theorem aestronglyMeasurable_bdryMeasure_rhoUp {E : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℝ E] (hρ : IsDefining ρ) (F : (Fin (n + 1) → ℂ) → E) :
+    (hρ : IsDefining ρ) (F : (Fin (n + 1) → ℂ) → E) :
     AEStronglyMeasurable F (bdryMeasure (rhoUp ρ)) ↔
       AEStronglyMeasurable (fun q ↦ F (Fin.snoc q.1 ((√(-ρ q.1) : ℂ) * q.2))) (fibProd ρ) := by
   sorry

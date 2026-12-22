@@ -26,7 +26,7 @@ variable {n : ℕ} {ρ : (Fin n → ℂ) → ℝ} {f g h u v p : Form n}
 
 variable {F : Form (n + 1)}
 
-theorem fibreForm_rotPull {c : ℂ} (hc : ‖c‖ = 1) (F : Form (n + 1)) (z : Fin n → ℂ) (τ : ℂ) :
+theorem fibreForm_rotPull (c : ℂ) (F : Form (n + 1)) (z : Fin n → ℂ) (τ : ℂ) :
     fibreForm ρ (rotPull c F) z τ = fibreForm ρ F z (c * τ) := by
   sorry
 

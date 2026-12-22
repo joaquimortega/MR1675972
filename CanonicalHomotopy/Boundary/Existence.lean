@@ -26,7 +26,7 @@ variable {n : ℕ} {ρ : (Fin n → ℂ) → ℝ}
 
 /-- Integration by parts in the direction of `∂̄ρ`: for `h' = k`, `h = 0` near `(-∞, 0]`. -/
 theorem integral_comp_rho_mul (hρ : IsDefining ρ) {h k : ℝ → ℝ} (hh : ∀ t, HasDerivAt h (k t) t)
-    (hk : Continuous k) {δ : ℝ} (hδ : 0 < δ) (h0 : ∀ t ≤ δ, h t = 0) (h1 : ∀ t ≤ δ, k t = 0)
+    (hk : Continuous k) {δ : ℝ} (hδ : 0 < δ) (h0 : ∀ t ≤ δ, h t = 0)
     {ψ : Fin n → (Fin n → ℂ) → ℂ} (hψ : ∀ j, ContDiff ℝ ∞ (ψ j)) :
     ∫ z in dom ρ, (k (-ρ z) : ℂ) * ∑ j, ψ j z * dbarRho ρ z j =
       ∫ z in dom ρ, (h (-ρ z) : ℂ) * ∑ j, dzbar j (ψ j) z := by

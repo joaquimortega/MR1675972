@@ -29,8 +29,8 @@ variable {F G : Form (n + 1)}
 
 /-! ## At a point of `∂D̃` -/
 
-theorem lowPart_tang_rhoUp (hρ : IsDefining ρ) (F : Form (n + 1)) {z : Fin n → ℂ} (hz : ρ z < 0)
-    (τ : ℂ) : lowPart (tang (rhoUp ρ) F (Fin.snoc z ((√(-ρ z) : ℂ) * τ))) =
+theorem lowPart_tang_rhoUp (hρ : IsDefining ρ) (F : Form (n + 1)) (z : Fin n → ℂ) (τ : ℂ) :
+    lowPart (tang (rhoUp ρ) F (Fin.snoc z ((√(-ρ z) : ℂ) * τ))) =
       wedge (dbarRho ρ z) (fibreForm ρ F z τ) := by
   sorry
 
