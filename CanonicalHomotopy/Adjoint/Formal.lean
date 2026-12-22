@@ -588,6 +588,7 @@ theorem contDiff_rhoBall (n : ℕ) : ContDiff ℝ ∞ (rhoBall n) :=
   (ContDiff.sum fun j _ ↦ ContDiff.norm_sq ℝ
     (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin n ↦ ℂ) j).contDiff).sub contDiff_const
 
+/-- `|z|² - 1` is a strictly plurisubharmonic defining function of the unit ball. -/
 theorem isDefining_rhoBall (n : ℕ) : IsDefining (rhoBall n) where
   contDiff := contDiff_rhoBall n
   nonempty := ⟨0, by simp [rhoBall]⟩

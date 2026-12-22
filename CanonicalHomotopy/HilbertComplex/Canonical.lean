@@ -52,6 +52,7 @@ theorem exists_isProj (hρ : IsDefining ρ) (hα : 0 < α) (hf : MemL2 ρ α f) 
   obtain ⟨p, hp, h⟩ := exists_rep hρ hα ((kerL2 hρ α).starProjection (hf.toL2 hρ))
   exact ⟨p, (isProj_iff hρ hα hf hp).2 h⟩
 
+/-- Uniqueness of the projection. -/
 theorem IsProj.ae_eq (hρ : IsDefining ρ) (hα : 0 < α) {p' : Form n} (h : IsProj ρ α f p)
     (h' : IsProj ρ α f p') (J : Finset (Fin n)) : p J =ᵐ[volume.restrict (dom ρ)] p' J := by
   refine (toL2_eq_iff hρ hα h.2.1.1 h'.2.1.1).1 ?_ J
