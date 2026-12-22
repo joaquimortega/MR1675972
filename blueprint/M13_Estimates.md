@@ -4,7 +4,7 @@ Phase 1: mathematics only, nothing stated in Lean. The paper gives no proof ("a 
 all unpublished). Everything below is proved from (5.3) and results already in the library. Nothing is missing for the statements (a);
 what is *not* claimed is listed in (a.6).
 
-**Notation.** r = 1−|ζ|², s = 1−|z|², A = 1−ζ̄·z, h = ζ−z, t = rs/|A|² (`absASq`), d = √(1−t); dm Lebesgue measure on 𝔹, dσ surface measure on ∂𝔹, dV = Ωⁿ/n! = dm/r.
+**Notation.** r = 1−|ζ|², s = 1−|z|², A = 1−ζ̄·z, h = ζ−z, t = rs/|A|² (`absASq`), d = √(1−t); dm Lebesgue measure on 𝔹, dσ surface measure on ∂𝔹, dV = Ωⁿ/n! = 2ⁿdm/r (the 2ⁿ of `weight`).
 z∧ is the wedge with Σz_j dz̄_j (up to the library's conjugations), z̄⌟ its Euclidean adjoint, |·|_e the Euclidean norm of the coefficients (dz̄_j has norm 1).
 
 ## (a) Statements
@@ -17,7 +17,7 @@ the tensor product of the two norms; its square root is equivalent to the displa
 There is no (p,q)-norm in the library; it has to be defined in the M13 module, not in `Defs.lean`. It is invariant under `pqConj`.
 
 ### (a.2) What is proved
-n ≥ 1; C depends on n, α, ℓ only. Every estimate is given with dm; the dV form follows from dV = dm/r.
+n ≥ 1; C depends on n, α, ℓ only. Every estimate is given with dm; the dV form follows from dV = 2ⁿdm/r; the constants 2ⁿ are absorbed in C, and "=" between a dm and a dV integral below is up to 2ⁿ.
 
 **(6.6′)** Let ℓ > 0 and α > ℓ+1/2 if p = 0, α > ℓ+1 if p ≥ 1. For (p,q)-forms f, q ≥ 1,
   ∫_𝔹 (1−|z|²)^{ℓ−1}|K_αf| dm ≤ C ∫_𝔹 (1−|z|²)^{ℓ−1/2}|f| dm,  that is  **∫(1−|z|²)^ℓ|K_αf|dV ≤ C∫(1−|z|²)^{ℓ+1/2}|f|dV**.
@@ -36,12 +36,12 @@ n ≥ 1; C depends on n, α, ℓ only. Every estimate is given with dm; the dV f
 It becomes the explicit ranges above. In (6.7), (6.9) there is no ℓ, and the thresholds 1/2 and 1 do not depend on n.
 Sharpness (heuristic plus numerics (b), not a claimed theorem): for f concentrated at ζ → ∂𝔹, K_αf at a fixed distance from ζ is ~ r^{α−1}|f|_e.
 For f tangential, |f| ~ |f|_e and (6.6′) fails if α < ℓ+1/2 (n ≥ 2, q ≤ n−1); for f = dζ₁∧(tangential), |f| ~ √r|f|_e and it fails if α < ℓ+1.
-For p = 0 and n = 1, or q = n, or f normal, the numerics show the better range α > ℓ; not needed and not claimed.
+For p = 0 and n = 1, or q = n, or f normal, the numerics show the better range α > ℓ (ℓ = 1: growth exponents .216/.216/.212 at α = .8, .020/.016/.013 at α = 1.2 for n = 2 normal, n = 2 top degree, n = 1); not needed and not claimed.
 
 ### (a.4) Differences from the print
 | Print | Here | Reason |
 |---|---|---|
-| (6.6) right side (1−\|z\|²)^{ℓ−1/2} | ℓ+1/2, same measure on both sides | with ℓ−1/2 it is true but weaker by a factor 1−\|z\|², and two steps give ℓ−1, not the ℓ+1 of (6.8). It is not a matter of reading dV: the exponent *difference* is the same for dV = Ωⁿ/n! and dm |
+| (6.6) right side (1−\|z\|²)^{ℓ−1/2} | ℓ+1/2, same measure on both sides | with ℓ−1/2 it is true but weaker by a factor 1−\|z\|², and two steps give ℓ−1, not the ℓ+1 of (6.8). It is not a matter of reading dV: the exponent *difference* is the same for dV = Ωⁿ/n! and dm. (The printed exponent is right only with dV on the left and dm on the right, as N-108 notes) |
 | (6.7) dV on ∂𝔹, dσ on 𝔹 | interchanged; the measure in 𝔹 is dm | (1.4); scaling (b) |
 | (6.8) | as printed. True with dV = Ωⁿ/n! for ℓ > 0, and with dV read as dm for ℓ > −1, α > ℓ+3/2 (q = 1), ℓ+2 (q ≥ 2) | replace ℓ by ℓ+1 |
 | (6.9) dV | dm. With dV = Ωⁿ/n! it is a corollary (1 ≤ 1/r), weaker by a factor 1−\|z\|² | scaling |
@@ -58,7 +58,7 @@ So the printed (6.6) is not the natural estimate for the Euclidean norm either.
 * (6.7′), (6.9′) for forms that are not smooth up to ∂𝔹: the boundary value then needs a definition the paper does not give. See (c.9) for what follows for smooth θ in the open ball.
 
 ## (b) Tests
-Scripts in `scratch/E13/` (gitignored): `lib.py`, `t1_identities.py` (4 s), `t2_thresholds.py` (40 s), `t3_M.py` (45 s).
+Scripts in `scratch/E13/` (gitignored): `lib.py`, `t1_identities.py` (4 s), `t2_thresholds.py` (40 s), `t3_M.py` (45 s), `t4_series.py` (35 s).
 
 **(b.1) Scaling by hand.** Take f supported in {d(·,ζ) < ½}, r = r(ζ). There s ~ |A| ~ r, volume (dm) ~ r^{n+1}, and the kernel, as an operator from |·|_ζ to |·|_z, is
 ~ r^{α−1}·r^{1/2−n−α}d^{1−2n}. Hence |K_αf| ~ r^{−n−1/2}‖f‖_{L¹(dm)} on a set of measure r^{n+1}, and ∫s^{ℓ−1}|K_αf|dm ~ r^{ℓ−1}r^{1/2}‖f‖: gain 1/2, i.e. ℓ−1 → ℓ−1/2.
@@ -84,7 +84,8 @@ M_α for n ≥ 2 was not computed directly; there (6.8′), (6.9′) rest on the
 
 **(b.4) Lemmas of (c)**, n = 1,2,3, 40000 pairs with r, s down to 10^{−6}, near and far from the diagonal: the identities (c.1) hold to 10^{−15};
 sup |h|²/(d²|A|) = 2; sup |ξ∧g|_e/(d|g|_z) = 1; sup |g|_z/((|A|/r)^{1/2}|g|_ζ) = 1.4; the kernel constant of (c.3) is finite (between .06 and 4.7 for α = .3, 1, 2.5).
-Integral lemma (c.5): r^cI(r) for r → 0 against the constant: 10.2/10.4, 41.0/40.7, 54.0/79.3 (c = 0.2, slow convergence), 52.9/52.6 (Monte Carlo error ~1%).
+Integral lemma (c.5), deterministic from the series (`t4_series.py`), r = 10^{−1},…,10^{−4}: r^cI(r) increases to C₀ and stays below it; at 10^{−4} it is 10.35/10.43, 40.70/40.71, 67.8/79.3, 52.61/52.64
+for (n,ℓ,c) = (1,1,½), (2,½,1), (2,1,.2), (3,1,1). (The Monte Carlo version in `t1_identities.py` agrees only to a few percent; its error was not estimated and one value, 54.9, lies above C₀ = 52.6 by noise.)
 
 ## (c) Proofs
 Let q = #J be the degree of the *output*, 0 ≤ q ≤ n−1, M = n−q−1. By `conj_kernelInt`, for ζ ≠ z, `opKInt α f J z` = ∫_𝔹 w_α(ζ) B_ζ(f(ζ), k(e_J)) dm(ζ), w_α = `ballW` ~ r^{α−1}, where for a covector g of degree q
@@ -105,6 +106,7 @@ The scalar factor has modulus c_I d^{−2n}|A|^{−(n+α)}. All covectors are ar
  P₁, P₂ are polynomials in t ∈ [0,1] with P₁(1) = P₂(1) (`remark4_jacobi_neg_one`), so |P_i| ≤ C, |P₁−P₂| ≤ C(1−t) = Cd² ≤ Cd.
  b = (P₁−P₂)z∧g + P₂ ξ∧g, so |b|_e ≤ Cd|g|_z by (c.2)(ii), and √r|b|_e ≤ C d|A|^{1/2}|g|_z.
  ζ∧b = P₁ ζ∧z∧g = P₁ h∧z∧g, so |ζ∧b|_e ≤ C|h||z∧g|_e ≤ C d|A|^{1/2}|g|_z by (c.2)(i). Add the squares and multiply by the scalar factor. ∎
+ (Exchanging the sum over J with the integral needs each component integrable; G is invertible for |z| < 1, so this holds when the majorant in (1) is finite. If it is infinite there is nothing to prove.)
  By duality: if u(z) = ∫w_αB_ζ(F(ζ),k(e_J))dm, then |u(z)|_z² = ⟨u,Gu⟩_e = ∫w_αB_ζ(F, k(Gu(z)))dm, and Cauchy–Schwarz for B_ζ gives
   **|u(z)|_z ≤ C∫_𝔹 r^{α−1}|A|^{1/2−n−α}d^{1−2n}|F(ζ)|_ζ dm(ζ).**  (1)
 
@@ -144,7 +146,7 @@ The scalar factor has modulus c_I d^{−2n}|A|^{−(n+α)}. All covectors are ar
 **(c.9) Regularity of the solution.** For θ `PQSmooth`, `pqSmooth_opK` gives K_{α+1}θ and M_αθ smooth up to ∂𝔹; the composition, the boundary values and i∂∂̄M_αθ = θ (dθ = 0, q ≥ 1, `theorem63_c2`) are literal. **No regularization is used.**
  For θ closed, smooth only in the open ball, ∫|θ|dm < ∞, let θ_ρ be the pull-back of θ under z ↦ ρz, ρ < 1. It is `PQSmooth`, closed, and ∫|θ_ρ|dm ≤ ρ^{−2n}∫|θ|dm (coefficients ρ^{2q}θ_{IJ}(ρz); 1−|z|² ≤ 1−|ρz|²,
  z∧ = ρ^{−1}(ρz)∧, so |θ(ρz)|_z ≤ ρ^{−2}|θ(ρz)|_{ρz}). Hence ∫_{∂𝔹}|M_αθ_ρ|dσ ≤ C∫|θ|dm uniformly in ρ → 1, with i∂∂̄M_αθ_ρ = θ_ρ. To pass to a single solution on 𝔹 one still needs the limit ρ → 1
- (version K of (6.8′) gives convergence in weighted L¹ for α large) and a definition of the boundary norm of the limit. This is an optional corollary, not part of Prop. 6.4, which is an a-priori estimate for the operator.
+ (composing version K of (6.6′) twice gives convergence in weighted L¹ for α large) and a definition of the boundary norm of the limit. This is an optional corollary, not part of Prop. 6.4, which is an a-priori estimate for the operator.
 
 ## (d) Cost in Lean and split into tasks
 Line counts are guesses (±50%). No existing file changes; new directory `CanonicalHomotopy/Estimates/`. "Difficulty": 1 routine, 3 needs care.
