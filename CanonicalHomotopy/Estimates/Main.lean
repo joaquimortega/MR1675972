@@ -273,7 +273,9 @@ variable {n p : ℕ} {α ℓ : ℝ}
 
 /-- **(6.6)** for the integral operator with kernel (5.3), which is defined for every measurable
 form. For `p = 0` the hypothesis `ℓ + 1 < α` is not needed. If the right side is infinite nothing is
-claimed. -/
+claimed. Where the integral does not converge `opKInt` is `0`; if the right side is finite it
+converges absolutely for almost every `z` (not part of the statement). The paper has `q ≥ 1`; for
+`q = 0` the left side is `0`. -/
 theorem estimate66_kernel (hn : 0 < n) (hℓ : 0 < ℓ) (hα : ℓ + 1 / 2 < α)
     (hp : p = 0 ∨ ℓ + 1 < α) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ (q : ℕ) (f : PQForm n), IsBidegree p q f →
@@ -299,7 +301,8 @@ theorem estimate66_kernel (hn : 0 < n) (hℓ : 0 < ℓ) (hα : ℓ + 1 / 2 < α)
 /-- **(6.6)**: `∫ (1-|z|²)^ℓ |K_α f| dV ≤ C ∫ (1-|z|²)^{ℓ+1/2} |f| dV` for `(p,q)`-forms smooth up
 to the boundary. The exponent `ℓ - 1/2` of the paper is a misprint, or a weaker statement
 (`estimate66_printed`; NOTEBOOK N-108). Both integrands are integrable
-(`CH.Kernel.integrable_omegaVolume_iff`, `CH.Kernel.integrableOn_rpow_mul_pqNrm`). -/
+(`CH.Kernel.integrable_omegaVolume_iff`, `CH.Kernel.integrableOn_rpow_mul_pqNrm`). The paper has
+`q ≥ 1`; for `q = 0` the left side is `0`. -/
 theorem estimate66 (hn : 0 < n) (hℓ : 0 < ℓ) (hα : ℓ + 1 / 2 < α) (hp : p = 0 ∨ ℓ + 1 < α) :
     ∃ C, 0 ≤ C ∧ ∀ (q : ℕ) (f : PQForm n), PQSmooth f → IsBidegree p q f →
       ∫ z, (-rhoBall n z) ^ ℓ * pqNrm (opK α f) z ∂omegaVolume n ≤
@@ -311,7 +314,7 @@ theorem estimate66 (hn : 0 < n) (hℓ : 0 < ℓ) (hα : ℓ + 1 / 2 < α) (hp : 
   exact mul_le_mul_of_nonneg_left (h q f hf hpq) (by positivity)
 
 /-- **(6.6)** as printed. The integral on the right may diverge for `ℓ ≤ 1/2`; then nothing is
-claimed. -/
+claimed. The paper has `q ≥ 1`; for `q = 0` the left side is `0`. -/
 theorem estimate66_printed (hn : 0 < n) (hℓ : 0 < ℓ) (hα : ℓ + 1 / 2 < α)
     (hp : p = 0 ∨ ℓ + 1 < α) :
     ∃ C, 0 ≤ C ∧ ∀ (q : ℕ) (f : PQForm n), PQSmooth f → IsBidegree p q f →
@@ -331,10 +334,11 @@ theorem estimate66_printed (hn : 0 < n) (hℓ : 0 < ℓ) (hα : ℓ + 1 / 2 < α
     (Real.rpow_le_rpow_of_exponent_ge hz0 hz1 (by linarith)) (pqNrm_nonneg f z)
 
 /-- **(6.7)**: `∫_{∂𝔹} |K_α f| dσ ≤ C ∫_𝔹 (1-|z|²)^{-1/2} |f| dm`, `dm` Lebesgue measure, for
-`(p,q)`-forms smooth up to the boundary. The two measures are interchanged in the paper
-(NOTEBOOK N-109). `K_α f` is smooth on the closed ball (`pqSmooth_opK`), so its boundary values are
-literal; both integrands are integrable (`CH.Kernel.integrable_sphereMeasure`,
-`CH.Kernel.integrableOn_rpow_mul_pqNrm`). -/
+`(p,q)`-forms smooth up to the boundary. The two measures are interchanged in the paper (NOTEBOOK
+N-109). `K_α f` is smooth on the closed ball (`pqSmooth_opK`), so its boundary values are literal;
+both integrands are integrable (`CH.Kernel.integrable_sphereMeasure`,
+`CH.Kernel.integrableOn_rpow_mul_pqNrm`). The paper has `q ≥ 1`; for `q = 0` the left side is `0`.
+-/
 theorem estimate67 (hn : 0 < n) (hα : 1 / 2 < α) (hp : p = 0 ∨ 1 < α) :
     ∃ C, 0 ≤ C ∧ ∀ (q : ℕ) (f : PQForm n), PQSmooth f → IsBidegree p q f →
       ∫ z, pqNrm (opK α f) z ∂sphereMeasure n ≤

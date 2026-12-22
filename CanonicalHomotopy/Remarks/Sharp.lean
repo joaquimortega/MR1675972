@@ -257,10 +257,7 @@ theorem remark2_sharp_finset (hα0 : 0 < α) (hα1 : α < 1) (hQ : Q.Nonempty) :
       (contDiffOn_radialForm hF J).of_le (by simp)).congr_ae (fun _ ↦ .rfl) fun J ↦
         (ae_restrict_iff' measurableSet_domBall).2
           (.of_forall fun z hz ↦ dbar_radialForm hF hz J)
-  have h0 : ∀ φ : Form n, ip (rhoBall n) α φ 0 = 0 := fun φ ↦ by
-    rw [ip, setIntegral_congr_fun (g := 0) measurableSet_domBall fun z _ ↦
-      density_eq_zero (.inr fun J ↦ rfl)]
-    simp
+  have h0 : ∀ φ : Form n, ip (rhoBall n) α φ 0 = 0 := ip_zero
   have hne : ip (rhoBall n) α (radialDbar F Q) (radialDbar F Q) ≠ 0 := fun h ↦ by
     have hae := ae_eq_zero_of_ip_self hρ hα0 hf h Q
     have := Measure.eqOn_open_of_ae_eq hae isOpen_domBall

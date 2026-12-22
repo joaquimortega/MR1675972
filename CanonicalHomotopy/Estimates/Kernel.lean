@@ -188,7 +188,7 @@ private theorem sum_smul_basisForm (c : Finset (Fin n) → ℂ) : ∑ J, c J •
 
 private theorem sum_mul_wedge_basisForm (a : Fin n → ℂ) (c : Finset (Fin n) → ℂ)
     (I : Finset (Fin n)) : ∑ J, c J * wedge a (basisForm J) I = wedge a c I := by
-  conv_rhs => rw [← sum_smul_basisForm c, wedge_sum_right]
+  conv_rhs => rw [← sum_smul_basisForm c, wedge_sum]
   simp only [wedge_smul, Finset.sum_apply, Pi.smul_apply, smul_eq_mul]
 
 private theorem sum_mul_wedge_topV (z a : Fin n → ℂ) (c : Finset (Fin n) → ℂ)
@@ -198,11 +198,11 @@ private theorem sum_mul_wedge_topV (z a : Fin n → ℂ) (c : Finset (Fin n) →
       ((1 - nsq z : ℝ) : ℂ) • c + wedge z (contract (fun j ↦ conj (z j)) c) := by
     have e : wedge z (contract (fun j ↦ conj (z j)) c) =
         ∑ J, c J • wedge z (contract (fun j ↦ conj (z j)) (basisForm J)) := by
-      conv_lhs => rw [← sum_smul_basisForm c, contract_sum, wedge_sum_right]
+      conv_lhs => rw [← sum_smul_basisForm c, contract_sum, wedge_sum]
       simp only [contract_smul, wedge_smul]
     simp only [e, topV, smul_add, sum_add_distrib, smul_comm (c _), ← Finset.smul_sum,
       sum_smul_basisForm]
-  rw [← h, wedge_sum_right]
+  rw [← h, wedge_sum]
   simp only [wedge_smul, Finset.sum_apply, Pi.smul_apply, smul_eq_mul]
 
 /-- The kernel (5.3), summed against `G_z g`, collapses to two terms. -/

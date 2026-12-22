@@ -135,11 +135,6 @@ theorem summable_gamma_series (hn : 0 < n) {L : ℝ} (hL : 0 < L) :
 
 /-! ### The hypergeometric function -/
 
-private theorem ascPochhammer_eval_ofReal (r : ℝ) (k : ℕ) :
-    (ascPochhammer ℂ k).eval (r : ℂ) = (((ascPochhammer ℝ k).eval r : ℝ) : ℂ) := by
-  rw [← Complex.ofRealHom_eq_coe, ← ascPochhammer_map Complex.ofRealHom, Polynomial.eval_map,
-    Polynomial.eval₂_at_apply, Complex.ofRealHom_eq_coe]
-
 theorem hasSum_one_sub_rpow {a t : ℝ} (h0 : 0 ≤ t) (h1 : t < 1) :
     HasSum (fun k : ℕ ↦ (ascPochhammer ℝ k).eval a / k.factorial * t ^ k) ((1 - t) ^ (-a)) := by
   have ht : ‖(t : ℂ)‖ < 1 := by rwa [Complex.norm_real, Real.norm_of_nonneg h0]
@@ -150,7 +145,7 @@ theorem hasSum_one_sub_rpow {a t : ℝ} (h0 : 0 ≤ t) (h1 : t < 1) :
     rfl
   have h3 : ∀ k : ℕ, binCoeff a k * (t : ℂ) ^ k =
       (((ascPochhammer ℝ k).eval a / k.factorial * t ^ k : ℝ) : ℂ) := fun k ↦ by
-    rw [binCoeff, ascPochhammer_eval_ofReal]
+    rw [binCoeff, ← ofReal_ascPochhammer]
     push_cast
     rfl
   rw [h2, funext h3] at h
@@ -167,7 +162,7 @@ theorem hyp_le {a γ x : ℝ} (hγ : 0 < γ) (h : γ < 2 * a) (hx : 0 ≤ x) (hx
   have h3 : ∀ k : ℕ, ordinaryHypergeometricCoefficient (a : ℂ) a γ k • (x : ℂ) ^ k =
       (((k.factorial : ℝ)⁻¹ * (ascPochhammer ℝ k).eval a * (ascPochhammer ℝ k).eval a *
         ((ascPochhammer ℝ k).eval γ)⁻¹ * x ^ k : ℝ) : ℂ) := fun k ↦ by
-    simp only [ordinaryHypergeometricCoefficient, ascPochhammer_eval_ofReal, smul_eq_mul]
+    simp only [ordinaryHypergeometricCoefficient, ← ofReal_ascPochhammer, smul_eq_mul]
     push_cast
     ring
   rw [funext h3] at h

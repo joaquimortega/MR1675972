@@ -112,12 +112,6 @@ theorem sum_contract_basisForm_erase (z : Fin n → ℂ) (K : Finset (Fin n)) :
   rw [Finset.sum_comm]
   exact Finset.sum_congr rfl fun _ _ ↦ Finset.sum_congr rfl fun _ _ ↦ by ring
 
-theorem wedge_sum_right {ι : Type*} (s : Finset ι) (a : Fin n → ℂ)
-    (V : ι → Finset (Fin n) → ℂ) : wedge a (∑ i ∈ s, V i) = ∑ i ∈ s, wedge a (V i) := by
-  ext J
-  simp only [wedge, Finset.sum_apply, Finset.mul_sum]
-  exact Finset.sum_comm
-
 /-- The difference of the kernels (5.3) and (5.2) for `|z| = 1`. -/
 theorem kernelInt_sub_kernelBdry (hα : 0 < α) {ζ z : Fin n → ℂ} (hA : 1 - bdot ζ z ≠ 0)
     (hz : rhoBall n z = 0) {q : ℕ} (hq : q < n) : ∃ c : ℂ, ∀ J, #J = q → ∀ I,
@@ -173,7 +167,7 @@ theorem remark4_boundary (hα : 0 < α) {ζ z : Fin n → ℂ} (hζ : rhoBall n 
   obtain ⟨c, hc⟩ := kernelInt_sub_kernelBdry hα hA hz hq
   have h0 := congrFun (congrArg (fun v ↦ wedge (fun j ↦ conj (z j))
     (wedge (fun j ↦ conj (ζ j)) v)) (sum_contract_basisForm_erase z K)) I
-  simp only [wedge_sum_right, wedge_smul, wedge_zero, Finset.sum_apply, Pi.smul_apply,
+  simp only [wedge_sum, wedge_smul, wedge_zero, Finset.sum_apply, Pi.smul_apply,
     Pi.zero_apply, smul_eq_mul] at h0
   rw [wedge, wedge, ← sub_eq_zero, ← Finset.sum_sub_distrib, ← mul_zero c, ← h0, Finset.mul_sum]
   refine Finset.sum_congr rfl fun j hj ↦ ?_

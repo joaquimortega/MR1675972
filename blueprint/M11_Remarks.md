@@ -512,9 +512,6 @@ theorem norm_basisForm_le (J K : Finset (Fin n)) : ‖basisForm J K‖ ≤ 1
 theorem sum_contract_basisForm_erase (z : Fin n → ℂ) (K : Finset (Fin n)) :
     ∑ j ∈ K, (sgn j K * z j) • contract z (basisForm (K.erase j)) = 0
 
-theorem wedge_sum_right {ι : Type*} (s : Finset ι) (a : Fin n → ℂ)
-    (V : ι → Finset (Fin n) → ℂ) : wedge a (∑ i ∈ s, V i) = ∑ i ∈ s, wedge a (V i)
-
 theorem kernelInt_sub_kernelBdry (hα : 0 < α) {ζ z : Fin n → ℂ} (hA : 1 - bdot ζ z ≠ 0)
     (hz : rhoBall n z = 0) {q : ℕ} (hq : q < n) : ∃ c : ℂ, ∀ J, #J = q → ∀ I,
       kernelInt α J ζ z I = kernelBdry α J ζ z I + c * wedge (fun j ↦ conj (z j))
