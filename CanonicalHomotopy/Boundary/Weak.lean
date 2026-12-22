@@ -21,28 +21,12 @@ open scoped ComplexConjugate ComplexOrder ContDiff Topology
 
 namespace CH
 
-universe u
-
 variable {n : ℕ} {ρ : (Fin n → ℂ) → ℝ} {f g h u v p : Form n}
 
 
 variable {F G : Form (n + 1)} {φ : (Fin (n + 1) → ℂ) → ℂ}
 
 /-! ## Auxiliary lemmas -/
-
-private theorem weak_integrableOn_mul {D : Set (Fin n → ℂ)} {u ψ : (Fin n → ℂ) → ℂ}
-    (hu : LocallyIntegrableOn u D) (hψ : IsTest D ψ) :
-    IntegrableOn (fun z ↦ u z * ψ z) D := by
-  have h : IntegrableOn (fun z ↦ u z * ψ z) (tsupport ψ) :=
-    (hu.integrableOn_compact_subset hψ.2.2 hψ.2.1).mul_continuousOn hψ.1.continuous.continuousOn
-      hψ.2.1
-  exact (h.integrable_of_forall_notMem_eq_zero fun z hz ↦ by
-    simp [image_eq_zero_of_notMem_tsupport hz]).integrableOn
-
-private theorem weak_contDiff_dbarRho (hρ : IsDefining ρ) (j : Fin n) :
-    ContDiff ℝ ∞ fun z ↦ dbarRho ρ z j :=
-  contDiff_iff_contDiffAt.2 fun _ ↦
-    contDiffAt_dbarRho (m := ∞) hρ.contDiff.contDiffAt le_rfl j
 
 /-- The pointwise identity behind `∂̄(∂̄ρ ∧ u) = -∂̄ρ ∧ ∂̄u`. -/
 private theorem weak_wedge_identity (hρ : IsDefining ρ) (φ : (Fin n → ℂ) → ℂ)
@@ -63,17 +47,11 @@ private theorem weak_wedge_identity (hρ : IsDefining ρ) (φ : (Fin n → ℂ) 
       dzbar_dzbar_comm (j := k) (k := j) h2
     simp only [hV, h]
   have hsum := congrFun (sum_wedge_wedge_eq_zero hsym) J
-  have hsingle (j : Fin n) (v : Finset (Fin n) → ℂ) (K : Finset (Fin n)) :
-      wedge (Pi.single j 1) v K = if j ∈ K then sgn j K * v (K.erase j) else 0 := by
-    rw [wedge]
-    split_ifs with h
-    · rw [Finset.sum_eq_single_of_mem j h fun k _ hk ↦ by simp [hk], Pi.single_eq_same, mul_one]
-    · exact Finset.sum_eq_zero fun k hk ↦ by simp [ne_of_mem_of_not_mem hk h]
   have hfirst : ∑ j ∈ J, sgn j J * ∑ k ∈ J.erase j, sgn k (J.erase j) *
       (u ((J.erase j).erase k) z * (dzbar k (fun y ↦ dbarRho ρ y j) z * φ z)) = 0 := by
     rw [Pi.zero_apply] at hsum
     rw [← hsum]
-    simp only [Finset.sum_apply, hsingle]
+    simp only [Finset.sum_apply, wedge_single]
     rw [← Finset.sum_subset (Finset.subset_univ J) fun j _ hj ↦
       Finset.sum_eq_zero fun k _ ↦ by rw [ite_eq_right hj]]
     refine Finset.sum_congr rfl fun j hj ↦ ?_
@@ -86,7 +64,7 @@ private theorem weak_wedge_identity (hρ : IsDefining ρ) (φ : (Fin n → ℂ) 
     ring
   have hprod (j k : Fin n) : dzbar k (fun y ↦ dbarRho ρ y j * φ y) z =
       dzbar k (fun y ↦ dbarRho ρ y j) z * φ z + a j * d k :=
-    dzbar_mul (((weak_contDiff_dbarRho hρ j).differentiable (by simp)) z)
+    dzbar_mul (((contDiff_dbarRho hρ j).differentiable (by simp)) z)
       ((hφ.differentiable (by simp)) z)
   have hsecond : ∑ j ∈ J, sgn j J * ∑ k ∈ J.erase j, sgn k (J.erase j) *
       (u ((J.erase j).erase k) z * (a j * d k)) = wedge a (wedge d U) J := by
@@ -146,8 +124,7 @@ theorem isWeakDbar_wedge_dbarRho (hρ : IsDefining ρ) (h : IsWeakDbar (dom ρ) 
     IsWeakDbar (dom ρ) (fun J z ↦ tang ρ u z J) (fun J z ↦ -tang ρ v z J) := by
   intro φ hφ J
   have hD := isOpen_dom hρ
-  have ha (j : Fin n) : ContDiff ℝ ∞ fun z ↦ dbarRho ρ z j := contDiff_iff_contDiffAt.2 fun z ↦
-    contDiffAt_dbarRho (m := ∞) hρ.contDiff.contDiffAt le_rfl j
+  have ha := contDiff_dbarRho hρ
   have haφ (j : Fin n) : IsTest (dom ρ) fun z ↦ dbarRho ρ z j * φ z :=
     hφ.mul_contDiffOn hD (ha j).contDiffOn
   -- the two sides as single integrals
@@ -155,7 +132,7 @@ theorem isWeakDbar_wedge_dbarRho (hρ : IsDefining ρ) (h : IsWeakDbar (dom ρ) 
       sgn k (J.erase j) * (u ((J.erase j).erase k) z *
         dzbar k (fun y ↦ dbarRho ρ y j * φ y) z)) (dom ρ) :=
     integrable_finsetSum _ fun k _ ↦
-      (weak_integrableOn_mul (hu _) ((haφ j).dzbar k)).const_mul _
+      (integrableOn_mul_isTest hD (hu _) ((haφ j).dzbar k)).const_mul _
   have hL : ∫ z in dom ρ, -tang ρ v z J * φ z = ∫ z in dom ρ, ∑ j ∈ J, sgn j J *
       ∑ k ∈ J.erase j, sgn k (J.erase j) * (u ((J.erase j).erase k) z *
         dzbar k (fun y ↦ dbarRho ρ y j * φ y) z) := by
@@ -166,11 +143,12 @@ theorem isWeakDbar_wedge_dbarRho (hρ : IsDefining ρ) (h : IsWeakDbar (dom ρ) 
       exact Finset.sum_congr rfl fun j _ ↦ by ring
     simp only [h1]
     rw [integral_neg, integral_finsetSum _ fun j _ ↦
-        (weak_integrableOn_mul (hv _) (haφ j)).const_mul _,
+        (integrableOn_mul_isTest hD (hv _) (haφ j)).const_mul _,
       integral_finsetSum _ fun j _ ↦ (hI1 j).const_mul _, ← Finset.sum_neg_distrib]
     refine Finset.sum_congr rfl fun j _ ↦ ?_
     rw [integral_const_mul, integral_const_mul, h _ (haφ j) (J.erase j), mul_neg, neg_neg,
-      integral_finsetSum _ fun k _ ↦ (weak_integrableOn_mul (hu _) ((haφ j).dzbar k)).const_mul _]
+      integral_finsetSum _ fun k _ ↦
+        (integrableOn_mul_isTest hD (hu _) ((haφ j).dzbar k)).const_mul _]
     congr 1
     exact Finset.sum_congr rfl fun k _ ↦ (integral_const_mul _ _).symm
   have hI2 (j : Fin n) : IntegrableOn (fun z ↦ tang ρ u z (J.erase j) * dzbar j φ z)
@@ -183,7 +161,8 @@ theorem isWeakDbar_wedge_dbarRho (hρ : IsDefining ρ) (h : IsWeakDbar (dom ρ) 
       exact Finset.sum_congr rfl fun k _ ↦ by ring
     rw [h1]
     exact integrable_finsetSum _ fun k _ ↦
-      (weak_integrableOn_mul (hu _) ((hφ.dzbar j).mul_contDiffOn hD (ha k).contDiffOn)).const_mul _
+      (integrableOn_mul_isTest hD (hu _)
+        ((hφ.dzbar j).mul_contDiffOn hD (ha k).contDiffOn)).const_mul _
   have hR : (-∑ j ∈ J, sgn j J * ∫ z in dom ρ, tang ρ u z (J.erase j) * dzbar j φ z) =
       ∫ z in dom ρ, -∑ j ∈ J, sgn j J * (tang ρ u z (J.erase j) * dzbar j φ z) := by
     rw [integral_neg, integral_finsetSum _ fun j _ ↦ (hI2 j).const_mul _]
@@ -191,6 +170,130 @@ theorem isWeakDbar_wedge_dbarRho (hρ : IsDefining ρ) (h : IsWeakDbar (dom ρ) 
   refine hL.trans (Eq.trans ?_ hR.symm)
   refine integral_congr_ae (Eventually.of_forall fun z ↦ ?_)
   exact weak_wedge_identity hρ φ hφ.1 u z J
+
+/-- Removing a cutoff near the boundary. -/
+private theorem weak_tendsto_cutoff (hρ : IsDefining ρ) {χ : ℝ → ℝ} (hχ : Continuous χ)
+    (h1 : ∀ s, 2 ≤ s → χ s = 1) (h01 : ∀ s, 0 ≤ χ s ∧ χ s ≤ 1) {F : (Fin n → ℂ) → ℂ}
+    (hF : IntegrableOn F (dom ρ)) :
+    Tendsto (fun ε : ℝ ↦ ∫ z in dom ρ, F z * ((χ (-ρ z / ε) : ℝ) : ℂ)) (𝓝[>] 0)
+      (𝓝 (∫ z in dom ρ, F z)) := by
+  have hρc := hρ.contDiff.continuous
+  refine tendsto_integral_filter_of_dominated_convergence (fun z ↦ ‖F z‖)
+    (Eventually.of_forall fun ε ↦ hF.aestronglyMeasurable.mul
+      (Complex.continuous_ofReal.comp (hχ.comp (hρc.neg.div_const ε))).aestronglyMeasurable)
+    (Eventually.of_forall fun ε ↦ Eventually.of_forall fun z ↦ ?_) hF.norm ?_
+  · rw [norm_mul, Complex.norm_real, Real.norm_of_nonneg (h01 _).1]
+    exact mul_le_of_le_one_right (norm_nonneg _) (h01 _).2
+  · filter_upwards [ae_restrict_mem (measurableSet_dom hρ)] with z hz
+    refine tendsto_nhds_of_eventually_eq ?_
+    filter_upwards [Ioo_mem_nhdsGT (half_pos (neg_pos.2 hz))] with ε hε
+    have h2 : 2 ≤ -ρ z / ε := by
+      rw [le_div_iff₀ hε.1]
+      linarith [hε.2]
+    rw [h1 _ h2, Complex.ofReal_one, mul_one]
+
+/-- The identity `∂̄u = v`, tested with `Φ` times a cutoff near the boundary. -/
+private theorem weak_integral_mul_cutoff (hρ : IsDefining ρ) (h : IsWeakDbar (dom ρ) u v)
+    (hu : ∀ J, LocallyIntegrableOn (u J) (dom ρ)) {Φ : (Fin n → ℂ) → ℂ}
+    (hΦ : ContDiffOn ℝ ∞ Φ (dom ρ)) (J : Finset (Fin n)) {χ : ℝ → ℝ} (hχ : ContDiff ℝ ∞ χ)
+    (h0 : ∀ s ≤ 1, χ s = 0) {ε : ℝ} (hε : 0 < ε) :
+    IntegrableOn (fun z ↦ ((deriv χ (-ρ z / ε) / ε : ℝ) : ℂ) * (tang ρ u z J * Φ z))
+      (dom ρ) ∧
+      ∫ z in dom ρ, v J z * Φ z * ((χ (-ρ z / ε) : ℝ) : ℂ) =
+        -(∫ z in dom ρ, wedge (fun j ↦ dzbar j Φ z) (u · z) J * ((χ (-ρ z / ε) : ℝ) : ℂ)) +
+          ∫ z in dom ρ, ((deriv χ (-ρ z / ε) / ε : ℝ) : ℂ) * (tang ρ u z J * Φ z) := by
+  have hD := isOpen_dom hρ
+  have hDm := measurableSet_dom hρ
+  set χe : (Fin n → ℂ) → ℂ := fun z ↦ ((χ (-ρ z / ε) : ℝ) : ℂ)
+  set E : (Fin n → ℂ) → ℂ := fun z ↦
+    ((deriv χ (-ρ z / ε) / ε : ℝ) : ℂ) * (tang ρ u z J * Φ z) with hE
+  have hχt : IsTest (dom ρ) χe :=
+    isTest_comp_rho hρ (h := fun t ↦ χ (t / ε)) (m := ∞)
+      (hχ.comp (contDiff_id.div_const ε)) hε
+      (fun t ht ↦ h0 _ ((div_le_one hε).2 ht)) le_rfl
+  have hψ : IsTest (dom ρ) fun z ↦ Φ z * χe z := hχt.mul_contDiffOn hD hΦ
+  have hψ' (j : Fin n) : IsTest (dom ρ) fun z ↦ dzbar j Φ z * χe z :=
+    hχt.mul_contDiffOn hD fun z hz ↦ (contDiffAt_dzbar (m := ∞)
+      (hΦ.contDiffAt (hD.mem_nhds hz)) le_rfl).contDiffWithinAt
+  set q : Fin n → (Fin n → ℂ) → ℂ := fun j z ↦
+    ((deriv χ (-ρ z / ε) / ε : ℝ) : ℂ) * (u (J.erase j) z * (dbarRho ρ z j * Φ z)) with hq
+  have hder (j : Fin n) : ∀ z ∈ dom ρ, u (J.erase j) z * dzbar j (fun y ↦ Φ y * χe y) z =
+      u (J.erase j) z * (dzbar j Φ z * χe z) - q j z := by
+    intro z hz
+    have hΦd : DifferentiableAt ℝ Φ z :=
+      (hΦ.contDiffAt (hD.mem_nhds hz)).differentiableAt (by simp)
+    have hr : HasDerivAt (fun t ↦ χ (-t / ε)) (deriv χ (-ρ z / ε) * (-1 / ε)) (ρ z) :=
+      ((hχ.differentiable (by simp)) _).hasDerivAt.comp (ρ z)
+        ((hasDerivAt_neg (ρ z)).div_const ε)
+    have hχd : dzbar j χe z = ((deriv χ (-ρ z / ε) * (-1 / ε) : ℝ) : ℂ) * dbarRho ρ z j :=
+      dzbar_ofReal_comp (φ := fun t ↦ χ (-t / ε)) hr ((hρ.contDiff.differentiable (by simp)) z)
+    rw [dzbar_mul hΦd ((hχt.1.differentiable (by simp)) z), hχd]
+    simp only [hq]
+    push_cast
+    ring
+  have hi1 (j : Fin n) : IntegrableOn
+      (fun z ↦ u (J.erase j) z * (dzbar j Φ z * χe z)) (dom ρ) :=
+    integrableOn_mul_isTest hD (hu _) (hψ' j)
+  have hi2 (j : Fin n) : IntegrableOn
+      (fun z ↦ u (J.erase j) z * dzbar j (fun y ↦ Φ y * χe y) z) (dom ρ) :=
+    integrableOn_mul_isTest hD (hu _) (hψ.dzbar j)
+  have hi3 (j : Fin n) : IntegrableOn (q j) (dom ρ) := by
+    refine IntegrableOn.congr_fun ((hi1 j).sub (hi2 j)) (fun z hz ↦ ?_) hDm
+    rw [Pi.sub_apply, hder j z hz, sub_sub_cancel]
+  have hEq : E = fun z ↦ ∑ j ∈ J, sgn j J * q j z := by
+    ext z
+    simp only [hE, hq, tang, wedge, Finset.sum_mul, Finset.mul_sum]
+    exact Finset.sum_congr rfl fun j _ ↦ by ring
+  have hWq : (fun z ↦ wedge (fun j ↦ dzbar j Φ z) (u · z) J * χe z) = fun z ↦
+      ∑ j ∈ J, sgn j J * (u (J.erase j) z * (dzbar j Φ z * χe z)) := by
+    ext z
+    simp only [wedge, Finset.sum_mul]
+    exact Finset.sum_congr rfl fun j _ ↦ by ring
+  refine ⟨hEq ▸ integrable_finsetSum _ fun j _ ↦ (hi3 j).const_mul _, ?_⟩
+  have h := h _ hψ J
+  simp only [← mul_assoc] at h
+  change ∫ z in dom ρ, v J z * Φ z * χe z =
+    -(∫ z in dom ρ, wedge (fun j ↦ dzbar j Φ z) (u · z) J * χe z) + ∫ z in dom ρ, E z
+  rw [h, hEq, hWq, integral_finsetSum _ fun j _ ↦ (hi1 j).const_mul _,
+    integral_finsetSum _ fun j _ ↦ (hi3 j).const_mul _, ← Finset.sum_neg_distrib,
+    ← Finset.sum_neg_distrib, ← Finset.sum_add_distrib]
+  refine Finset.sum_congr rfl fun j _ ↦ ?_
+  rw [integral_const_mul, integral_const_mul,
+    setIntegral_congr_fun hDm (hder j), integral_sub (hi1 j) (hi3 j)]
+  ring
+
+/-- The error term of the cutoff tends to `0` if `(∂̄ρ ∧ u) Φ = O(-ρ)`. -/
+private theorem weak_tendsto_cutoff_error (hρ : IsDefining ρ) {χ : ℝ → ℝ} {C : ℝ}
+    (hd2 : ∀ s, 2 < s → deriv χ s = 0) (hC : ∀ s, |s * deriv χ s| ≤ C)
+    {w : (Fin n → ℂ) → ℂ} {k' : (Fin n → ℂ) → ℝ} (hk : IntegrableOn k' (dom ρ))
+    (h3 : ∀ z ∈ dom ρ, ‖w z‖ ≤ -ρ z * k' z)
+    (hm : ∀ ε : ℝ, 0 < ε → AEStronglyMeasurable
+      (fun z ↦ ((deriv χ (-ρ z / ε) / ε : ℝ) : ℂ) * w z) (volume.restrict (dom ρ))) :
+    Tendsto (fun ε : ℝ ↦ ∫ z in dom ρ, ((deriv χ (-ρ z / ε) / ε : ℝ) : ℂ) * w z)
+      (𝓝[>] 0) (𝓝 0) := by
+  have hDm := measurableSet_dom hρ
+  rw [← integral_zero (Fin n → ℂ) ℂ (μ := volume.restrict (dom ρ))]
+  refine tendsto_integral_filter_of_dominated_convergence (fun z ↦ C * ‖k' z‖)
+    (eventually_mem_nhdsWithin.mono fun ε hε ↦ hm ε hε)
+    (eventually_mem_nhdsWithin.mono fun ε (hε : 0 < ε) ↦ ?_) (hk.norm.const_mul C) ?_
+  · filter_upwards [ae_restrict_mem hDm] with z hz
+    have ht : 0 < -ρ z := neg_pos.2 hz
+    have hb : ‖w z‖ ≤ -ρ z * ‖k' z‖ :=
+      (h3 z hz).trans (mul_le_mul_of_nonneg_left (le_abs_self _) ht.le)
+    rw [norm_mul, Complex.norm_real, Real.norm_eq_abs, abs_div, abs_of_pos hε]
+    refine (mul_le_mul_of_nonneg_left hb (by positivity)).trans ?_
+    have hs : |deriv χ (-ρ z / ε)| / ε * -ρ z = |-ρ z / ε * deriv χ (-ρ z / ε)| := by
+      rw [abs_mul, abs_of_pos (div_pos ht hε)]
+      ring
+    rw [← mul_assoc, hs]
+    exact mul_le_mul_of_nonneg_right (hC _) (norm_nonneg _)
+  · filter_upwards [ae_restrict_mem hDm] with z hz
+    refine tendsto_nhds_of_eventually_eq ?_
+    filter_upwards [Ioo_mem_nhdsGT (half_pos (neg_pos.2 hz))] with ε hε
+    have h2 : 2 < -ρ z / ε := by
+      rw [lt_div_iff₀ hε.1]
+      linarith [hε.2]
+    rw [hd2 _ h2, zero_div, Complex.ofReal_zero, zero_mul]
 
 /-- `∂̄u = v` can be tested with a function `Φ`, smooth in `D`, without compact support, provided
 that `(∂̄ρ ∧ u) Φ = O(-ρ)` in `L¹`. -/
@@ -204,143 +307,18 @@ theorem IsWeakDbar.integral_mul_eq (hρ : IsDefining ρ) (h : IsWeakDbar (dom ρ
     ∫ z in dom ρ, v J z * Φ z =
       -∫ z in dom ρ, wedge (fun j ↦ dzbar j Φ z) (u · z) J := by
   obtain ⟨χ, hχ, h0, h1', h01, hd2, -, C, -, hC⟩ := exists_step
-  have hD := isOpen_dom hρ
-  have hDm := measurableSet_dom hρ
-  have hρc := hρ.contDiff.continuous
-  set χe : ℝ → (Fin n → ℂ) → ℂ := fun ε z ↦ ((χ (-ρ z / ε) : ℝ) : ℂ) with hχe
-  set W : (Fin n → ℂ) → ℂ := fun z ↦ wedge (fun j ↦ dzbar j Φ z) (u · z) J with hW
-  set E : ℝ → (Fin n → ℂ) → ℂ := fun ε z ↦
-    ((deriv χ (-ρ z / ε) / ε : ℝ) : ℂ) * (tang ρ u z J * Φ z) with hE
-  have hχm (ε : ℝ) : AEStronglyMeasurable (χe ε) (volume.restrict (dom ρ)) :=
-    (Complex.continuous_ofReal.comp (hχ.continuous.comp
-      (hρc.neg.div_const ε))).aestronglyMeasurable
-  have hχ1 (ε : ℝ) (z : Fin n → ℂ) : ‖χe ε z‖ ≤ 1 := by
-    simp only [hχe, Complex.norm_real, Real.norm_of_nonneg (h01 _).1]
-    exact (h01 _).2
-  have hsmall : ∀ z ∈ dom ρ, ∀ᶠ ε in 𝓝[>] (0 : ℝ), 2 < -ρ z / ε := by
-    intro z hz
-    have ht : 0 < -ρ z := neg_pos.2 hz
-    filter_upwards [Ioo_mem_nhdsGT (half_pos ht)] with ε hε
-    rw [lt_div_iff₀ hε.1]
-    linarith [hε.2]
-  -- the identity for the cut off function
-  have key : ∀ ε : ℝ, 0 < ε → IntegrableOn (E ε) (dom ρ) ∧
-      ∫ z in dom ρ, v J z * Φ z * χe ε z =
-        -(∫ z in dom ρ, χe ε z * W z) + ∫ z in dom ρ, E ε z := by
-    intro ε hε
-    have hχt : IsTest (dom ρ) (χe ε) :=
-      isTest_comp_rho hρ (h := fun t ↦ χ (t / ε)) (m := ∞)
-        (hχ.comp (contDiff_id.div_const ε)) hε
-        (fun t ht ↦ h0 _ ((div_le_one hε).2 ht)) le_rfl
-    have hψ : IsTest (dom ρ) fun z ↦ Φ z * χe ε z := hχt.mul_contDiffOn hD hΦ
-    have hψ' (j : Fin n) : IsTest (dom ρ) fun z ↦ dzbar j Φ z * χe ε z :=
-      hχt.mul_contDiffOn hD fun z hz ↦ (contDiffAt_dzbar (m := ∞)
-        (hΦ.contDiffAt (hD.mem_nhds hz)) le_rfl).contDiffWithinAt
-    set q : Fin n → (Fin n → ℂ) → ℂ := fun j z ↦
-      ((deriv χ (-ρ z / ε) / ε : ℝ) : ℂ) * (u (J.erase j) z * (dbarRho ρ z j * Φ z)) with hq
-    have hder (j : Fin n) : ∀ z ∈ dom ρ, u (J.erase j) z * dzbar j (fun y ↦ Φ y * χe ε y) z =
-        u (J.erase j) z * (dzbar j Φ z * χe ε z) - q j z := by
-      intro z hz
-      have hΦd : DifferentiableAt ℝ Φ z :=
-        (hΦ.contDiffAt (hD.mem_nhds hz)).differentiableAt (by simp)
-      have hr : HasDerivAt (fun t ↦ χ (-t / ε)) (deriv χ (-ρ z / ε) * (-1 / ε)) (ρ z) :=
-        ((hχ.differentiable (by simp)) _).hasDerivAt.comp (ρ z)
-          ((hasDerivAt_neg (ρ z)).div_const ε)
-      have hχd : dzbar j (χe ε) z =
-          ((deriv χ (-ρ z / ε) * (-1 / ε) : ℝ) : ℂ) * dbarRho ρ z j :=
-        dzbar_ofReal_comp (φ := fun t ↦ χ (-t / ε)) hr
-          ((hρ.contDiff.differentiable (by simp)) z)
-      rw [dzbar_mul hΦd ((hχt.1.differentiable (by simp)) z), hχd]
-      simp only [hq]
-      push_cast
-      ring
-    have hi1 (j : Fin n) : IntegrableOn
-        (fun z ↦ u (J.erase j) z * (dzbar j Φ z * χe ε z)) (dom ρ) :=
-      weak_integrableOn_mul (hu _) (hψ' j)
-    have hi2 (j : Fin n) : IntegrableOn
-        (fun z ↦ u (J.erase j) z * dzbar j (fun y ↦ Φ y * χe ε y) z) (dom ρ) :=
-      weak_integrableOn_mul (hu _) (hψ.dzbar j)
-    have hi3 (j : Fin n) : IntegrableOn (q j) (dom ρ) := by
-      refine IntegrableOn.congr_fun ((hi1 j).sub (hi2 j)) (fun z hz ↦ ?_) hDm
-      rw [Pi.sub_apply, hder j z hz, sub_sub_cancel]
-    have hEq : E ε = fun z ↦ ∑ j ∈ J, sgn j J * q j z := by
-      ext z
-      simp only [hE, hq, tang, wedge, Finset.sum_mul, Finset.mul_sum]
-      exact Finset.sum_congr rfl fun j _ ↦ by ring
-    have hWq : (fun z ↦ χe ε z * W z) = fun z ↦
-        ∑ j ∈ J, sgn j J * (u (J.erase j) z * (dzbar j Φ z * χe ε z)) := by
-      ext z
-      simp only [hW, wedge, Finset.mul_sum]
-      exact Finset.sum_congr rfl fun j _ ↦ by ring
-    refine ⟨hEq ▸ integrable_finsetSum _ fun j _ ↦ (hi3 j).const_mul _, ?_⟩
-    have h := h _ hψ J
-    simp only [← mul_assoc] at h
-    rw [h, hEq, hWq, integral_finsetSum _ fun j _ ↦ (hi1 j).const_mul _,
-      integral_finsetSum _ fun j _ ↦ (hi3 j).const_mul _, ← Finset.sum_neg_distrib,
-      ← Finset.sum_neg_distrib, ← Finset.sum_add_distrib]
-    refine Finset.sum_congr rfl fun j _ ↦ ?_
-    rw [integral_const_mul, integral_const_mul,
-      setIntegral_congr_fun hDm (hder j), integral_sub (hi1 j) (hi3 j)]
-    ring
-  -- the limits
-  have hl1 : Tendsto (fun ε ↦ ∫ z in dom ρ, v J z * Φ z * χe ε z) (𝓝[>] 0)
-      (𝓝 (∫ z in dom ρ, v J z * Φ z)) := by
-    refine tendsto_integral_filter_of_dominated_convergence (fun z ↦ ‖v J z * Φ z‖)
-      (Eventually.of_forall fun ε ↦ h1.aestronglyMeasurable.mul (hχm ε))
-      (Eventually.of_forall fun ε ↦ Eventually.of_forall fun z ↦ ?_) h1.norm ?_
-    · rw [norm_mul]
-      exact mul_le_of_le_one_right (norm_nonneg _) (hχ1 ε z)
-    · filter_upwards [ae_restrict_mem hDm] with z hz
-      refine tendsto_nhds_of_eventually_eq ((hsmall z hz).mono fun ε hε ↦ ?_)
-      simp [hχe, h1' _ hε.le]
-  have hl2 : Tendsto (fun ε ↦ ∫ z in dom ρ, χe ε z * W z) (𝓝[>] 0)
-      (𝓝 (∫ z in dom ρ, W z)) := by
-    refine tendsto_integral_filter_of_dominated_convergence (fun z ↦ ‖W z‖)
-      (Eventually.of_forall fun ε ↦ (hχm ε).mul h2.aestronglyMeasurable)
-      (Eventually.of_forall fun ε ↦ Eventually.of_forall fun z ↦ ?_) h2.norm ?_
-    · rw [norm_mul]
-      exact mul_le_of_le_one_left (norm_nonneg _) (hχ1 ε z)
-    · filter_upwards [ae_restrict_mem hDm] with z hz
-      refine tendsto_nhds_of_eventually_eq ((hsmall z hz).mono fun ε hε ↦ ?_)
-      simp [hχe, h1' _ hε.le]
-  have hl3 : Tendsto (fun ε ↦ ∫ z in dom ρ, E ε z) (𝓝[>] 0)
-      (𝓝 (∫ _ in dom ρ, (0 : ℂ))) := by
-    refine tendsto_integral_filter_of_dominated_convergence (fun z ↦ C * ‖k z‖)
-      (eventually_mem_nhdsWithin.mono fun ε hε ↦ (key ε hε).1.aestronglyMeasurable)
-      (eventually_mem_nhdsWithin.mono fun ε (hε : 0 < ε) ↦ ?_) (hk.norm.const_mul C) ?_
-    · filter_upwards [ae_restrict_mem hDm] with z hz
-      have ht : 0 < -ρ z := neg_pos.2 hz
-      have hb : ‖tang ρ u z J * Φ z‖ ≤ -ρ z * ‖k z‖ :=
-        (h3 z hz).trans (mul_le_mul_of_nonneg_left (le_abs_self _) ht.le)
-      simp only [hE]
-      rw [norm_mul, Complex.norm_real, Real.norm_eq_abs, abs_div, abs_of_pos hε]
-      refine (mul_le_mul_of_nonneg_left hb (by positivity)).trans ?_
-      have hs : |deriv χ (-ρ z / ε)| / ε * -ρ z = |-ρ z / ε * deriv χ (-ρ z / ε)| := by
-        rw [abs_mul, abs_of_pos (div_pos ht hε)]
-        ring
-      rw [← mul_assoc, hs]
-      exact mul_le_mul_of_nonneg_right (hC _).2 (norm_nonneg _)
-    · filter_upwards [ae_restrict_mem hDm] with z hz
-      refine tendsto_nhds_of_eventually_eq ((hsmall z hz).mono fun ε hε ↦ ?_)
-      simp [hE, hd2 _ hε]
-  rw [integral_zero] at hl3
+  have key (ε : ℝ) (hε : 0 < ε) := weak_integral_mul_cutoff hρ h hu hΦ J hχ h0 hε
+  have hl1 := weak_tendsto_cutoff hρ hχ.continuous h1' h01 h1
+  have hl2 := weak_tendsto_cutoff hρ hχ.continuous h1' h01 h2
+  have hl3 := weak_tendsto_cutoff_error hρ hd2 (fun s ↦ (hC s).2)
+    (w := fun z ↦ tang ρ u z J * Φ z) hk h3
+    fun ε hε ↦ (key ε hε).1.aestronglyMeasurable
   have h := hl2.neg.add hl3
   rw [add_zero] at h
   exact tendsto_nhds_unique hl1
     (h.congr' (eventually_mem_nhdsWithin.mono fun ε hε ↦ (key ε hε).2.symm))
 
 /-! ## Integrals over the circles `|w|² = -ρ(z)` -/
-
-private theorem weak_integrable_circle {E : Type*} [NormedAddCommGroup E] {g : ℂ → E}
-    (hg : Continuous g) : Integrable g circleMeasure := by
-  obtain ⟨C, hC⟩ := (isCompact_sphere (0 : ℂ) 1).exists_bound_of_continuousOn hg.continuousOn
-  have hm : AEStronglyMeasurable g circleMeasure := by
-    have h : AEStronglyMeasurable g (circleMeasure.restrict (Metric.sphere (0 : ℂ) 1)) :=
-      hg.continuousOn.aestronglyMeasurable_of_isCompact (isCompact_sphere _ _)
-        Metric.isClosed_sphere.measurableSet
-    rwa [Measure.restrict_eq_self_of_ae_mem
-      (ae_norm_circleMeasure.mono fun τ hτ ↦ by simpa using hτ)] at h
-  exact Integrable.of_bound hm C (ae_norm_circleMeasure.mono fun τ hτ ↦ hC τ (by simpa using hτ))
 
 /-- Differentiation of a mean over the circle with respect to a parameter. -/
 private theorem weak_hasFDerivAt_circleMean {P E : Type*} [NormedAddCommGroup P]
@@ -363,22 +341,19 @@ private theorem weak_hasFDerivAt_circleMean {P E : Type*} [NormedAddCommGroup P]
     exact h.fderiv
   simpa only [he] using h
 
-private theorem weak_contDiff_circleMean {P E : Type u} [NormedAddCommGroup P]
-    [NormedSpace ℝ P] [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E] {G : P → ℂ → E}
+private theorem weak_contDiff_circleMean {P E : Type*} [NormedAddCommGroup P]
+    [NormedSpace ℝ P] [NormedAddCommGroup E] [NormedSpace ℝ E] {G : P → ℂ → E}
     (hG : ContDiff ℝ ∞ (Function.uncurry G)) :
     ContDiff ℝ ∞ (fun p ↦ ∫ τ, G p τ ∂circleMeasure) := by
-  refine contDiff_infty.2 fun m ↦ ?_
-  induction m generalizing E with
-  | zero =>
-    exact contDiff_zero.2 (continuous_iff_continuousAt.2 fun p ↦
-      (weak_hasFDerivAt_circleMean (hG.of_le (by norm_cast)) p).continuousAt)
-  | succ m ih =>
-    have h1 := hG.of_le (m := 1) (by norm_cast)
-    rw [Nat.cast_succ, contDiff_succ_iff_fderiv]
-    refine ⟨fun p ↦ (weak_hasFDerivAt_circleMean h1 p).differentiableAt, by simp, ?_⟩
-    rw [funext fun p ↦ (weak_hasFDerivAt_circleMean h1 p).fderiv]
-    exact ih (G := fun p τ ↦ (fderiv ℝ (Function.uncurry G) (p, τ)).comp (.inl ℝ P ℂ))
-      ((hG.fderiv_right (by simp)).clm_comp contDiff_const)
+  have hc : ContDiff ℝ ∞ fun q : P × ℝ ↦ G q.1 (Complex.exp (q.2 * Complex.I)) :=
+    hG.comp (contDiff_fst.prodMk (Complex.contDiff_exp.comp
+      ((Complex.ofRealCLM.contDiff.comp contDiff_snd).mul contDiff_const)))
+  have h (p : P) : ∫ τ, G p τ ∂circleMeasure = (1 / (2 * Real.pi)) •
+      ∫ θ in (-Real.pi)..Real.pi, G p (Complex.exp (θ * Complex.I)) := by
+    rw [integral_circleMeasure, intervalIntegral.integral_of_le (by linarith [Real.pi_pos])]
+    exact (hG.continuous.comp (Continuous.prodMk_right p)).aestronglyMeasurable
+  simp_rw [h]
+  exact (ContDiff.parametric_intervalIntegral (n := (⊤ : ℕ∞)) hc).const_smul _
 
 /-- The real differential in one variable, in terms of `∂` and `∂̄`. -/
 private theorem weak_fderiv_single {m : ℕ} (φ : (Fin m → ℂ) → ℂ) (x : Fin m → ℂ) (j : Fin m)
@@ -398,11 +373,7 @@ private theorem weak_fderiv_single {m : ℕ} (φ : (Fin m → ℂ) → ℂ) (x :
 
 private theorem weak_snocL_zero (c : ℂ) :
     snocL n (0, c) = (Pi.single (Fin.last n) c : Fin (n + 1) → ℂ) := by
-  rw [snocL_apply]
-  ext i
-  refine Fin.lastCases ?_ (fun j ↦ ?_) i
-  · simp
-  · simp [Fin.castSucc_ne_last]
+  rw [snocL_apply, snoc_zero_eq_single]
 
 private theorem weak_contDiff_slice (hφ : ContDiff ℝ ∞ φ) :
     ContDiff ℝ ∞ (Function.uncurry fun (p : (Fin n → ℂ) × ℝ) (τ : ℂ) ↦
@@ -418,7 +389,7 @@ private theorem weak_fderiv_mean (hφ : ContDiff ℝ ∞ φ) (p v : (Fin n → �
         ∂circleMeasure := by
   have h1 := (weak_contDiff_slice hφ).of_le (m := 1) (by norm_cast)
   rw [(weak_hasFDerivAt_circleMean h1 p).fderiv, ContinuousLinearMap.integral_apply
-    (weak_integrable_circle (((h1.continuous_fderiv one_ne_zero).comp
+    (integrable_circleMeasure (((h1.continuous_fderiv one_ne_zero).comp
       (Continuous.prodMk_right p)).clm_comp continuous_const))]
   refine integral_congr_ae (Eventually.of_forall fun τ ↦ ?_)
   have hd : HasFDerivAt (fun p : (Fin n → ℂ) × ℝ ↦ snocL n (p.1, (p.2 : ℂ) * τ))
@@ -449,7 +420,7 @@ private theorem weak_integral_fderiv_rot {g : ℂ → ℂ} (hg : ContDiff ℝ 1 
   have h1 := (weak_hasFDerivAt_circleMean hGc 0).hasDerivAt
   rw [hconst] at h1
   have h2 := h1.unique (hasDerivAt_const (0 : ℝ) (∫ τ, g τ ∂circleMeasure))
-  rw [ContinuousLinearMap.integral_apply (weak_integrable_circle
+  rw [ContinuousLinearMap.integral_apply (integrable_circleMeasure
     (((hGc.continuous_fderiv one_ne_zero).comp (Continuous.prodMk_right 0)).clm_comp
       continuous_const))] at h2
   refine Eq.trans (integral_congr_ae (Eventually.of_forall fun τ ↦ ?_)) h2
@@ -511,7 +482,7 @@ private theorem weak_dzbar_circPush (hρ : IsDefining ρ) (hφ : ContDiff ℝ �
     simp only [Complex.ofReal_one, one_mul, weak_snocL_zero]
   have hint (c : ℂ) : Integrable (fun τ ↦ fderiv ℝ φ (snocL n (z, (√(-ρ z) : ℂ) * τ))
       (Pi.single (Fin.castSucc j) c)) circleMeasure :=
-    weak_integrable_circle (((hφ.continuous_fderiv (by simp)).comp ((snocL n).continuous.comp
+    integrable_circleMeasure (((hφ.continuous_fderiv (by simp)).comp ((snocL n).continuous.comp
       (continuous_const.prodMk (continuous_const.mul continuous_id)))).clm_apply
         continuous_const)
   have hbar : ∫ τ, dzbar (Fin.castSucc j) φ (snocL n (z, (√(-ρ z) : ℂ) * τ)) ∂circleMeasure =
@@ -548,6 +519,19 @@ theorem exists_norm_circPush_le (hρ : IsDefining ρ) (hφ : Continuous φ) :
   rw [circPush, norm_mul, Complex.norm_real, Real.norm_of_nonneg Real.pi_pos.le]
   exact mul_le_mul_of_nonneg_left h Real.pi_pos.le
 
+private theorem weak_integral_mul_eq_sub (hφ : Continuous φ) (z : Fin n → ℂ) (x : ℝ) :
+    ∫ τ, (x : ℂ) * τ * φ (Fin.snoc z ((x : ℂ) * τ)) ∂circleMeasure =
+      (x : ℂ) * ∫ τ, τ * (φ (Fin.snoc z ((x : ℂ) * τ)) - φ (Fin.snoc z 0)) ∂circleMeasure := by
+  have hci : Continuous fun τ : ℂ ↦ (Fin.snoc z ((x : ℂ) * τ) : Fin (n + 1) → ℂ) := by fun_prop
+  have h1 : ∫ τ : ℂ, τ ∂circleMeasure = 0 := by
+    simpa using integral_zpow_circleMeasure 1
+  have h2 : Integrable (fun τ : ℂ ↦ τ * φ (Fin.snoc z ((x : ℂ) * τ))) circleMeasure :=
+    integrable_circleMeasure (continuous_id.mul (hφ.comp hci))
+  have h3 : Integrable (fun τ : ℂ ↦ τ * φ (Fin.snoc z 0)) circleMeasure :=
+    integrable_circleMeasure (continuous_id.mul continuous_const)
+  simp only [mul_sub, mul_assoc]
+  rw [integral_const_mul, integral_sub h2 h3, integral_mul_const, h1, zero_mul, sub_zero]
+
 /-- `∫ w φ dθ/2 = O(-ρ)`. -/
 theorem exists_norm_circPush_mul_last_le (hρ : IsDefining ρ) (hφ : ContDiff ℝ ∞ φ) :
     ∃ C, ∀ z ∈ dom ρ, ‖circPush ρ (fun x ↦ x (Fin.last n) * φ x) z‖ ≤ C * -ρ z := by
@@ -570,30 +554,14 @@ theorem exists_norm_circPush_mul_last_le (hρ : IsDefining ρ) (hφ : ContDiff �
       (fun y hy ↦ (hL y hy).trans (le_max_left _ _)) (hR h0) h1
     have h3 : (Fin.snoc z ((x : ℂ) * τ) : Fin (n + 1) → ℂ) - Fin.snoc z 0 =
         Pi.single (Fin.last n) ((x : ℂ) * τ) := by
+      rw [← snoc_zero_eq_single]
       ext i
-      refine Fin.lastCases ?_ (fun j ↦ ?_) i
-      · simp
-      · simp [Fin.castSucc_ne_last]
+      refine Fin.lastCases ?_ (fun j ↦ ?_) i <;> simp
     rw [← hx] at h2
     rw [h3, Pi.norm_single, norm_mul, hτ, mul_one, Complex.norm_real,
       Real.norm_of_nonneg hx0] at h2
     rwa [norm_mul, hτ, one_mul]
-  have hci : Continuous fun τ : ℂ ↦ (Fin.snoc z ((x : ℂ) * τ) : Fin (n + 1) → ℂ) := by fun_prop
-  have hsplit : ∫ τ, (x : ℂ) * τ * φ (Fin.snoc z ((x : ℂ) * τ)) ∂circleMeasure =
-      (x : ℂ) * ∫ τ, τ * (φ (Fin.snoc z ((x : ℂ) * τ)) - φ (Fin.snoc z 0)) ∂circleMeasure := by
-    have h1 : ∫ τ : ℂ, τ ∂circleMeasure = 0 := by
-      have h := measurePreserving_mul_circleMeasure (c := -1) (by simp)
-      have h2 := integral_map (μ := circleMeasure) h.measurable.aemeasurable
-        (f := fun τ : ℂ ↦ τ) aestronglyMeasurable_id
-      rw [h.map_eq] at h2
-      simp only [neg_mul, one_mul] at h2
-      exact self_eq_neg.1 (h2.trans (integral_neg _))
-    have h2 : Integrable (fun τ : ℂ ↦ τ * φ (Fin.snoc z ((x : ℂ) * τ))) circleMeasure :=
-      weak_integrable_circle (continuous_id.mul (hφ.continuous.comp hci))
-    have h3 : Integrable (fun τ : ℂ ↦ τ * φ (Fin.snoc z 0)) circleMeasure :=
-      weak_integrable_circle (continuous_id.mul continuous_const)
-    simp only [mul_sub, mul_assoc]
-    rw [integral_const_mul, integral_sub h2 h3, integral_mul_const, h1, zero_mul, sub_zero]
+  have hsplit := weak_integral_mul_eq_sub hφ.continuous z x
   have h : ‖∫ τ, τ * (φ (Fin.snoc z ((x : ℂ) * τ)) - φ (Fin.snoc z 0)) ∂circleMeasure‖ ≤
       max L 0 * x * circleMeasure.real univ :=
     norm_integral_le_of_norm_le_const (ae_norm_circleMeasure.mono hb)
@@ -612,28 +580,42 @@ theorem exists_dzbar_circPush (hρ : IsDefining ρ) (hφ : ContDiff ℝ ∞ φ) 
       circPush ρ (dzbar (Fin.castSucc j) φ) z - R * dbarRho ρ z j := by
   exact ⟨_, fun j ↦ weak_dzbar_circPush hρ hφ j hz⟩
 
-/-- `∂̄ ∫ w φ dθ/2 = ∫ w ∂̄_z φ dθ/2 - ∂̄ρ ∫ ∂φ/∂w̄ dθ/2`. -/
-theorem dzbar_circPush_mul_last (hρ : IsDefining ρ) (hφ : ContDiff ℝ ∞ φ) (j : Fin n)
-    {z : Fin n → ℂ} (hz : z ∈ dom ρ) :
-    dzbar j (circPush ρ fun x ↦ x (Fin.last n) * φ x) z =
-      circPush ρ (fun x ↦ x (Fin.last n) * dzbar (Fin.castSucc j) φ x) z -
-        dbarRho ρ z j * circPush ρ (dzbar (Fin.last n) φ) z := by
-  have ht : 0 < -ρ z := neg_pos.2 hz
-  have hs : (√(-ρ z) : ℂ) ≠ 0 := by exact_mod_cast (Real.sqrt_pos.2 ht).ne'
-  set ψ : (Fin (n + 1) → ℂ) → ℂ := fun x ↦ x (Fin.last n) * φ x with hψ
+/-- The derivative of `τ φ(z, x τ)` along the circle. -/
+private theorem weak_fderiv_circle (hφ : ContDiff ℝ ∞ φ) (z : Fin n → ℂ) (x : ℝ) (τ : ℂ) :
+    fderiv ℝ (fun τ : ℂ ↦ τ * φ (snocL n (z, (x : ℂ) * τ))) τ (Complex.I * τ) =
+      Complex.I * (τ * φ (snocL n (z, (x : ℂ) * τ)) +
+        x * τ ^ 2 * dz (Fin.last n) φ (snocL n (z, (x : ℂ) * τ)) -
+          x * (τ * conj τ) * dzbar (Fin.last n) φ (snocL n (z, (x : ℂ) * τ))) := by
+  have hm : HasFDerivAt (fun τ : ℂ ↦ snocL n (z, (x : ℂ) * τ))
+      ((snocL n).comp ((0 : ℂ →L[ℝ] (Fin n → ℂ)).prod
+        ((x : ℂ) • ContinuousLinearMap.id ℝ ℂ))) τ :=
+    (snocL n).hasFDerivAt.comp τ ((hasFDerivAt_const z τ).prodMk
+      (((x : ℂ) • ContinuousLinearMap.id ℝ ℂ).hasFDerivAt))
+  have h := (hasFDerivAt_id (𝕜 := ℝ) τ).mul
+    (((hφ.differentiable (by simp)) _).hasFDerivAt.comp τ hm)
+  have h' : HasFDerivAt (fun τ : ℂ ↦ τ * φ (snocL n (z, (x : ℂ) * τ))) _ τ := h
+  rw [h'.fderiv]
+  simp only [_root_.add_apply, _root_.smul_apply, ContinuousLinearMap.comp_apply,
+    ContinuousLinearMap.prod_apply, _root_.zero_apply, ContinuousLinearMap.id_apply,
+    smul_eq_mul, weak_snocL_zero, Function.comp_apply, id_eq]
+  rw [weak_fderiv_single]
+  simp only [map_mul, Complex.conj_ofReal, Complex.conj_I]
+  ring
+
+/-- Integration by parts on the circle `|w| = x`. -/
+private theorem weak_integral_fderiv_mul_last (hφ : ContDiff ℝ ∞ φ) (z : Fin n → ℂ) (x : ℝ) :
+    ∫ τ, fderiv ℝ (fun p : Fin (n + 1) → ℂ ↦ p (Fin.last n) * φ p)
+        (snocL n (z, (x : ℂ) * τ)) (Pi.single (Fin.last n) τ) ∂circleMeasure =
+      2 * x * ∫ τ, dzbar (Fin.last n) φ (snocL n (z, (x : ℂ) * τ)) ∂circleMeasure := by
   have hw : ContDiff ℝ ∞ fun x : Fin (n + 1) → ℂ ↦ x (Fin.last n) :=
     (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin (n + 1) ↦ ℂ) (Fin.last n)).contDiff
-  have hψc : ContDiff ℝ ∞ ψ := hw.mul hφ
-  have h1 : dzbar (Fin.castSucc j) ψ =
-      fun x ↦ x (Fin.last n) * dzbar (Fin.castSucc j) φ x := by
-    ext x
-    rw [hψ, dzbar_mul ((hw.differentiable (by simp)) x) ((hφ.differentiable (by simp)) x),
-      dzbar_coord, zero_mul, zero_add]
-  set x : ℝ := √(-ρ z) with hx
+  set ψ : (Fin (n + 1) → ℂ) → ℂ := fun p ↦ p (Fin.last n) * φ p
   set y : ℂ → Fin (n + 1) → ℂ := fun τ ↦ snocL n (z, (x : ℂ) * τ) with hy
   have hyc : Continuous y := (snocL n).continuous.comp
     (continuous_const.prodMk (continuous_const.mul continuous_id))
   have hylast (τ : ℂ) : y τ (Fin.last n) = x * τ := by simp [hy, snocL_apply]
+  change ∫ τ, fderiv ℝ ψ (y τ) (Pi.single (Fin.last n) τ) ∂circleMeasure =
+    2 * x * ∫ τ, dzbar (Fin.last n) φ (y τ) ∂circleMeasure
   have hd (τ c : ℂ) : fderiv ℝ φ (y τ) (Pi.single (Fin.last n) c) =
       c * dz (Fin.last n) φ (y τ) + conj c * dzbar (Fin.last n) φ (y τ) :=
     weak_fderiv_single _ _ _ _
@@ -654,22 +636,8 @@ theorem dzbar_circPush_mul_last (hρ : IsDefining ρ) (hφ : ContDiff ℝ ∞ φ
     contDiff_id.mul ((hφ.of_le (by norm_cast)).comp ((snocL n).contDiff.comp
       (contDiff_const.prodMk (contDiff_const.mul contDiff_id))))
   have hg' (τ : ℂ) : fderiv ℝ g τ (Complex.I * τ) = Complex.I * (τ * φ (y τ) +
-      x * τ ^ 2 * dz (Fin.last n) φ (y τ) - x * (τ * conj τ) * dzbar (Fin.last n) φ (y τ)) := by
-    have hm : HasFDerivAt (fun τ : ℂ ↦ snocL n (z, (x : ℂ) * τ))
-        ((snocL n).comp ((0 : ℂ →L[ℝ] (Fin n → ℂ)).prod
-          ((x : ℂ) • ContinuousLinearMap.id ℝ ℂ))) τ :=
-      (snocL n).hasFDerivAt.comp τ ((hasFDerivAt_const z τ).prodMk
-        (((x : ℂ) • ContinuousLinearMap.id ℝ ℂ).hasFDerivAt))
-    have h := (hasFDerivAt_id (𝕜 := ℝ) τ).mul
-      (((hφ.differentiable (by simp)) _).hasFDerivAt.comp τ hm)
-    have h' : HasFDerivAt g _ τ := h
-    rw [h'.fderiv]
-    simp only [_root_.add_apply, _root_.smul_apply, ContinuousLinearMap.comp_apply,
-      ContinuousLinearMap.prod_apply, _root_.zero_apply, ContinuousLinearMap.id_apply,
-      smul_eq_mul, weak_snocL_zero, Function.comp_apply, id_eq]
-    rw [show snocL n (z, (x : ℂ) * τ) = y τ from rfl, hd]
-    simp only [map_mul, Complex.conj_ofReal, Complex.conj_I]
-    ring
+      x * τ ^ 2 * dz (Fin.last n) φ (y τ) - x * (τ * conj τ) * dzbar (Fin.last n) φ (y τ)) :=
+    weak_fderiv_circle hφ z x τ
   have hcφ : Continuous fun τ ↦ φ (y τ) := hφ.continuous.comp hyc
   have hcdz : Continuous fun τ ↦ dz (Fin.last n) φ (y τ) :=
     (contDiff_dz (m := 0) (m' := ∞) hφ (by simp)).continuous.comp hyc
@@ -677,10 +645,10 @@ theorem dzbar_circPush_mul_last (hρ : IsDefining ρ) (hφ : ContDiff ℝ ∞ φ
     (contDiff_dzbar (m := 0) (m' := ∞) hφ (by simp)).continuous.comp hyc
   have hi1 : Integrable (fun τ ↦ τ * φ (y τ) + x * τ ^ 2 * dz (Fin.last n) φ (y τ))
       circleMeasure :=
-    weak_integrable_circle ((continuous_id.mul hcφ).add
+    integrable_circleMeasure ((continuous_id.mul hcφ).add
       ((continuous_const.mul (continuous_pow 2)).mul hcdz))
   have hi2 : Integrable (fun τ ↦ (x : ℂ) * dzbar (Fin.last n) φ (y τ)) circleMeasure :=
-    weak_integrable_circle (continuous_const.mul hcdzb)
+    integrable_circleMeasure (continuous_const.mul hcdzb)
   have hparts : ∫ τ, (τ * φ (y τ) + x * τ ^ 2 * dz (Fin.last n) φ (y τ)) ∂circleMeasure =
       ∫ τ, (x : ℂ) * dzbar (Fin.last n) φ (y τ) ∂circleMeasure := by
     have h := weak_integral_fderiv_rot hgc
@@ -688,29 +656,44 @@ theorem dzbar_circPush_mul_last (hρ : IsDefining ρ) (hφ : ContDiff ℝ ∞ φ
     rw [integral_const_mul, mul_eq_zero, or_iff_right Complex.I_ne_zero] at h
     rw [← sub_eq_zero, ← integral_sub hi1 hi2, ← h]
     refine integral_congr_ae (ae_norm_circleMeasure.mono fun τ hτ ↦ ?_)
-    have h1 : τ * conj τ = 1 := by
-      rw [Complex.mul_conj, Complex.normSq_eq_norm_sq, hτ]
-      simp
+    have h1 : τ * conj τ = 1 := by simp [Complex.mul_conj', hτ]
     simp only [h1, mul_one]
-  have hint : ∫ τ, fderiv ℝ ψ (y τ) (Pi.single (Fin.last n) τ) ∂circleMeasure =
-      2 * x * ∫ τ, dzbar (Fin.last n) φ (y τ) ∂circleMeasure := by
-    have h (τ : ℂ) (hτ : ‖τ‖ = 1) : fderiv ℝ ψ (y τ) (Pi.single (Fin.last n) τ) =
-        (τ * φ (y τ) + x * τ ^ 2 * dz (Fin.last n) φ (y τ)) +
-          x * dzbar (Fin.last n) φ (y τ) := by
-      have h1 : τ * conj τ = 1 := by
-        rw [Complex.mul_conj, Complex.normSq_eq_norm_sq, hτ]
-        simp
-      rw [hdψ, hd]
-      linear_combination ((x : ℂ) * dzbar (Fin.last n) φ (y τ)) * h1
-    rw [integral_congr_ae (ae_norm_circleMeasure.mono h), integral_add hi1 hi2, hparts,
-      integral_const_mul]
-    ring
+  have h (τ : ℂ) (hτ : ‖τ‖ = 1) : fderiv ℝ ψ (y τ) (Pi.single (Fin.last n) τ) =
+      (τ * φ (y τ) + x * τ ^ 2 * dz (Fin.last n) φ (y τ)) +
+        x * dzbar (Fin.last n) φ (y τ) := by
+    have h1 : τ * conj τ = 1 := by simp [Complex.mul_conj', hτ]
+    rw [hdψ, hd]
+    linear_combination ((x : ℂ) * dzbar (Fin.last n) φ (y τ)) * h1
+  rw [integral_congr_ae (ae_norm_circleMeasure.mono h), integral_add hi1 hi2, hparts,
+    integral_const_mul]
+  ring
+
+/-- `∂̄ ∫ w φ dθ/2 = ∫ w ∂̄_z φ dθ/2 - ∂̄ρ ∫ ∂φ/∂w̄ dθ/2`. -/
+theorem dzbar_circPush_mul_last (hρ : IsDefining ρ) (hφ : ContDiff ℝ ∞ φ) (j : Fin n)
+    {z : Fin n → ℂ} (hz : z ∈ dom ρ) :
+    dzbar j (circPush ρ fun x ↦ x (Fin.last n) * φ x) z =
+      circPush ρ (fun x ↦ x (Fin.last n) * dzbar (Fin.castSucc j) φ x) z -
+        dbarRho ρ z j * circPush ρ (dzbar (Fin.last n) φ) z := by
+  set ψ : (Fin (n + 1) → ℂ) → ℂ := fun x ↦ x (Fin.last n) * φ x with hψ
+  have hw : ContDiff ℝ ∞ fun x : Fin (n + 1) → ℂ ↦ x (Fin.last n) :=
+    (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin (n + 1) ↦ ℂ) (Fin.last n)).contDiff
+  have hψc : ContDiff ℝ ∞ ψ := hw.mul hφ
+  have h1 : dzbar (Fin.castSucc j) ψ =
+      fun x ↦ x (Fin.last n) * dzbar (Fin.castSucc j) φ x := by
+    ext x
+    rw [hψ, dzbar_mul ((hw.differentiable (by simp)) x) ((hφ.differentiable (by simp)) x),
+      dzbar_coord, zero_mul, zero_add]
+  set x : ℝ := √(-ρ z) with hx
+  set y : ℂ → Fin (n + 1) → ℂ := fun τ ↦ snocL n (z, (x : ℂ) * τ) with hy
+  have hint := weak_integral_fderiv_mul_last hφ z x
   have hR : circPush ρ (dzbar (Fin.last n) φ) z =
       Real.pi * ∫ τ, dzbar (Fin.last n) φ (y τ) ∂circleMeasure := by
     rw [weak_circPush_eq]
   rw [weak_dzbar_circPush hρ hψc j hz, h1, hR, ← hx]
   change _ - _ * (∫ τ, fderiv ℝ ψ (y τ) (Pi.single (Fin.last n) τ) ∂circleMeasure) / _ * _ = _
+  have hs : (x : ℂ) ≠ 0 := ofReal_sqrt_neg_rho_ne_zero (show ρ z < 0 from hz)
   rw [hint]
+  simp only [hy]
   field_simp
 
 /-! ## Proposition 4.1 (ii) -/
@@ -719,8 +702,7 @@ theorem dzbar_circPush_mul_last (hρ : IsDefining ρ) (hφ : ContDiff ℝ ∞ φ
 private theorem weak_integrableOn_of_memL2 (hρ : IsDefining ρ) (hf : MemL2 ρ 1 f)
     (J : Finset (Fin n)) : IntegrableOn (fun z ↦ tang ρ f z J) (dom ρ) ∧
       IntegrableOn (fun z ↦ (√(-ρ z) : ℂ) * f J z) (dom ρ) := by
-  have hfin : IsFiniteMeasure (volume.restrict (dom ρ)) :=
-    ⟨by rw [Measure.restrict_apply_univ]; exact volume_dom_lt_top hρ⟩
+  have := isFiniteMeasure_restrict_dom hρ
   obtain ⟨C, hC⟩ := exists_sq_norm_le_density hρ
   have hg : Integrable (fun z ↦ 1 + C * ‖density ρ 1 f f z‖) (volume.restrict (dom ρ)) :=
     (integrable_const 1).add (hf.integrable.norm.const_mul C)
@@ -729,7 +711,7 @@ private theorem weak_integrableOn_of_memL2 (hρ : IsDefining ρ) (hf : MemL2 ρ 
     simp only [tang, wedge]
     exact Finset.aestronglyMeasurable_fun_sum _ fun j _ ↦
       (aestronglyMeasurable_const.mul
-        (weak_contDiff_dbarRho hρ j).continuous.aestronglyMeasurable).mul
+        (contDiff_dbarRho hρ j).continuous.aestronglyMeasurable).mul
           (hf.aestronglyMeasurable _)
   have hsm : AEStronglyMeasurable (fun z ↦ (√(-ρ z) : ℂ) * f J z) (volume.restrict (dom ρ)) :=
     (Complex.continuous_ofReal.comp
@@ -1078,9 +1060,7 @@ theorem isWeakDbar_opMB (hρ : IsDefining ρ) (hF : MemL2B (rhoUp ρ) F) (hG : M
     have hinit : (Fin.init x : Fin n → ℂ) = q.1 := Fin.init_snoc _ _
     have hlast : x (Fin.last n) = w := Fin.snoc_last _ _
     have hww : w * conj w = (((-ρ q.1) : ℝ) : ℂ) := by
-      have h1 : q.2 * conj q.2 = 1 := by
-        rw [Complex.mul_conj, Complex.normSq_eq_norm_sq, hτ]
-        simp
+      have h1 : q.2 * conj q.2 = 1 := by simp [Complex.mul_conj', hτ]
       have h2 : (√(-ρ q.1) : ℂ) * √(-ρ q.1) = (((-ρ q.1) : ℝ) : ℂ) := by
         exact_mod_cast Real.mul_self_sqrt (neg_nonneg.2 hz.le)
       rw [hwq, map_mul, Complex.conj_ofReal]
