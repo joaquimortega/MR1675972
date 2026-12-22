@@ -29,7 +29,7 @@ variable {n : ℕ} {ι : Type*} {l : Filter ι}
 def nsq (z : Fin n → ℂ) : ℝ := ∑ j, ‖z j‖ ^ 2
 
 theorem contDiff_nsq {m : WithTop ℕ∞} : ContDiff ℝ m (nsq (n := n)) :=
-  ContDiff.sum fun j _ ↦ (contDiff_norm_sq ℝ).comp (contDiff_coord j)
+  ContDiff.sum fun j _ ↦ (contDiff_norm_sq ℝ).comp (contDiff_apply ℝ (fun _ ↦ ℂ) j)
 
 theorem nsq_nonneg (z : Fin n → ℂ) : 0 ≤ nsq z := Finset.sum_nonneg fun _ _ ↦ by positivity
 

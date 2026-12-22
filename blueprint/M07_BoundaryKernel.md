@@ -44,7 +44,7 @@ declarations are in the namespace CH.Kernel.
 Ceti, so there is no cycle. Used from M02: the rules for `ip`, `MemL2`, `degPart`, the weak `∂̄`,
 `integrableOn_rpow`, `prop36`, `isDefining_rhoBall`, `dbarStar_rhoBall`. Used from M03:
 `IsProj.congr_ae`. Used from M04 and M05: `density_rhoBall`, `IsPoly`, `polyProj`,
-`exists_poly_approx`, `IsProj.norm_sub_polyProj_le`, `exists_isProj_ball`. Used from M09:
+`exists_poly_approx`, `IsProj.norm_sub_polyProj_le`, `exists_isProj`. Used from M09:
 `diskMeasure`, `upProd`, `integral_domUp`.
 
 ## Main theorems
@@ -211,7 +211,7 @@ theorem bergman_ball (hα : 0 < α) (hf : MemL2 (rhoBall n) α f) (h0 : IsDegree
     IsProj (rhoBall n) α f (opP α f)
 ```
 
-* **`bergman_ball`**: a projection p exists (`exists_isProj_ball`), and equals `opP α f` a.e. (`IsProj.congr_ae`).
+* **`bergman_ball`**: a projection p exists (`exists_isProj`), and equals `opP α f` a.e. (`IsProj.congr_ae`).
 
 ## 11. NOTEBOOK candidates
 1. p. 261 (type: simplification). "Our starting point is the knowledge that … (5.5) holds". (5.5), h^b and (5.6) are not needed for (5.2): §0 proves (5.2) for all α > 0

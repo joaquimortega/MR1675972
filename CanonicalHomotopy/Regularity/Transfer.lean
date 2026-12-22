@@ -215,7 +215,7 @@ theorem fderiv_eq_sum (g : (Fin n → ℂ) → ℂ) (z : Fin n → ℂ) :
   simp only [FunLike.coe_sum, Finset.sum_apply]
   refine Finset.sum_congr rfl fun j _ ↦ ?_
   rw [h1, map_add, map_smul, map_smul]
-  have h3 : conj (w j) = (w j).re - (w j).im * Complex.I := conj_eq_re_sub_im _
+  have h3 : conj (w j) = (w j).re - (w j).im * Complex.I := RCLike.conj_eq_re_sub_im _
   have h4 : w j = (w j).re + (w j).im * Complex.I := (Complex.re_add_im _).symm
   change ((w j).re : ℂ) * _ + ((w j).im : ℂ) * _ = dz j g z * w j + dzbar j g z * conj (w j)
   rw [h3, show dz j g z * w j = dz j g z * ((w j).re + (w j).im * Complex.I) by rw [← h4],

@@ -455,17 +455,12 @@ stable under `∂_j`, `∂̄_j` (`IsPolyFun.dz_dzbar`). Hence `IsPoly.smooth` an
 ### 5.2 Commutation of `N_α`
 
 ```lean
-theorem lieDz_polyN' (hα : 0 < α) (hf : IsPoly f) (j : Fin n) :
-    lieDz j (polyN α f) = polyN (α + 1) (lieDz j f)
-```
-
-```lean
 theorem lieRot_polyN (hα : 0 < α) (hf : IsPoly f) (j : Fin n) :
     lieRot j (polyN α f) = polyN α (lieRot j f)
 ```
 
 *Proof.* M04 gives `polyN_comm`: an additive operator `T` on polynomial forms with
-`T □_α = □_β T` satisfies `T N_α = N_β T`. Apply it to `T = ∂_j` with `β = α+1`, and to `T = L_j`
+`T □_α = □_β T` satisfies `T N_α = N_β T`. Apply it to `T = ∂_j` with `β = α+1` (this is `lieDz_polyN` of M04), and to `T = L_j`
 with `β = α`, using §2.4. □
 
 ```lean
@@ -481,19 +476,11 @@ word by `rot_wd`, and commute `L_j` with `N_α`. □
 ### 5.3 The norm of `L²_α`
 
 ```lean
-theorem density_self (f : Form n) {z : Fin n → ℂ} (hz : z ∈ dom (rhoBall n)) :
-    density (rhoBall n) α f f z = ((2 ^ n * rp z ^ (α - 1) *
-      (rp z * ∑ J, ‖f J z‖ ^ 2 + ∑ J, ‖wedge z (f · z) J‖ ^ 2) : ℝ) : ℂ)
-```
-
-*Proof.* `density_rhoBall` (M02) with `r = −ρ`. □
-
-```lean
 theorem E2_le_ip (hα : 0 < α) (hf : IsPoly f) (J : Finset (Fin n)) :
     ipConst n α * 2 ^ n * E2 α (f J) ≤ (ip (rhoBall n) α f f).re
 ```
 
-*Proof.* By `ip_self_eq`, `(f,f)_α` is `c_α 2^n` times the integral of
+*Proof.* By `ip_self_rhoBall` (M05), `(f,f)_α` is `c_α 2^n` times the integral of
 `r^{α−1}(r Σ|f_J|² + Σ|(z∧f)_J|²)`, where `c_α` is `ipConst n α`. Drop the wedge term and all but
 one `J`. □
 
@@ -906,7 +893,7 @@ theorem isProj_of_decomp {q r : Form n} (hα : 0 < α) (hf : SmoothUpTo (rhoBall
 *Proof.* `q + h` is closed: `∂̄q = ∂̄∂̄u = 0` and `∂̄h = 0`. The difference `f − (q+h)` agrees with
 `∂̄*_αw` on `B`, so it is coclosed. □
 
-`EqB.ae_eq`, `EqB.symm`, `EqB.trans`, `IsWeakDbar.congr_right`, `ip_zero_left` are the
+`EqB.ae_eq`, `EqB.symm`, `EqB.trans` are the
 bookkeeping lemmas used here.
 
 ### 8.5 Theorem 5.2
