@@ -5,6 +5,7 @@ Authors: Joaquim Ortega-Cerdà
 -/
 module
 
+public import CanonicalHomotopy.Regularity
 public import CanonicalHomotopy.BoundaryKernel.Core
 
 /-!

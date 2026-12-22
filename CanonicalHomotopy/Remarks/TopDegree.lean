@@ -5,7 +5,7 @@ Authors: Joaquim Ortega-Cerdà
 -/
 module
 
-public import CanonicalHomotopy.Stub.F
+public import CanonicalHomotopy.Adjoint
 
 /-!
 # Forms of top degree

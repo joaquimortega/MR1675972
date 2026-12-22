@@ -1,4 +1,14 @@
 module
 
 public import CanonicalHomotopy.Defs
-public import CanonicalHomotopy.Statements
+public import CanonicalHomotopy.Fibre
+public import CanonicalHomotopy.Adjoint
+public import CanonicalHomotopy.HilbertComplex
+public import CanonicalHomotopy.PolyForms
+public import CanonicalHomotopy.BallL2
+public import CanonicalHomotopy.Regularity
+public import CanonicalHomotopy.UpDown
+public import CanonicalHomotopy.BoundaryKernel
+public import CanonicalHomotopy.InteriorKernel
+public import CanonicalHomotopy.DDbar
+public import CanonicalHomotopy.Remarks

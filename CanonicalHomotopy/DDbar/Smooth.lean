@@ -5,7 +5,7 @@ Authors: Joaquim Ortega-Cerdà
 -/
 module
 
-public import CanonicalHomotopy.Stub.F
+public import CanonicalHomotopy.Regularity
 
 /-!
 # Calculus of forms that are smooth up to the boundary of the ball

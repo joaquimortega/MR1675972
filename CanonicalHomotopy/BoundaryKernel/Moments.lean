@@ -7,7 +7,8 @@ module
 
 public import CanonicalHomotopy.BoundaryKernel.Geometry
 public import CanonicalHomotopy.InteriorKernel.Disc
-public import CanonicalHomotopy.Stub.E
+public import CanonicalHomotopy.BallL2
+public import CanonicalHomotopy.UpDown
 
 /-!
 # The moments of the ball

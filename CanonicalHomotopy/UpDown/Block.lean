@@ -5,7 +5,7 @@ Authors: Joaquim Ortega-Cerdà
 -/
 module
 
-public import CanonicalHomotopy.Stub.FibreAlgebra
+public import CanonicalHomotopy.Fibre.Algebra
 
 /-!
 # The algebra of one more variable

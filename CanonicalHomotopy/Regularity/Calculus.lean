@@ -6,7 +6,8 @@ Authors: Joaquim Ortega-Cerdà
 module
 
 public import CanonicalHomotopy.Fibre.Wirtinger
-public import CanonicalHomotopy.Stub.D
+public import CanonicalHomotopy.HilbertComplex
+public import CanonicalHomotopy.PolyForms
 
 /-!
 # Regularity in the ball: calculus of `∂/∂z_j`, `∂/∂z̄_j` and of the rotation fields

@@ -332,3 +332,30 @@ Checked: H (outline; details in module M06).
 * **R-18** |θ|² ~ ρ²|θ|²_β+(−ρ)(…)+… on p. 270 for (p,q)-forms. H.
 * **R-19** ∂_ζh^b_α = k^b_α for q ≥ 1. H.
 * **R-20** Prop. 3.4 is true as stated although Lemma 3.5 is not (N-27). H.
+
+## Findings made while formalizing
+
+New entries. "Checked: Lean" refers to a declaration of the library.
+
+**N-117** p. 263, gap. Proposition 5.4 is stated for g ∈ L²_{α−1}(D̃) but applied to k^b_{α−1}(·,Z), |Z| = 1, which is not in L²_{α−1}. The formula for M holds as soon as the
+density of (f̃,g)_{α−1} is integrable, which is the case for bounded f. Harmless. Checked: Lean (`ip_lift_eq_ip_opM_of_integrable`).
+
+**N-118** p. 263, gap. Proposition 5.4 is stated without proof. The printed formula is correct, and the integral converges for almost every ζ. Checked: Lean (`prop54`).
+
+**N-119** p. 259, clarification. The integral (5.2) converges absolutely at |z| = 1 only because ζ∧z = (ζ−z)∧z: the coefficients are O(|1−ζ̄·z|^{−(n+α)}), and the pairing gains |1−ζ̄·z|^{1/2}.
+
+**N-120** p. 255, simplification. Proposition 4.1 (iii) needs no regularity up to the boundary; it is a pointwise identity in D̃. Checked: Lean (`prop41_iii`).
+
+**N-121** p. 256, clarification. "∂̄Mg = 0 in the distribution sense means (∂̄*_αφ,Mg)_α = 0": this passes from the pairing ∫f φ dm to the weighted product, whose coefficients depend on z. It is correct,
+and it is a lemma. Checked: Lean (`isWeakDbar_iff_ip`).
+
+**N-122** p. 250, simplification. In the ball, solvability in L²_α for all α > 0 follows from linear algebra on polynomial forms, with ‖K_α‖², ‖K*_α‖² ≤ 1/α. This is weaker than (2.3), which is not proved in
+the library. Checked: Lean (`solvable_ball`, `IsCanonical.norm_le`).
+
+**N-123** p. 260, simplification. All of Theorem 5.2 follows from one statement: every f ∈ 𝓔_* is □_αv + h with v ∈ 𝓔_* and h a holomorphic function in 𝓔. Then K_αf = ∂̄*_αv, K*_αf = ∂̄v,
+P_αf = ∂̄∂̄*_αv + h. Of the rotation fields only z_j∂_j − z̄_j∂̄_j are needed. This closes N-63 for all α > 0. Checked: Lean (`exists_smooth_decomp`, `theorem52_*`).
+
+**N-124** p. 262, simplification. The continuation of (5.3) to 0 < α ≤ 1 can be done on the affine family W_β = ∂̄*_βv, F_β = □_βv, where F_α = f; (5.8) and self-adjointness need not be continued.
+This avoids N-76. Checked: Lean (`exists_affine_family`, `theorem51_interior`).
+
+**N-125** p. 268, clarification. Theorem 6.3 (a), (b) and (6.4) hold in every bidegree (p,q) if ∂̄K_α and ∂K̄_α are read as the projections. Checked: Lean (`theorem63_a_general`, `theorem63_b_general`, `opMdd_ddbar`).

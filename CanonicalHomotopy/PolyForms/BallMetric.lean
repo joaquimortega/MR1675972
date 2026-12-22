@@ -6,7 +6,7 @@ Authors: Joaquim Ortega-Cerdà
 module
 
 public import CanonicalHomotopy.PolyForms.Pev
-public import CanonicalHomotopy.Stub.C
+public import CanonicalHomotopy.HilbertComplex.Canonical
 
 /-!
 # The metric of the ball

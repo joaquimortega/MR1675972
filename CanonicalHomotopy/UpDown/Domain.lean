@@ -5,7 +5,7 @@ Authors: Joaquim Ortega-Cerdà
 -/
 module
 
-public import CanonicalHomotopy.Stub.AuthorB
+public import CanonicalHomotopy.Adjoint
 public import CanonicalHomotopy.UpDown.Block
 public import CanonicalHomotopy.UpDown.ChangeOfVariables
 
