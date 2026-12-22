@@ -132,8 +132,8 @@ For n = q = 1 this is the example of the paper. Checked: H; C(d_box), exact recu
 
 **N-41** p. 256, clarification. β_n = βⁿ/n! (and Ω_{n−q} = Ω^{n−q}/(n−q)! in Remark 3) are not defined. Checked: H.
 
-**N-42** p. 256, gap. Part (ii), "obvious": for non-smooth forms ∂̄f̃ = g̃ ⇒ ∂̄f = g is tested with φ(z)χ(w); the converse by integrating the test form in w. Part (iv), the case α = 1 "is similar", needs the
-analogue of Prop. 3.6 for ∂̄_b. Part (i) at α = 1 needs the corrected (,)_b of N-10. Checked: H.
+**N-42** p. 256, gap. Part (ii), "obvious": for non-smooth forms ∂̄f̃ = g̃ ⇒ ∂̄f = g is tested with φ(z)χ(w); the converse by integrating the test form in w. Part (iv), the case α = 1 "is similar", needs only
+∂̄M = M∂̄_b, not an analogue of Prop. 3.6 for ∂̄_b (corrected; checked by a referee). Part (i) at α = 1 needs the corrected (,)_b of N-10. Checked: H.
 
 **N-115** p. 256, clarification. Proof of Prop. 4.1 (iii): "φ only contains differentials of w" does not cover the mixed terms of γ̃ = i(∂ρ+w̄dw)∧(∂̄ρ+w dw̄). What is used is that φ¬f̃ = 0 as soon as φ has a factor dw or dw̄. Checked: H.
 
@@ -292,7 +292,9 @@ Similarly the sharp form of (6.9) has dm, or (1−|z|²)|θ|dV; as printed (dV =
 **N-110** p. 270, erratum. The small operator is not the commutator but the *sum* ∂|z|²∧K_αf + K_α(∂|ζ|²∧f): K_α lowers the degree by one, so for f = a dζ̄^J∧dζ^I the two terms are
 (−1)^{|J|−1}z̄_kK_α(a dζ̄^J)∧dz_k∧dz^I and (−1)^{|J|}K_α(ζ̄_ka dζ̄^J)∧dz_k∧dz^I; the sum has the kernel ±(z̄_k−ζ̄_k)k_α, the difference ±(z̄_k+ζ̄_k)k_α. (Same sign as in ∂K_α = −K_{α+1}∂.) Checked: H.
 
-**N-111** pp. 269–270, gap [S]. (6.6), (6.7) and Prop. 6.4 are only sketched, with details in the unpublished [4], [5], [6]. In (6.7), (6.9) there is no ℓ, so "α large depending on ℓ" means α > α₀(n). In Prop. 6.4, q ≥ 1. Checked: H (absence of proof).
+**N-111** pp. 269–270, gap [S]. (6.6), (6.7) and Prop. 6.4 are only sketched, with details in the unpublished [4], [5], [6]. In (6.7), (6.9) there is no ℓ, so "α large depending on ℓ" means α > α₀. In Prop. 6.4, q ≥ 1.
+Complete proofs of the corrected estimates, from (5.3), are in `blueprint/M13_Estimates.md`: (6.6) for α > ℓ+1/2 on (0,q)-forms and α > ℓ+1 on (p,q)-forms; (6.7) for α > 1/2, resp. α > 1; (6.8) for α > ℓ+1/2 if q = 1,
+α > ℓ+1 if q ≥ 2; (6.9) for α > 1/2, resp. α > 1; forms smooth up to the boundary. The thresholds do not depend on n. Checked: H (twice), numerically for n ≤ 3.
 
 **N-112** p. 270, typo. "Proposition 6.5 follows" → Proposition 6.4. (6.9) ends with a period in the middle of the sentence.
 
@@ -376,5 +378,7 @@ In (a), "closed" then means ∂f = 0 and ∂̄f = 0. For a sum of different bide
 **N-129** p. 271, typo. [10] "matématicas" → "matemáticas". The pages of [19] look doubtful, but this was not checked against a source, so they are not changed.
 
 **N-130** typos. Résumé, p. 245–246: "les valeurs … sont donnés" → "sont données". P. 257: "a and b only depends" → "depend". P. 269: "straight forward" → "straightforward".
+
+**N-131** p. 251, clarification. K_b is defined by its values on the range of ∂̄_b and on Ker ∂̄*_b. This is all of L²_b only if the range is closed, which is part of the result quoted from [13]. Checked: H.
 
 **Independent check.** Three referees who did not write the list examined it and the Lean statements (`reviews/rv1_…`, `rv2_…`, `rv3_…`). Not checked independently: N-03, 09, 16, 24, 25, 30, 33, 42, 43, 46, 59, 67, 70, 73, 74, 76, 84, 90–92, 113, 114, 119.
