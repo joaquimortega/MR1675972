@@ -48,8 +48,6 @@ namespace FormAlg
 
 variable {I R : Type*} [DecidableEq I] [Fintype I] [Ring R]
 
-theorem sum_delta (i : I) (a : I → R) : ∑ j, (if i = j then a j else 0) = a i := by simp
-
 theorem sum_add_delta (j : I) (f g a : I → R) (h : ∀ i, f i = g i + if j = i then a i else 0) :
     ∑ i, f i = ∑ i, g i + a j := by
   simp [h, sum_add_distrib]
@@ -113,7 +111,7 @@ theorem P_mul_Z : P ε b * Z ι y + Z ι y * P ε b = E y b + Q ε ι := by
   simp_rw [P, Z, E, Q, sum_mul_sum]
   rw [sum_comm (f := fun i j ↦ y i * ι i * (b j * ε j)), ← sum_add_distrib, ← sum_add_distrib]
   refine sum_congr rfl fun i _ ↦ ?_
-  rw [← sum_add_distrib, ← sum_delta i fun j ↦ y j * b j + ε j * ι j]
+  rw [← sum_add_distrib, ← Fintype.sum_ite_eq i fun j ↦ y j * b j + ε j * ι j]
   refine sum_congr rfl fun j _ ↦ ?_
   rw [(h.yε j i).symm.mul_mul_mul_comm, (h.bι i j).symm.mul_mul_mul_comm, h.bY i j]
   have := h.car i j
@@ -126,7 +124,7 @@ theorem P_mul_G : P ε b * G ι d + G ι d * P ε b = E d b := by
   simp_rw [P, G, E, sum_mul_sum]
   rw [sum_comm (f := fun i j ↦ d i * ι i * (b j * ε j)), ← sum_add_distrib]
   refine sum_congr rfl fun i _ ↦ ?_
-  rw [← sum_add_distrib, ← sum_delta i fun j ↦ d j * b j]
+  rw [← sum_add_distrib, ← Fintype.sum_ite_eq i fun j ↦ d j * b j]
   refine sum_congr rfl fun j _ ↦ ?_
   rw [(h.dε j i).symm.mul_mul_mul_comm, (h.bι i j).symm.mul_mul_mul_comm, (h.db j i).symm.eq]
   have := h.car i j

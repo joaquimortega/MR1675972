@@ -5,7 +5,7 @@ Authors: Joaquim Ortega-Cerdà
 -/
 module
 
-public import CanonicalHomotopy.Defs
+public import CanonicalHomotopy.Fibre.Algebra
 public import CanonicalHomotopy.PolyForms.Algebra
 
 /-!
@@ -30,25 +30,9 @@ namespace PForm
 
 /-! ### Signs -/
 
-theorem sgn_mul_self (i : Fin n) (J : Finset (Fin n)) : sgn i J * sgn i J = 1 := by
-  rw [sgn, ← pow_add, ← two_mul, pow_mul]; simp
-
-theorem sgn_insert_self (i : Fin n) (J : Finset (Fin n)) : sgn i (insert i J) = sgn i J := by
-  simp [sgn, filter_insert]
-
-theorem sgn_erase_self (i : Fin n) (J : Finset (Fin n)) : sgn i (J.erase i) = sgn i J := by
-  rw [sgn, sgn, filter_erase, erase_eq_of_notMem (by simp)]
-
-theorem sgn_insert {i j : Fin n} {J : Finset (Fin n)} (hj : j ∉ J) :
-    sgn i (insert j J) = (if j < i then -1 else 1) * sgn i J := by
-  rw [sgn, sgn, filter_insert]
-  split_ifs with h
-  · rw [card_insert_of_notMem (by simp [hj]), pow_succ']
-  · rw [one_mul]
-
 theorem sgn_erase {i j : Fin n} {J : Finset (Fin n)} (hj : j ∈ J) :
     sgn i (J.erase j) = (if j < i then -1 else 1) * sgn i J := by
-  have h := sgn_insert (i := i) (notMem_erase j J)
+  have h := sgn_insert (j := i) (notMem_erase j J)
   rw [insert_erase hj] at h
   rw [h, ← mul_assoc]
   split_ifs <;> simp

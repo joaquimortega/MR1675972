@@ -113,7 +113,7 @@ theorem exists_closed_poly_approx (hα : 0 < α) (hp : IsProj (rhoBall n) α f p
     (hε : 0 < ε) : ∃ h, IsPoly h ∧ dbar h = 0 ∧
       (ip (rhoBall n) α (p - h) (p - h)).re < ε := by
   obtain ⟨g, hg, -, hg'⟩ := exists_poly_approx hα hp.1 hε
-  exact ⟨polyProj α g, hg.polyProj hα, dbar_polyProj hα hg,
+  exact ⟨polyProj α g, hg.polyProj, dbar_polyProj hα hg,
     (hp.norm_sub_polyProj_le hα hg).trans_lt hg'⟩
 
 /-- The reproducing property for polynomials. -/
@@ -313,7 +313,7 @@ open Kernel
 /-- The Bergman projection of the ball has the kernel (5.1). -/
 theorem bergman_ball (hα : 0 < α) (hf : MemL2 (rhoBall n) α f) (h0 : IsDegree 0 f) :
     IsProj (rhoBall n) α f (opP α f) := by
-  obtain ⟨p, hp⟩ := exists_isProj_ball hα hf
+  obtain ⟨p, hp⟩ := exists_isProj (isDefining_rhoBall n) hα hf
   refine hp.congr_ae (fun _ ↦ .rfl) fun J ↦ ?_
   by_cases hJ : J = ∅
   · subst hJ

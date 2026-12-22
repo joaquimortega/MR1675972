@@ -30,11 +30,8 @@ variable {n : ℕ} {g h v : (Fin n → ℂ) → ℂ} {s : ℝ}
 /-- The function `max (1 - |z|²) 0`. -/
 def rp (z : Fin n → ℂ) : ℝ := max (-rhoBall n z) 0
 
-theorem rhoBall_contDiff {m : WithTop ℕ∞} : ContDiff ℝ m (rhoBall n) :=
-  (ContDiff.sum fun j _ ↦ (contDiff_norm_sq ℝ).comp (contDiff_coord j)).sub contDiff_const
-
 theorem continuous_rp : Continuous (rp (n := n)) :=
-  (rhoBall_contDiff (m := 0)).continuous.neg.max continuous_const
+  (contDiff_rhoBall n).continuous.neg.max continuous_const
 
 theorem rp_nonneg (z : Fin n → ℂ) : 0 ≤ rp z := le_max_right _ _
 
@@ -52,25 +49,35 @@ theorem rp_le_one (z : Fin n → ℂ) : rp z ≤ 1 := by
   have : 0 ≤ ∑ j, ‖z j‖ ^ 2 := Finset.sum_nonneg fun _ _ ↦ by positivity
   simp only [rhoBall]; linarith
 
-theorem isOpen_domBall : IsOpen (dom (rhoBall n)) :=
-  isOpen_lt (rhoBall_contDiff (m := 0)).continuous continuous_const
+/-- The function `|z|²`. -/
+def nsq (z : Fin n → ℂ) : ℝ := ∑ j, ‖z j‖ ^ 2
 
-theorem measurableSet_domBall : MeasurableSet (dom (rhoBall n)) := isOpen_domBall.measurableSet
+/-- `|z|²` is nonnegative. -/
+theorem nsq_nonneg (z : Fin n → ℂ) : 0 ≤ nsq z := Finset.sum_nonneg fun _ _ ↦ by positivity
+
+/-- `‖z‖² ≤ |z|²`: the sup norm is at most the Euclidean norm. -/
+theorem norm_sq_le_nsq (z : Fin n → ℂ) : ‖z‖ ^ 2 ≤ nsq z := by
+  have h : ‖z‖ ≤ √(nsq z) := by
+    rw [pi_norm_le_iff_of_nonneg (Real.sqrt_nonneg _)]
+    exact fun j ↦ Real.le_sqrt_of_sq_le
+      (Finset.single_le_sum (f := fun j ↦ ‖z j‖ ^ 2) (fun _ _ ↦ by positivity) (Finset.mem_univ j))
+  calc _ ≤ √(nsq z) ^ 2 := pow_le_pow_left₀ (norm_nonneg _) h 2
+    _ = _ := Real.sq_sqrt (nsq_nonneg z)
+
+/-- The closed balls `{|z|² ≤ R}` are compact. -/
+theorem isCompact_nsq_le (R : ℝ) : IsCompact {z : Fin n → ℂ | nsq z ≤ R} := by
+  refine Metric.isCompact_of_isClosed_isBounded
+    (isClosed_le (by unfold nsq; fun_prop) continuous_const)
+    ((Metric.isBounded_closedBall (x := 0) (r := √R)).subset fun z hz ↦ ?_)
+  rw [mem_closedBall_zero_iff]
+  exact Real.le_sqrt_of_sq_le ((norm_sq_le_nsq z).trans hz)
 
 /-- The closed ball, `{|z|² ≤ 1}`. -/
 def cball (n : ℕ) : Set (Fin n → ℂ) := {z | rhoBall n z ≤ 0}
 
 theorem isCompact_cball : IsCompact (cball n) := by
-  refine Metric.isCompact_of_isClosed_isBounded
-    (isClosed_le (rhoBall_contDiff (m := 0)).continuous continuous_const)
-    ((Metric.isBounded_closedBall (x := 0) (r := 1)).subset fun z hz ↦ ?_)
-  rw [mem_closedBall_zero_iff, pi_norm_le_iff_of_nonneg zero_le_one]
-  intro j
-  have h1 : ‖z j‖ ^ 2 ≤ ∑ j, ‖z j‖ ^ 2 :=
-    Finset.single_le_sum (f := fun j ↦ ‖z j‖ ^ 2) (fun _ _ ↦ by positivity) (Finset.mem_univ j)
-  have h2 : rhoBall n z ≤ 0 := hz
-  simp only [rhoBall] at h2
-  nlinarith [norm_nonneg (z j)]
+  have : cball n = {z | nsq z ≤ 1} := Set.ext fun _ ↦ sub_nonpos
+  rw [this]; exact isCompact_nsq_le 1
 
 theorem ball_subset : dom (rhoBall n) ⊆ cball n :=
   fun z (hz : rhoBall n z < 0) ↦ show rhoBall n z ≤ 0 from hz.le
@@ -131,9 +138,6 @@ theorem E2_mul_le {a : (Fin n → ℂ) → ℂ} (hs : 0 ≤ s) (ha : Continuous 
 
 /-! ### Integration by parts -/
 
-theorem conj_eq_re_sub_im (c : ℂ) : conj c = (c.re : ℂ) - c.im * Complex.I := by
-  apply Complex.ext <;> simp
-
 theorem fderiv_rhoBall (z w : Fin n → ℂ) :
     fderiv ℝ (rhoBall n) z w = ∑ j, 2 * (conj (z j) * w j).re := by
   have h (j : Fin n) : HasFDerivAt (fun z : Fin n → ℂ ↦ ‖z j‖ ^ 2) _ z :=
@@ -179,7 +183,7 @@ theorem hasDerivAt_max_rpow (hs : 1 < s) (x : ℝ) :
 /-- The weight `r^s` is `C¹` for `s > 1`. -/
 theorem hasFDerivAt_rp_rpow (hs : 1 < s) (z : Fin n → ℂ) :
     HasFDerivAt (fun w ↦ rp w ^ s) (-(s * rp z ^ (s - 1)) • fderiv ℝ (rhoBall n) z) z := by
-  have h0 := ((rhoBall_contDiff (n := n) (m := 1)).differentiable (by simp) z).hasFDerivAt
+  have h0 := ((contDiff_rhoBall n).differentiable (by simp) z).hasFDerivAt
   refine ((hasDerivAt_max_rpow hs (-rhoBall n z)).comp_hasFDerivAt z h0.neg).congr_fderiv ?_
   ext w; simp [rp]
 
@@ -191,7 +195,7 @@ theorem contDiff_rp_rpow (hs : 1 < s) : ContDiff ℝ 1 (fun w : Fin n → ℂ �
     funext fun z ↦ (hasFDerivAt_rp_rpow hs z).fderiv
   rw [this]
   exact ((continuous_const.mul (continuous_rp.rpow_const fun _ ↦ .inr (by linarith))).neg).smul
-    ((rhoBall_contDiff (m := 1)).continuous_fderiv (by simp))
+    ((contDiff_rhoBall n).continuous_fderiv (by simp))
 
 /-- The integral of a derivative of `r^s h` vanishes. -/
 theorem integral_fderiv_rp_mul (hs : 1 < s) (hh : ContDiff ℝ 1 h) (w : Fin n → ℂ) :
@@ -218,7 +222,7 @@ theorem integral_fderiv_rp_mul (hs : 1 < s) (hh : ContDiff ℝ 1 h) (w : Fin n �
   have i1 : Continuous fun z ↦ fderiv ℝ h z w :=
     (hh.continuous_fderiv (by simp)).clm_apply continuous_const
   have i2 : Continuous fun z ↦ ((fderiv ℝ (rhoBall n) z w : ℝ) : ℂ) * h z :=
-    (Complex.continuous_ofReal.comp (((rhoBall_contDiff (m := 1)).continuous_fderiv
+    (Complex.continuous_ofReal.comp (((contDiff_rhoBall n).continuous_fderiv
       (by simp)).clm_apply continuous_const)).mul hh.continuous
   rw [← setIntegral_eq_integral_of_forall_compl_eq_zero (s := dom (rhoBall n))] at h0
   · simp only [hd] at h0
@@ -234,7 +238,7 @@ theorem integral_rp_dz (hs : 1 < s) (hh : ContDiff ℝ 1 h) (j : Fin n) :
   have c (w : Fin n → ℂ) : Continuous fun z ↦ fderiv ℝ h z w :=
     (hh.continuous_fderiv (by simp)).clm_apply continuous_const
   have d (w : Fin n → ℂ) : Continuous fun z ↦ ((fderiv ℝ (rhoBall n) z w : ℝ) : ℂ) * h z :=
-    (Complex.continuous_ofReal.comp (((rhoBall_contDiff (m := 1)).continuous_fderiv
+    (Complex.continuous_ofReal.comp (((contDiff_rhoBall n).continuous_fderiv
       (by simp)).clm_apply continuous_const)).mul hh.continuous
   have a1 := integral_fderiv_rp_mul hs hh (Pi.single j 1)
   have a2 := integral_fderiv_rp_mul hs hh (Pi.single j Complex.I)
@@ -246,7 +250,7 @@ theorem integral_rp_dz (hs : 1 < s) (hh : ContDiff ℝ 1 h) (j : Fin n) :
       2⁻¹ * (((rp z ^ (s - 1) : ℝ) : ℂ) * (fderiv ℝ (rhoBall n) z (Pi.single j 1) * h z)) -
         Complex.I / 2 * (((rp z ^ (s - 1) : ℝ) : ℂ) *
           (fderiv ℝ (rhoBall n) z (Pi.single j Complex.I) * h z)) := fun z ↦ by
-    rw [fderiv_rhoBall_one, fderiv_rhoBall_I, conj_eq_re_sub_im]; push_cast; ring
+    rw [fderiv_rhoBall_one, fderiv_rhoBall_I, RCLike.conj_eq_re_sub_im]; simp; ring
   simp only [e1, e2]
   rw [integral_sub ((integrableOn_rp_mul (by linarith) (c _)).const_mul _)
       ((integrableOn_rp_mul (by linarith) (c _)).const_mul _),
@@ -347,7 +351,7 @@ def radial (v : (Fin n → ℂ) → ℂ) (z : Fin n → ℂ) : ℂ :=
   ∑ j, (z j * dz j v z + conj (z j) * dzbar j v z)
 
 theorem contDiff_radial (hv : ContDiff ℝ ∞ v) : ContDiff ℝ ∞ (radial v) :=
-  ContDiff.sum fun j _ ↦ ((contDiff_coord j).mul (contDiff_infty_dz j hv)).add
+  ContDiff.sum fun j _ ↦ ((contDiff_apply ℝ (fun _ ↦ ℂ) j).mul (contDiff_infty_dz j hv)).add
     ((contDiff_conj_coord j).mul (contDiff_infty_dzbar j hv))
 
 /-- `s ∫ r^{s-1} |z|² h = ∫ r^s (n h + ½ (E + Ē)h)`. -/
@@ -356,7 +360,8 @@ theorem integral_radial (hs : 1 < s) (hh : ContDiff ℝ ∞ h) :
       ∫ z in dom (rhoBall n), ((rp z ^ s : ℝ) : ℂ) * (2 * n * h z + radial h z) := by
   have hs0 : 0 ≤ s := by linarith
   have hs1 : 0 ≤ s - 1 := by linarith
-  have k1 (j : Fin n) : ContDiff ℝ ∞ fun z : Fin n → ℂ ↦ z j * h z := (contDiff_coord j).mul hh
+  have k1 (j : Fin n) : ContDiff ℝ ∞ fun z : Fin n → ℂ ↦ z j * h z :=
+    (contDiff_apply ℝ (fun _ ↦ ℂ) j).mul hh
   have k2 (j : Fin n) : ContDiff ℝ ∞ fun z : Fin n → ℂ ↦ conj (z j) * h z :=
     (contDiff_conj_coord j).mul hh
   have a (j : Fin n) := congrArg₂ (· + ·) (integral_rp_dz hs (contDiff_infty.1 (k1 j) 1) j)
@@ -379,14 +384,16 @@ theorem integral_radial (hs : 1 < s) (hh : ContDiff ℝ ∞ h) :
   rw [← integral_finsetSum _ fun j _ ↦ integrableOn_rp_mul hs0
       ((contDiff_infty_dz j (k1 j)).add (contDiff_infty_dzbar j (k2 j))).continuous,
     ← integral_finsetSum _ fun j _ ↦ (integrableOn_rp_mul hs1
-      (((contDiff_coord j).mul (contDiff_conj_coord j)).mul hh).continuous).const_mul _] at c
+      (((contDiff_apply ℝ (fun _ ↦ ℂ) j).mul
+        (contDiff_conj_coord j)).mul hh).continuous).const_mul _] at c
   rw [← integral_const_mul]
   refine Eq.trans (integral_congr_ae (.of_forall fun z ↦ ?_))
     (c.symm.trans (integral_congr_ae (.of_forall fun z ↦ ?_)))
   · simp only [Complex.mul_conj, Complex.normSq_eq_norm_sq, ← Finset.mul_sum, ← Finset.sum_mul]
     push_cast; ring
   · have d := hh.differentiable (by simp) z
-    have d1 (j : Fin n) := differentiableAt_coord j z
+    have d1 (j : Fin n) : DifferentiableAt ℝ (fun w : Fin n → ℂ ↦ w j) z :=
+      differentiableAt_apply j z
     have d2 (j : Fin n) := (contDiff_conj_coord (m := 1) j).differentiable (by simp) z
     simp only [dz_mul (d1 _) d, dzbar_mul (d2 _) d, dz_coord, dzbar_conj_coord, ite_true,
       ← Finset.mul_sum, radial]
@@ -408,6 +415,14 @@ theorem radial_normSq (hv : ContDiff ℝ ∞ v) (z : Fin n → ℂ) :
     rw [dz_mul d d', dzbar_mul d d', dz_conj, dzbar_conj]; ring
   rw [this, Complex.add_conj]
 
+/-- `r^t Re((E + Ē)v · v̄)` is integrable on the ball. -/
+theorem integrableOn_rp_mul_radial {t : ℝ} (ht : 0 ≤ t) (hv : ContDiff ℝ ∞ v) :
+    IntegrableOn (fun z ↦ rp z ^ t * (radial v z * conj (v z)).re) (dom (rhoBall n)) := by
+  have := (integrableOn_rp_mul ht ((contDiff_radial hv).continuous.mul
+    (Complex.continuous_conj.comp hv.continuous))).re
+  refine this.congr (.of_forall fun z ↦ ?_)
+  simp
+
 /-- The Hardy identity `t ∫ r^{t-1}|v|² = (n + t) ∫ r^t |v|² + Re ∫ r^t v̄ (E + Ē)v`. -/
 theorem hardy_identity {t : ℝ} (ht : 1 < t) (hv : ContDiff ℝ ∞ v) :
     t * E2 (t - 1) v = (n + t) * E2 t v +
@@ -416,12 +431,7 @@ theorem hardy_identity {t : ℝ} (ht : 1 < t) (hv : ContDiff ℝ ∞ v) :
   have ht1 : 0 ≤ t - 1 := by linarith
   have hc : ContDiff ℝ ∞ fun z ↦ v z * conj (v z) := hv.mul (Complex.conjCLE.contDiff.comp hv)
   have h := integral_radial ht hc
-  have i3 : IntegrableOn (fun z ↦ rp z ^ t * (radial v z * conj (v z)).re)
-      (dom (rhoBall n)) := by
-    have := (integrableOn_rp_mul ht0 ((contDiff_radial hv).continuous.mul
-      (Complex.continuous_conj.comp hv.continuous))).re
-    refine this.congr (.of_forall fun z ↦ ?_)
-    simp
+  have i3 := integrableOn_rp_mul_radial ht0 hv
   have e1 : ∀ z ∈ dom (rhoBall n), ((rp z ^ (t - 1) : ℝ) : ℂ) *
       ((∑ j, ‖z j‖ ^ 2 : ℝ) * (v z * conj (v z))) =
         ((rp z ^ (t - 1) * ‖v z‖ ^ 2 - rp z ^ t * ‖v z‖ ^ 2 : ℝ) : ℂ) := fun z hz ↦ by
@@ -444,6 +454,16 @@ theorem hardy_identity {t : ℝ} (ht : 1 < t) (hv : ContDiff ℝ ∞ v) :
     exact_mod_cast h
   linarith
 
+/-- The pointwise inequality behind Hardy's, with `a = s - 1`, `x = r^{s-2}`, `ρ = r`,
+`R = |(E + Ē)v|`, `V = |v|` and `P = Re((E + Ē)v · v̄)`. -/
+private theorem hardy_pointwise {a m x ρ R V P : ℝ} (ha : 0 ≤ a) (hx : 0 ≤ x) (hρ : 0 ≤ ρ)
+    (hP : P ≤ R * V) :
+    a * ((m + a) * (x * ρ * V ^ 2) + x * ρ * P) ≤
+      a ^ 2 / 2 * (x * V ^ 2) + ((m + a) ^ 2 * (x * ρ ^ 2 * V ^ 2) + x * ρ ^ 2 * R ^ 2) := by
+  have b' := mul_le_mul_of_nonneg_left hP (mul_nonneg (mul_nonneg ha hx) hρ)
+  nlinarith [mul_nonneg hx (sq_nonneg (a / 2 * V - (m + a) * ρ * V)),
+    mul_nonneg hx (sq_nonneg (a / 2 * V - ρ * R))]
+
 /-- Hardy's inequality for `s > 2`, with a constant independent of `s`. -/
 theorem hardy_aux (hs : 2 < s) (hv : ContDiff ℝ ∞ v) :
     E2 (s - 2) v ≤ 2 * (n + 1) ^ 2 * E2 s v + 2 * E2 s (radial v) := by
@@ -455,12 +475,7 @@ theorem hardy_aux (hs : 2 < s) (hv : ContDiff ℝ ∞ v) :
   have i1 := integrableOn_E2 (s := s - 1) (by linarith) hv.continuous
   have i2 := integrableOn_E2 (s := s) (by linarith) hv.continuous
   have i3 := integrableOn_E2 (s := s) (by linarith) hR.continuous
-  have i4 : IntegrableOn (fun z ↦ rp z ^ (s - 1) * (radial v z * conj (v z)).re)
-      (dom (rhoBall n)) := by
-    have := (integrableOn_rp_mul (s := s - 1) (by linarith) (hR.continuous.mul
-      (Complex.continuous_conj.comp hv.continuous))).re
-    refine this.congr (.of_forall fun z ↦ ?_)
-    simp
+  have i4 := integrableOn_rp_mul_radial (t := s - 1) (by linarith) hv
   have i5 : IntegrableOn (fun z ↦ (n + (s - 1)) ^ 2 * (rp z ^ s * ‖v z‖ ^ 2) +
       rp z ^ s * ‖radial v z‖ ^ 2) (dom (rhoBall n)) := (i2.const_mul _).add i3
   have key : (s - 1) * ((n + (s - 1)) * E2 (s - 1) v +
@@ -472,24 +487,15 @@ theorem hardy_aux (hs : 2 < s) (hv : ContDiff ℝ ∞ v) :
       ← integral_add (i0.const_mul _) i5]
     refine setIntegral_mono_on (((i1.const_mul _).add i4).const_mul _)
       ((i0.const_mul _).add i5) measurableSet_domBall fun z hz ↦ ?_
-    have r0 := rp_pos hz
-    have x0 := Real.rpow_nonneg r0.le (s - 2)
     have x1 : rp z ^ (s - 1) = rp z ^ (s - 2) * rp z := by
-      rw [← Real.rpow_add_one r0.ne']; ring_nf
+      rw [← Real.rpow_add_one (rp_pos hz).ne']; ring_nf
     have x2 : rp z ^ s = rp z ^ (s - 2) * rp z ^ 2 := by
-      rw [← Real.rpow_add_natCast r0.ne']; norm_num
+      rw [← Real.rpow_add_natCast (rp_pos hz).ne']; norm_num
     have b : (radial v z * conj (v z)).re ≤ ‖radial v z‖ * ‖v z‖ := by
       refine (Complex.re_le_norm _).trans ?_
       rw [norm_mul, RCLike.norm_conj]
     simp only [x1, x2]
-    generalize rp z ^ (s - 2) = x at *
-    generalize rp z = ρ at *
-    generalize ‖radial v z‖ = R at *
-    generalize ‖v z‖ = V at *
-    have b' := mul_le_mul_of_nonneg_left b (mul_nonneg (mul_nonneg
-      (by linarith : (0 : ℝ) ≤ s - 1) x0) r0.le)
-    nlinarith [mul_nonneg x0 (sq_nonneg ((s - 1) / 2 * V - (n + (s - 1)) * ρ * V)),
-      mul_nonneg x0 (sq_nonneg ((s - 1) / 2 * V - ρ * R))]
+    exact hardy_pointwise (by linarith) (Real.rpow_nonneg (rp_pos hz).le _) (rp_pos hz).le b
   rw [← h] at key
   have _n0 : (0 : ℝ) ≤ n := Nat.cast_nonneg n
   have p1 := E2_nonneg s v

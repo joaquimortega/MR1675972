@@ -122,14 +122,14 @@ theorem contDiff_pev (p : MvPolynomial (Fin n ⊕ Fin n) ℂ) : ContDiff ℝ ∞
     · have : pev (n := n) (MvPolynomial.X (.inr i)) = fun z ↦ conj (z i) := by ext; simp [pev]
       rw [this]; exact Complex.conjCLE.contDiff.comp (contDiff_apply ℝ (fun _ ↦ ℂ) i)
 
-/-- A polynomial in `(z, z̄)` that vanishes on the open ball is zero. -/
-theorem eq_zero_of_pev {p : MvPolynomial (Fin n ⊕ Fin n) ℂ}
-    (h : ∀ z ∈ dom (rhoBall n), pev p z = 0) : p = 0 := by
-  -- the coordinates `x = inl`, `y = inr` with `z = x + iy`
-  let φ : MvPolynomial (Fin n ⊕ Fin n) ℂ →ₐ[ℂ] MvPolynomial (Fin n ⊕ Fin n) ℂ :=
-    MvPolynomial.aeval (Sum.elim
-      (fun j ↦ MvPolynomial.X (.inl j) + MvPolynomial.C Complex.I * MvPolynomial.X (.inr j))
-      fun j ↦ MvPolynomial.X (.inl j) - MvPolynomial.C Complex.I * MvPolynomial.X (.inr j))
+/-- The substitution `z = x + iy`, `z̄ = x - iy`, with `x = inl` and `y = inr`. -/
+private def realSubst (n : ℕ) :
+    MvPolynomial (Fin n ⊕ Fin n) ℂ →ₐ[ℂ] MvPolynomial (Fin n ⊕ Fin n) ℂ :=
+  MvPolynomial.aeval (Sum.elim
+    (fun j ↦ MvPolynomial.X (.inl j) + MvPolynomial.C Complex.I * MvPolynomial.X (.inr j))
+    fun j ↦ MvPolynomial.X (.inl j) - MvPolynomial.C Complex.I * MvPolynomial.X (.inr j))
+
+private theorem realSubst_injective : Function.Injective (realSubst n) := by
   let ψ : MvPolynomial (Fin n ⊕ Fin n) ℂ →ₐ[ℂ] MvPolynomial (Fin n ⊕ Fin n) ℂ :=
     MvPolynomial.aeval (Sum.elim
       (fun j ↦ MvPolynomial.C (1 / 2) * (MvPolynomial.X (.inl j) + MvPolynomial.X (.inr j)))
@@ -137,7 +137,7 @@ theorem eq_zero_of_pev {p : MvPolynomial (Fin n ⊕ Fin n) ℂ}
         (MvPolynomial.X (.inl j) - MvPolynomial.X (.inr j)))
   have hC (a b : ℂ) (h : a = b) : (MvPolynomial.C a : MvPolynomial (Fin n ⊕ Fin n) ℂ) =
     MvPolynomial.C b := by rw [h]
-  have h1 : ψ.comp φ = AlgHom.id ℂ _ := by
+  have h1 : ψ.comp (realSubst n) = AlgHom.id ℂ _ := by
     refine MvPolynomial.algHom_ext fun s ↦ ?_
     have e1 : (MvPolynomial.C Complex.I * MvPolynomial.C (-Complex.I / 2) :
         MvPolynomial (Fin n ⊕ Fin n) ℂ) = MvPolynomial.C (1 / 2) := by
@@ -146,18 +146,26 @@ theorem eq_zero_of_pev {p : MvPolynomial (Fin n ⊕ Fin n) ℂ}
         MvPolynomial (Fin n ⊕ Fin n) ℂ) = 1 := by
       rw [← MvPolynomial.C_add, ← MvPolynomial.C_1]; exact hC _ _ (by norm_num)
     rcases s with j | j
-    · simp only [φ, ψ, AlgHom.comp_apply, MvPolynomial.aeval_X, Sum.elim_inl, Sum.elim_inr,
+    · simp only [realSubst, ψ, AlgHom.comp_apply, MvPolynomial.aeval_X, Sum.elim_inl, Sum.elim_inr,
         map_add, map_mul, MvPolynomial.algHom_C, MvPolynomial.algebraMap_eq, AlgHom.id_apply]
       linear_combination (MvPolynomial.X (.inl j) - MvPolynomial.X (.inr j)) * e1 +
         MvPolynomial.X (.inl j) * e2
-    · simp only [φ, ψ, AlgHom.comp_apply, MvPolynomial.aeval_X, Sum.elim_inl, Sum.elim_inr,
+    · simp only [realSubst, ψ, AlgHom.comp_apply, MvPolynomial.aeval_X, Sum.elim_inl, Sum.elim_inr,
         map_sub, map_mul, MvPolynomial.algHom_C, MvPolynomial.algebraMap_eq, AlgHom.id_apply]
       linear_combination (-(MvPolynomial.X (.inl j) - MvPolynomial.X (.inr j))) * e1 +
         MvPolynomial.X (.inr j) * e2
-  suffices h2 : φ p = 0 by
-    have := congrArg (fun F ↦ F p) h1
-    simpa [h2] using this.symm
-  -- `φ p` vanishes on a box of real points
+  intro p q h
+  have h2 (r) : ψ (realSubst n r) = r := by
+    have := congrArg (fun F ↦ F r) h1
+    simpa using this
+  rw [← h2 p, h, h2 q]
+
+/-- A polynomial in `(z, z̄)` that vanishes on the open ball is zero. -/
+theorem eq_zero_of_pev {p : MvPolynomial (Fin n ⊕ Fin n) ℂ}
+    (h : ∀ z ∈ dom (rhoBall n), pev p z = 0) : p = 0 := by
+  -- in the coordinates `z = x + iy`
+  suffices h2 : realSubst n p = 0 from realSubst_injective (by rw [h2, map_zero])
+  -- `realSubst n p` vanishes on a box of real points
   let ε : ℝ := 1 / (2 * (n + 1))
   have hε : 0 < ε := by positivity
   let s : Set ℂ := (fun x : ℝ ↦ (x : ℂ)) '' Set.Ioo 0 ε
@@ -185,10 +193,10 @@ theorem eq_zero_of_pev {p : MvPolynomial (Fin n ⊕ Fin n) ℂ}
       linarith
     linarith
   have h3 := h z hz
-  have h4 : (MvPolynomial.eval x).comp φ.toRingHom =
+  have h4 : (MvPolynomial.eval x).comp (realSubst n).toRingHom =
       MvPolynomial.eval (Sum.elim z fun j ↦ conj (z j)) := by
-    refine MvPolynomial.ringHom_ext (fun a ↦ by simp [φ]) fun s ↦ ?_
-    rcases s with j | j <;> simp [φ, z, ← hxt] <;> ring
+    refine MvPolynomial.ringHom_ext (fun a ↦ by simp [realSubst]) fun s ↦ ?_
+    rcases s with j | j <;> simp [realSubst, z, ← hxt] <;> ring
   rw [map_zero, ← h3, pev, ← h4]
   rfl
 

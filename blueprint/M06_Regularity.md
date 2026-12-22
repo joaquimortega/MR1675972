@@ -189,15 +189,6 @@ and `dbarStarBall_eq` writes `(∂̄*_α f)_J` as the signed sum over `l ∉ J` 
 constant `α + n − |J| − 1`.
 
 ```lean
-theorem dz_starTerm (hg : ContDiff ℝ ∞ g) (j l : Fin n) (c : ℂ) (z : Fin n → ℂ) :
-    dz j (starTerm l c g) z = starTerm l (c + 1) (dz j g) z
-```
-
-*Proof.* `∂_j (E g) = ∂_j g + E(∂_j g)`, because `∂_j z_k = [j=k]` and second derivatives commute.
-Since `∂_j z̄_l = 0`,
-`∂_j[−∂_l g + z̄_l(E g + c g)] = −∂_l(∂_j g) + z̄_l(E(∂_j g) + (c+1) ∂_j g)`. □
-
-```lean
 theorem rot_starTerm (hg : ContDiff ℝ ∞ g) (j l : Fin n) (c : ℂ) (z : Fin n → ℂ) :
     rot j (starTerm l c g) z =
       starTerm l c (rot j g) z - (if j = l then 1 else 0) * starTerm l c g z
@@ -209,23 +200,9 @@ of `starTerm`: the factor `∂_l` and the factor `z̄_l` each give `−[j=l]` ti
 
 `starTerm_sub_mul` is linearity of `starTerm` in `g`.
 
-### 2.4 Commutation of `∂_j` and `L_j` with `∂̄`, `∂̄*_α`, `□_α`
+### 2.4 Commutation of `L_j` with `∂̄`, `∂̄*_α`, `□_α`
 
 All statements are for forms smooth on all of `ℂ^n` (`Smooth`).
-
-```lean
-theorem lieDz_dbar_of_smooth (hf : Smooth f) (j : Fin n) : lieDz j (dbar f) = dbar (lieDz j f)
-```
-
-*Proof.* `∂_j` passes through the sum and commutes with each `∂̄_l`. □
-
-```lean
-theorem lieDz_dbarStarBall_of_smooth (hf : Smooth f) (j : Fin n) (α : ℝ) :
-    lieDz j (dbarStarBall α f) = dbarStarBall (α + 1) (lieDz j f)
-```
-
-*Proof.* Term by term, by `dz_starTerm`. The constant `α + n − |J| − 1` increases by 1, which is the
-change `α → α+1`. This is Proposition 3.2 of the paper on smooth forms. □
 
 ```lean
 theorem lieRot_dbar_of_smooth (hf : Smooth f) (j : Fin n) :
@@ -244,17 +221,12 @@ theorem lieRot_dbarStarBall_of_smooth (hf : Smooth f) (j : Fin n) (α : ℝ) :
 *Proof.* The same comparison for `l ∉ J`, with `rot_starTerm` and `starTerm_sub_mul`. □
 
 ```lean
-theorem lieDz_boxBall_of_smooth (hf : Smooth f) (j : Fin n) (α : ℝ) :
-    lieDz j (boxBall α f) = boxBall (α + 1) (lieDz j f)
-```
-
-```lean
 theorem lieRot_boxBall_of_smooth (hf : Smooth f) (j : Fin n) (α : ℝ) :
     lieRot j (boxBall α f) = boxBall α (lieRot j f)
 ```
 
-*Proof.* `□_α = ∂̄∂̄*_α + ∂̄*_α∂̄`. Apply the four statements above to each composition, and use
-additivity of `∂_j` and `L_j`. □
+*Proof.* `□_α = ∂̄∂̄*_α + ∂̄*_α∂̄`. Apply the two statements above to each composition, and use
+additivity of `L_j`. □ (For `∂_j` this is Proposition 3.2, `prop32` of M02.)
 
 ## 3. Weighted identities and Hardy (`Regularity/Hardy.lean`)
 
@@ -455,17 +427,12 @@ stable under `∂_j`, `∂̄_j` (`IsPolyFun.dz_dzbar`). Hence `IsPoly.smooth` an
 ### 5.2 Commutation of `N_α`
 
 ```lean
-theorem lieDz_polyN' (hα : 0 < α) (hf : IsPoly f) (j : Fin n) :
-    lieDz j (polyN α f) = polyN (α + 1) (lieDz j f)
-```
-
-```lean
 theorem lieRot_polyN (hα : 0 < α) (hf : IsPoly f) (j : Fin n) :
     lieRot j (polyN α f) = polyN α (lieRot j f)
 ```
 
 *Proof.* M04 gives `polyN_comm`: an additive operator `T` on polynomial forms with
-`T □_α = □_β T` satisfies `T N_α = N_β T`. Apply it to `T = ∂_j` with `β = α+1`, and to `T = L_j`
+`T □_α = □_β T` satisfies `T N_α = N_β T`. Apply it to `T = ∂_j` with `β = α+1` (this is `lieDz_polyN` of M04), and to `T = L_j`
 with `β = α`, using §2.4. □
 
 ```lean
@@ -481,19 +448,11 @@ word by `rot_wd`, and commute `L_j` with `N_α`. □
 ### 5.3 The norm of `L²_α`
 
 ```lean
-theorem density_self (f : Form n) {z : Fin n → ℂ} (hz : z ∈ dom (rhoBall n)) :
-    density (rhoBall n) α f f z = ((2 ^ n * rp z ^ (α - 1) *
-      (rp z * ∑ J, ‖f J z‖ ^ 2 + ∑ J, ‖wedge z (f · z) J‖ ^ 2) : ℝ) : ℂ)
-```
-
-*Proof.* `density_rhoBall` (M02) with `r = −ρ`. □
-
-```lean
 theorem E2_le_ip (hα : 0 < α) (hf : IsPoly f) (J : Finset (Fin n)) :
     ipConst n α * 2 ^ n * E2 α (f J) ≤ (ip (rhoBall n) α f f).re
 ```
 
-*Proof.* By `ip_self_eq`, `(f,f)_α` is `c_α 2^n` times the integral of
+*Proof.* By `ip_self_rhoBall` (M05), `(f,f)_α` is `c_α 2^n` times the integral of
 `r^{α−1}(r Σ|f_J|² + Σ|(z∧f)_J|²)`, where `c_α` is `ipConst n α`. Drop the wedge term and all but
 one `J`. □
 
@@ -663,7 +622,7 @@ the real and to the imaginary parts, return to `ℂ^n`, add the two limits, and 
 ## 7. Approximation by polynomial forms (`Regularity/Approx.lean`)
 
 Here `nsq z = |z|² = Σ|z_j|²`, so `B = {nsq < 1}` (`mem_domBall`). The norm of `ℂ^n` in Lean is the
-sup norm, and `norm_sq_le_nsq` compares the two.
+sup norm, and `norm_sq_le_nsq` (§3, `Hardy.lean`) compares the two.
 
 ### 7.1 Convolution with a polynomial
 
@@ -906,7 +865,7 @@ theorem isProj_of_decomp {q r : Form n} (hα : 0 < α) (hf : SmoothUpTo (rhoBall
 *Proof.* `q + h` is closed: `∂̄q = ∂̄∂̄u = 0` and `∂̄h = 0`. The difference `f − (q+h)` agrees with
 `∂̄*_αw` on `B`, so it is coclosed. □
 
-`EqB.ae_eq`, `EqB.symm`, `EqB.trans`, `IsWeakDbar.congr_right`, `ip_zero_left` are the
+`EqB.ae_eq`, `EqB.symm`, `EqB.trans` are the
 bookkeeping lemmas used here.
 
 ### 8.5 Theorem 5.2

@@ -277,33 +277,68 @@ theorem contrZ_dbarP_sq (k : ℤ × ℤ × ℤ) (F : PForm n) :
       hasShift_dbarP.apply rfl]
   rw [h1, h2, eulerBar_proj, degOp_proj, add_smul]
 
+/-- A nonzero form has a nonzero component whose successor in bidegree vanishes. -/
+private theorem exists_top_component {F : PForm n} (hF : F ≠ 0) :
+    ∃ q a b, proj (q, a, b) F ≠ 0 ∧ proj (q, a + 1, b + 1) F = 0 := by
+  let S : Finset (Finset (Fin n) × (Fin n ⊕ Fin n →₀ ℕ)) :=
+    univ.biUnion fun J ↦ (F J).support.map ⟨Prod.mk J, Prod.mk_right_injective J⟩
+  have hS : S.Nonempty := by
+    obtain ⟨J, hJ⟩ := Function.ne_iff.1 hF
+    obtain ⟨m, hm⟩ := MvPolynomial.support_nonempty.2 hJ
+    exact ⟨(J, m), by simpa [S] using hm⟩
+  obtain ⟨⟨J, m⟩, hJ, hmax⟩ := S.exists_max_image
+    (fun p ↦ (Finsupp.weight wt p.2).1 + (Finsupp.weight wt p.2).2) hS
+  refine ⟨#J, (Finsupp.weight wt m).1, (Finsupp.weight wt m).2, fun h0 ↦ ?_, ?_⟩
+  · have h1 := coeff_proj ((#J : ℤ), Finsupp.weight wt m) F J m
+    rw [ite_eq_left rfl] at h1
+    have h2 : (F J).coeff m ≠ 0 := by simpa [S] using hJ
+    exact h2 (h1.symm.trans (by rw [h0]; rfl))
+  · refine funext fun J' ↦ MvPolynomial.ext _ _ fun m' ↦ ?_
+    rw [coeff_proj]
+    split_ifs with h1
+    · by_contra h2
+      have h3 := hmax (J', m') (by simpa [S] using h2)
+      simp only [Prod.mk.injEq] at h1
+      simp only [h1.2] at h3
+      omega
+    · rfl
+
+/-- Without variables every component has bidegree `(0, 0)`. -/
+private theorem snd_eq_zero_of_proj_ne_zero (hn : n = 0) (k : ℤ × ℤ × ℤ) {F : PForm n}
+    (hG : proj k F ≠ 0) : k.2.2 = 0 := by
+  subst hn
+  obtain ⟨J, hJ⟩ := Function.ne_iff.1 hG
+  obtain ⟨m, hm⟩ := MvPolynomial.support_nonempty.2 hJ
+  rw [mem_support_iff, coeff_proj] at hm
+  split_ifs at hm with h
+  · subst h
+    simp [weight_wt]
+  · exact absurd rfl hm
+
+/-- The two possible eigenvalues, from the quadratic relation for `ι∂̄`. -/
+private theorem eq_or_eq_of_contrZ_dbarP {α l : ℝ} (k : ℤ × ℤ × ℤ) {F : PForm n}
+    (hG : proj k F ≠ 0) (h1 : contrZ (dbarP (proj k F)) =
+      (((k.2.2 : ℂ) + k.1) * (k.2.1 + (α + n) - k.1) - l) • proj k F) :
+    l = (k.2.2 + k.1) * (k.2.1 + (α + n) - k.1) ∨
+      l = (k.2.2 + k.1) * (k.2.1 + (α + n) - k.1 - 1) := by
+  obtain ⟨q, a, b⟩ := k
+  dsimp only at h1 ⊢
+  have h2 := contrZ_dbarP_sq (q, a, b) F
+  rw [h1, map_smul, map_smul, h1, smul_smul, smul_smul] at h2
+  have h3 := smul_left_injective ℂ hG h2
+  have h3' : ((b + q) * (a + (α + n) - q) - l) * ((b + q) * (a + (α + n) - q) - l) =
+      (b + q) * ((b + q) * (a + (α + n) - q) - l) := by exact_mod_cast h3
+  have h5 : (l - (b + q) * (a + (α + n) - q)) * (l - (b + q) * (a + (α + n) - q - 1)) = 0 := by
+    linear_combination h3'
+  rcases mul_eq_zero.1 h5 with h5 | h5
+  · left; linarith
+  · right; linarith
+
 /-- An eigenvalue of `□_α` on polynomial forms is `0` or at least `α`. -/
 theorem eigenvalue_boxP {α : ℝ} (hα : 0 < α) {F : PForm n} (hF : F ≠ 0) {l : ℝ}
     (h : boxP α F = (l : ℂ) • F) : l = 0 ∨ α ≤ l := by
   -- a component of maximal total degree
-  obtain ⟨q, a, b, hG, htop⟩ : ∃ q a b, proj (q, a, b) F ≠ 0 ∧ proj (q, a + 1, b + 1) F = 0 := by
-    let S : Finset (Finset (Fin n) × (Fin n ⊕ Fin n →₀ ℕ)) :=
-      univ.biUnion fun J ↦ (F J).support.map ⟨Prod.mk J, Prod.mk_right_injective J⟩
-    have hS : S.Nonempty := by
-      obtain ⟨J, hJ⟩ := Function.ne_iff.1 hF
-      obtain ⟨m, hm⟩ := MvPolynomial.support_nonempty.2 hJ
-      exact ⟨(J, m), by simpa [S] using hm⟩
-    obtain ⟨⟨J, m⟩, hJ, hmax⟩ := S.exists_max_image
-      (fun p ↦ (Finsupp.weight wt p.2).1 + (Finsupp.weight wt p.2).2) hS
-    refine ⟨#J, (Finsupp.weight wt m).1, (Finsupp.weight wt m).2, fun h0 ↦ ?_, ?_⟩
-    · have h1 := coeff_proj ((#J : ℤ), Finsupp.weight wt m) F J m
-      rw [ite_eq_left rfl] at h1
-      have h2 : (F J).coeff m ≠ 0 := by simpa [S] using hJ
-      exact h2 (h1.symm.trans (by rw [h0]; rfl))
-    · refine funext fun J' ↦ MvPolynomial.ext _ _ fun m' ↦ ?_
-      rw [coeff_proj]
-      split_ifs with h1
-      · by_contra h2
-        have h3 := hmax (J', m') (by simpa [S] using h2)
-        simp only [Prod.mk.injEq] at h1
-        simp only [h1.2] at h3
-        omega
-      · rfl
+  obtain ⟨q, a, b, hG, htop⟩ := exists_top_component hF
   set G := proj (q, a, b) F with hGdef
   have hpos : 0 ≤ q ∧ q ≤ n ∧ 0 ≤ a ∧ 0 ≤ b := by
     by_contra h0
@@ -314,22 +349,12 @@ theorem eigenvalue_boxP {α : ℝ} (hα : 0 < α) {F : PForm n} (hF : F ≠ 0) {
     have h2 := proj_boxP α q a b F
     rw [h, map_smul, htop, map_zero, sub_zero, ← hGdef] at h2
     rw [sub_smul, h2]; abel
-  have h2 := contrZ_dbarP_sq (q, a, b) F
-  rw [← hGdef, h1, map_smul, map_smul, h1, smul_smul, smul_smul] at h2
-  have h3 := smul_left_injective ℂ hG h2
-  have h3' : ((b + q) * (a + (α + n) - q) - l) * ((b + q) * (a + (α + n) - q) - l) =
-      (b + q) * ((b + q) * (a + (α + n) - q) - l) := by exact_mod_cast h3
+  have h4 : l = (b + q) * (a + (α + n) - q) ∨ l = (b + q) * (a + (α + n) - q - 1) :=
+    eq_or_eq_of_contrZ_dbarP (q, a, b) hG h1
   have ha' : (0 : ℝ) ≤ a := by exact_mod_cast ha
   have hb' : (0 : ℝ) ≤ b := by exact_mod_cast hb
   have hq' : (0 : ℝ) ≤ q := by exact_mod_cast hq
   have hqn' : (q : ℝ) ≤ n := by exact_mod_cast hqn
-  -- the two possible eigenvalues
-  have h4 : l = (b + q) * (a + (α + n) - q) ∨ l = (b + q) * (a + (α + n) - q - 1) := by
-    have h5 : (l - (b + q) * (a + (α + n) - q)) * (l - (b + q) * (a + (α + n) - q - 1)) = 0 := by
-      linear_combination h3'
-    rcases mul_eq_zero.1 h5 with h5 | h5
-    · left; linarith
-    · right; linarith
   by_cases hqn1 : q = n
   · -- top degree: `∂̄G = 0`
     have h5 : dbarP G = 0 := by
@@ -343,19 +368,7 @@ theorem eigenvalue_boxP {α : ℝ} (hα : 0 < α) {F : PForm n} (hF : F ≠ 0) {
     have h8 : (q : ℝ) = n := by exact_mod_cast hqn1
     rcases Nat.eq_zero_or_pos n with h0 | h0
     · -- `n = 0`: `b = 0`
-      have hb0 : b = 0 := by
-        by_contra hb1
-        subst h0
-        obtain ⟨J, hJ⟩ := Function.ne_iff.1 hG
-        obtain ⟨m, hm⟩ := MvPolynomial.support_nonempty.2 hJ
-        have h9 := coeff_proj (q, a, b) F J m
-        rw [← hGdef] at h9
-        rw [mem_support_iff, h9] at hm
-        split_ifs at hm with h10
-        · simp only [weight_wt, Prod.mk.injEq] at h10
-          simp at h10
-          omega
-        · exact hm rfl
+      have hb0 : b = 0 := snd_eq_zero_of_proj_ne_zero h0 (q, a, b) hG
       left; rw [h7, h8, hb0, h0]; simp
     · right
       have h9 : (1 : ℝ) ≤ n := by exact_mod_cast h0

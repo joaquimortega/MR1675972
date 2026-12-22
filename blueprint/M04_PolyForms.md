@@ -88,7 +88,7 @@ commute with every ε, ι; y's commute, d's commute, b's commute, and [d,b] = [d
 b_iy_j = y_jb_i + δ_ij. (The relation xx is not needed.) Definitions: P = Σb_iε_i (∂̄), Z = Σy_iι_i (ι), G = Σd_iι_i, E x d = Σx_id_i,
 Q = Σε_iι_i, S c = −G + Z(E + c − Q) (∂̄* with c = α+n).
 
-* `sum_delta`, `sum_add_delta`: sums with a Kronecker delta (`simp`, `sum_add_distrib`).
+* `sum_add_delta`: sums with a Kronecker delta (`simp`, `sum_add_distrib`).
 * `sum_antisymm`: if t_ij = −t_ji then Σ_ijt_ij = 0. Exchange the sums (`sum_comm`): s = −s, so 2s = 0, and R is a ℂ-algebra.
 * `P_mul_P`, `Z_mul_Z`, `G_mul_G` = 0. P² = Σ b_iε_ib_jε_j = Σ b_ib_jε_iε_j (`Commute.mul_mul_mul_comm`), antisymmetric. Same for Z, G.
 * `G_mul_Z`: GZ = −ZG. d_iι_iy_jι_j = d_iy_jι_iι_j = −y_jd_iι_jι_i = −(y_jι_j)(d_iι_i). Sum.
@@ -112,8 +112,8 @@ In Lean the end of each computation is `noncomm_ring` after abbreviating A with 
 
 ## 2. `PolyForms/Concrete.lean`: the generators on `PForm n`
 
-* Signs. sgn j J = (−1)^{#{i∈J | i<j}}. `sgn_mul_self`: the square is 1. `sgn_insert_self`, `sgn_erase_self`: j itself is not counted.
-  `sgn_insert` (j ∉ J): sgn i (insert j J) = (−1 if j<i, else 1)·sgn i J, by `filter_insert`, `card_insert_of_notMem`.
+* Signs. sgn j J = (−1)^{#{i∈J | i<j}}. `sgn_mul_self`, `sgn_insert_self`, `sgn_erase_self` and
+  `sgn_insert` (j ∉ J): sgn i (insert j J) = (−1 if j<i, else 1)·sgn i J, are those of M01.
   `sgn_erase` (j ∈ J): the same factor, from `sgn_insert` for J.erase j.
 * `eps j F J` = sgn j J • F(J∖j) if j ∈ J, else 0. `iot j F J` = sgn j J • F(J∪j) if j ∉ J, else 0. `coef D` applies D to every
   coefficient (`LinearMap.compLeft`). `mulX s = coef (X s ·)`, `der s = coef (pderiv s)`. `coef_comm_eps`, `coef_comm_iot`: D is linear.
@@ -183,7 +183,7 @@ theorem exists_decomp (F : PForm n) :
 
 * `degLE N`: total degree ≤ N; finite-dimensional (it injects in a finite product of `restrictTotalDegree`). `mem_degLE`: F ∈ degLE N iff
   proj_{q,a,b}F = 0 for a+b>N. `exists_mem_degLE`. `boxP_mem_degLE`: by `proj_boxP`.
-* `core N`, `boxN N`: the inner product ⟨F,G⟩ = B(G,F) on degLE N (Mathlib's is linear in the second variable) and the restriction of □.
+* `core N`, `boxLE α N`: the inner product ⟨F,G⟩ = B(G,F) on degLE N (Mathlib's is linear in the second variable) and the restriction of □.
 * `gap`: α B(□F,F) ≤ B(□F,□F) and α B(□F,□F) ≤ B(□²F,□F) (real parts): `gap_of_eigenvalues` on degLE N ∋ F, `eigenvalue_boxP`.
 * `exists_decomp`: F = □²W + H, □H = 0.
 * `boxP_eq_zero_of_boxP_boxP`: □²W = 0 ⇒ B(□W,□W) = B(W,□²W) = 0 ⇒ □W = 0.
@@ -203,7 +203,7 @@ theorem exists_decomp (F : PForm n) :
 
 ## 6. `PolyForms/BallMetric.lean`
 
-* `rhoPoly`, `pev_rhoPoly` (|z|²−1 = Σz_jz̄_j − 1), `dzbar_rhoBall` (∂̄_kρ = z_k), `isOpen_dom_rhoBall`, `bigB_rhoBall`: B = −ρ + |z|² = 1, as β = 1
+* `rhoPoly`, `pev_rhoPoly` (|z|²−1 = Σz_jz̄_j − 1), `dzbar_rhoBall` (∂̄_kρ = z_k), `isOpen_domBall`, `bigB_rhoBall`: B = −ρ + |z|² = 1, as β = 1
   and ∂̄ρ = Σz_kdz̄_k. (β = 1, ∂̄ρ, `isDefining_rhoBall` and `dbarStar_rhoBall` are in `Adjoint/Formal.lean`.)
 * `density_rhoBall`: the integrand of (,)_α is 2ⁿr^{α−1}(r Σf_Jḡ_J + Σ(z∧f)_J conj (z∧g)_J), r = 1−|z|². By `lemma21_inner` the inner
   product is r(f,g) + (z∧f,z∧g) (`formInner_one`), by `lemma21_volume` r·det Ω = 1, and r^α = r^{α−1}r (`Real.rpow_sub_one`).
@@ -234,7 +234,7 @@ All statements are for polynomial f, g and α > 0 unless the Lean statement says
 * The lemmas whose names end in add_poly, sub_poly, smul_poly, zero_poly, and `dbarStarBall_sum_poly`: linearity on polynomial forms, through `toForm`.
   (For general functions these fail without differentiability; hence the suffix in their names, which also avoids clashes with `IsPoly.*`.)
 * `dbar_dbar_of_isPoly`, `dbarStarBall_dbarStarBall`, `lieDz_dbar_poly`, `lieDz_dbarStarBall_poly`, `lieDz_boxBall`: sections 2 and 7.
-* `ip_dbar_left`: (∂̄f,g) = (f,∂̄*g): `prop36` for g, tested on u = f, v = ∂̄f (`IsWeakDbar.of_contDiffOn`).
+* `IsPoly.isWeakDbar` (`IsWeakDbar.of_contDiffOn`), `IsPoly.isAdjointDbar` (`prop36`); `ip_dbar_left`: (∂̄f,g) = (f,∂̄*g), from the two.
 * `isHodgeForm`: (F,G) ↦ (toForm F,toForm G)_α is a Hodge form. Definite: (f,f)_α = 0 ⇒ f = 0 a.e. in D (`ae_eq_zero_of_ip_self`) ⇒ f = 0
   in D by continuity (`Measure.eqOn_open_of_ae_eq`) ⇒ F = 0.
 * `boxBall_eq_zero_iff`: □f = 0 ⇔ f_J = 0 for J ≠ ∅ and ∂̄f = 0. (⇒) `apply_eq_zero_of_boxP`, `boxP_eq_zero_iff`. (⇐) ∂̄*f only involves
@@ -280,13 +280,14 @@ theorem lieDz_polyK (hα : 0 < α) (hf : IsPoly f) (j : Fin n) :
 ### Dependence on α: `analyticOnNhd_polyK`
 
 ```lean
-theorem analyticOnNhd_polyK (hf : IsPoly f) (h0 : f ∅ = 0) (J : Finset (Fin n))
+theorem analyticOnNhd_polyK (hf : IsPoly f) (J : Finset (Fin n))
     (z : Fin n → ℂ) : AnalyticOnNhd ℝ (fun α : ℝ ↦ polyK α f J z) (Ioi 0)
 ```
 
 
-For f polynomial with f_∅ = 0, J and z fixed, α ↦ K_αf_J(z) is real-analytic on (0,∞).
-* `analyticAt_det` (`Matrix.det_apply'`), `analyticAt_inv_apply` (A⁻¹ = det⁻¹·adjugate, `Matrix.inv_def`, `Matrix.adjugate_apply`).
+For f polynomial, J and z fixed, α ↦ K_αf_J(z) is real-analytic on (0,∞). `polyK_trunc_ne_zero` (K_α does not see f_∅)
+reduces to f_∅ = 0.
+* Analyticity of the entries of A(s)⁻¹ is `AnalyticAt.matrix_inv_apply` (Tau Ceti).
 * `degPos N`: forms in degLE N with F(∅) = 0, preserved by □_α (`boxP_apply_empty`: □ preserves the degree). `boxPos α N` the restriction.
   `boxPos_affine`: it is affine in α, by `boxP_apply`. `boxPos_injective`: `apply_eq_zero_of_boxP`. `polyN_toForm_boxPos`:
   N_α□_αG = G on degPos N: □ is onto there (finite dimension), G = □W, and `polyN_unique`.
@@ -337,8 +338,6 @@ structure FormAlg {I R : Type*} [DecidableEq I] [Ring R] (ε ι x y d b : I → 
   xy : ∀ i j, Commute (x i) (y j)
   dx : ∀ i j, d i * x j = x j * d i + if i = j then 1 else 0
   bY : ∀ i j, b i * y j = y j * b i + if i = j then 1 else 0
-
-theorem sum_delta (i : I) (a : I → R) : ∑ j, (if i = j then a j else 0) = a i
 
 theorem sum_add_delta (j : I) (f g a : I → R) (h : ∀ i, f i = g i + if j = i then a i else 0) :
     ∑ i, f i = ∑ i, g i + a j
@@ -410,15 +409,6 @@ theorem d_mul_S [Algebra ℂ R] (j : I) (c : ℂ) :
 
 ```lean
 abbrev PForm (n : ℕ) := Finset (Fin n) → MvPolynomial (Fin n ⊕ Fin n) ℂ
-
-theorem sgn_mul_self (i : Fin n) (J : Finset (Fin n)) : sgn i J * sgn i J = 1
-
-theorem sgn_insert_self (i : Fin n) (J : Finset (Fin n)) : sgn i (insert i J) = sgn i J
-
-theorem sgn_erase_self (i : Fin n) (J : Finset (Fin n)) : sgn i (J.erase i) = sgn i J
-
-theorem sgn_insert {i j : Fin n} {J : Finset (Fin n)} (hj : j ∉ J) :
-    sgn i (insert j J) = (if j < i then -1 else 1) * sgn i J
 
 theorem sgn_erase {i j : Fin n} {J : Finset (Fin n)} (hj : j ∈ J) :
     sgn i (J.erase j) = (if j < i then -1 else 1) * sgn i J
@@ -656,7 +646,7 @@ theorem boxP_self (F : PForm n) :
   smul_left _ _ _ := h.smul_right _ _ _
   definite _ hF := Subtype.ext (h.definite _ hF)
 
-def boxN (_ : IsHodgeForm α B) (N : ℕ) : degLE (n := n) N →ₗ[ℂ] degLE (n := n) N :=
+def boxLE (α : ℝ) (N : ℕ) : degLE (n := n) N →ₗ[ℂ] degLE (n := n) N :=
   (boxP α).restrict fun _ ↦ boxP_mem_degLE α
 
 theorem boxP_eq_zero_of_boxP_boxP {W : PForm n} (hW : boxP α (boxP α W) = 0) :
@@ -710,7 +700,7 @@ theorem pev_rhoPoly : (fun w ↦ (rhoBall n w : ℂ)) = pev (rhoPoly n)
 
 theorem dzbar_rhoBall (k : Fin n) : dzbar k (fun w ↦ (rhoBall n w : ℂ)) = fun z ↦ z k
 
-theorem isOpen_dom_rhoBall (n : ℕ) : IsOpen (dom (rhoBall n))
+theorem isOpen_domBall : IsOpen (dom (rhoBall n))
 
 theorem bigB_rhoBall (z : Fin n → ℂ) : bigB (rhoBall n) z = 1
 
@@ -898,15 +888,15 @@ theorem polyN_spec (hα : 0 < α) (hf : IsPoly f) : IsPoly (polyN α f) ∧
 theorem boxBall_eq_zero_of_boxBall_boxBall (hα : 0 < α) (hw : IsPoly w)
     (h : boxBall α (boxBall α w) = 0) : boxBall α w = 0
 
-theorem IsPoly.polyN (hα : 0 < α) (hf : IsPoly f) : IsPoly (polyN α f)
+theorem IsPoly.polyN (hf : IsPoly f) : IsPoly (polyN α f)
 
-theorem IsPoly.polyK (hα : 0 < α) (hf : IsPoly f) : IsPoly (polyK α f)
+theorem IsPoly.polyK (hf : IsPoly f) : IsPoly (polyK α f)
 
-theorem IsPoly.polyKstar (hα : 0 < α) (hf : IsPoly f) : IsPoly (polyKstar α f)
+theorem IsPoly.polyKstar (hf : IsPoly f) : IsPoly (polyKstar α f)
 
-theorem IsPoly.polyHarm (hα : 0 < α) (hf : IsPoly f) : IsPoly (polyHarm α f)
+theorem IsPoly.polyHarm (hf : IsPoly f) : IsPoly (polyHarm α f)
 
-theorem IsPoly.polyProj (hα : 0 < α) (hf : IsPoly f) : IsPoly (polyProj α f)
+theorem IsPoly.polyProj (hf : IsPoly f) : IsPoly (polyProj α f)
 
 theorem polyN_mem_range (hα : 0 < α) (hf : IsPoly f) :
     ∃ w, IsPoly w ∧ polyN α f = boxBall α w
@@ -988,7 +978,7 @@ theorem polyKstar_eq (hα : 0 < α) (hf : IsPoly f) : polyKstar α f = polyN α 
 theorem polyProj_of_dbar_eq_zero (hα : 0 < α) (hf : IsPoly f) (h0 : dbar f = 0) :
     polyProj α f = f
 
-theorem dbarStarBall_polyK (hα : 0 < α) (hf : IsPoly f) :
+theorem dbarStarBall_polyK (hf : IsPoly f) :
     dbarStarBall α (polyK α f) = 0
 
 theorem polyK_homotopy (hα : 0 < α) (hf : IsPoly f) :
@@ -1061,13 +1051,6 @@ theorem lieDz_polyHarm (hα : 0 < α) (hf : IsPoly f) (j : Fin n) :
 
 theorem lieDz_polyProj (hα : 0 < α) (hf : IsPoly f) (j : Fin n) :
     lieDz j (polyProj α f) = polyProj (α + 1) (lieDz j f)
-
-theorem analyticAt_det {ι : Type*} [Fintype ι] [DecidableEq ι] {A : ℝ → Matrix ι ι ℂ} {t : ℝ}
-    (hA : ∀ i j, AnalyticAt ℝ (fun s ↦ A s i j) t) : AnalyticAt ℝ (fun s ↦ (A s).det) t
-
-theorem analyticAt_inv_apply {ι : Type*} [Fintype ι] [DecidableEq ι] {A : ℝ → Matrix ι ι ℂ}
-    {t : ℝ} (hA : ∀ i j, AnalyticAt ℝ (fun s ↦ A s i j) t) (ht : (A t).det ≠ 0) (i j : ι) :
-    AnalyticAt ℝ (fun s ↦ (A s)⁻¹ i j) t
 
 def degPos (N : ℕ) : Submodule ℂ (PForm n) :=
   PForm.degLE N ⊓ LinearMap.ker (LinearMap.proj (R := ℂ)

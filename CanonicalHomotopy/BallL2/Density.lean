@@ -202,19 +202,11 @@ theorem memL2_rhoBall_iff : MemL2 (rhoBall n) α f ↔
     exact ⟨fun h ↦ by simpa using h.re, fun h ↦ h.ofReal⟩
   exact ⟨fun ⟨h1, h2⟩ ↦ ⟨h1, h.1 h2⟩, fun ⟨h1, h2⟩ ↦ ⟨h1, h.2 h2⟩⟩
 
-/-- The constant of `(,)_α`. -/
-def ballConst (n : ℕ) (α : ℝ) : ℝ :=
-  Real.Gamma (n + α) / (2 ^ n * Real.pi ^ n * Real.Gamma α)
-
-theorem ballConst_pos (n : ℕ) (hα : 0 < α) : 0 < ballConst n α := by
-  exact div_pos (Real.Gamma_pos_of_pos (by positivity))
-    (mul_pos (by positivity) (Real.Gamma_pos_of_pos hα))
-
 theorem ip_self_rhoBall (f : Form n) : (ip (rhoBall n) α f f).re =
-    ballConst n α * ∫ z in dom (rhoBall n), ballDensity α f z := by
+    ipConst n α * ∫ z in dom (rhoBall n), ballDensity α f z := by
   rw [ip, setIntegral_congr_fun (measurableSet_dom (isDefining_rhoBall n))
     fun z hz ↦ density_self_rhoBall f hz]
-  rw [integral_complex_ofReal, ← Complex.ofReal_mul, Complex.ofReal_re, ballConst]
+  rw [integral_complex_ofReal, ← Complex.ofReal_mul, Complex.ofReal_re, ipConst]
 
 /-! ### Truncation -/
 
@@ -284,7 +276,7 @@ theorem tendsto_cutoff (hf : MemL2 (rhoBall n) α f) :
       with k hk
     rw [Set.indicator_of_notMem (by simpa using hk)]
   simp only [ip_self_rhoBall]
-  simpa using h1.const_mul (ballConst n α)
+  simpa using h1.const_mul (ipConst n α)
 
 /-- The coefficients of a truncated form are in `L²(r^{α-1} dm)`. -/
 theorem memLp_cutoff (hf : MemL2 (rhoBall n) α f) (k : ℕ) (J : Finset (Fin n)) :
@@ -344,7 +336,7 @@ theorem integrableOn_rpow_mul_sq {u : (Fin n → ℂ) → ℂ} (hu : MemLp u 2 (
 theorem ip_self_le_of_eLpNorm (hα : 0 < α) (hf : ∀ J, MemLp (f J) 2 (ballMeasure n α)) {δ : ℝ}
     (hδ : 0 ≤ δ) (h : ∀ J, eLpNorm (f J) 2 (ballMeasure n α) ≤ ENNReal.ofReal δ) :
     (ip (rhoBall n) α f f).re ≤
-      ballConst n α * (2 ^ n * (n + 1) * (2 ^ n * δ ^ 2)) := by
+      ipConst n α * (2 ^ n * (n + 1) * (2 ^ n * δ ^ 2)) := by
   have hD := measurableSet_dom (isDefining_rhoBall n)
   have hval (J) : ∫ z in dom (rhoBall n), (-rhoBall n z) ^ (α - 1) * ‖f J z‖ ^ 2 ≤ δ ^ 2 := by
     rw [setIntegral_rpow_mul_sq]
@@ -372,7 +364,12 @@ theorem ip_self_le_of_eLpNorm (hα : 0 < α) (hf : ∀ J, MemLp (f J) 2 (ballMea
           gcongr with J; exact hval J
       _ = _ := by simp
   rw [ip_self_rhoBall]
-  exact mul_le_mul_of_nonneg_left h1 (ballConst_pos n hα).le
+  exact mul_le_mul_of_nonneg_left h1 (ipConst_pos n hα).le
+
+/-- The norm of `L²_α` in terms of `(,)_α`. -/
+theorem norm_toL2_sq_re {ρ : (Fin n → ℂ) → ℝ} (hρ : IsDefining ρ) (hα : 0 < α)
+    (hf : MemL2 ρ α f) : ‖hf.toL2 hρ‖ ^ 2 = (ip ρ α f f).re := by
+  rw [← norm_toL2_sq hρ hα hf, Complex.ofReal_re]
 
 /-- Polynomial forms are dense in `L²_α`; the approximation keeps the vanishing components. -/
 theorem exists_poly_approx (hα : 0 < α) (hf : MemL2 (rhoBall n) α f) {ε : ℝ} (hε : 0 < ε) :
@@ -381,8 +378,8 @@ theorem exists_poly_approx (hα : 0 < α) (hf : MemL2 (rhoBall n) α f) {ε : �
   obtain ⟨k, hk⟩ := ((tendsto_cutoff hf).eventually_lt_const
     (show 0 < ε / 4 by positivity)).exists
   -- choice of `δ`
-  set C : ℝ := ballConst n α * (2 ^ n * (n + 1) * 2 ^ n)
-  have hC : 0 < C := mul_pos (ballConst_pos n hα) (by positivity)
+  set C : ℝ := ipConst n α * (2 ^ n * (n + 1) * 2 ^ n)
+  have hC : 0 < C := mul_pos (ipConst_pos n hα) (by positivity)
   set δ : ℝ := √(ε / (8 * C))
   have hδ : 0 < δ := Real.sqrt_pos.2 (by positivity)
   have hδ2 : C * δ ^ 2 = ε / 8 := by
@@ -407,13 +404,10 @@ theorem exists_poly_approx (hα : 0 < α) (hf : MemL2 (rhoBall n) α f) {ε : �
     refine (ip_self_le_of_eLpNorm hα hmem hδ.le hP).trans_eq ?_
     rw [← hδ2]; ring
   -- the triangle inequality in the Hilbert space
-  have hnorm {g : Form n} (hg : MemL2 (rhoBall n) α g) :
-      ‖hg.toL2 hρ‖ ^ 2 = (ip (rhoBall n) α g g).re := by
-    rw [← norm_toL2_sq hρ hα hg, Complex.ofReal_re]
   have hp := hpoly.memL2 hα
-  rw [← hnorm (hf.sub hρ hp)]
-  rw [← hnorm (hf.sub hρ hc)] at hk
-  rw [← hnorm (hc.sub hρ hp)] at h2
+  rw [← norm_toL2_sq_re hρ hα (hf.sub hρ hp)]
+  rw [← norm_toL2_sq_re hρ hα (hf.sub hρ hc)] at hk
+  rw [← norm_toL2_sq_re hρ hα (hc.sub hρ hp)] at h2
   have h3 : (hf.sub hρ hp).toL2 hρ = (hf.sub hρ hc).toL2 hρ + (hc.sub hρ hp).toL2 hρ := by
     rw [toL2_sub hρ hf hp, toL2_sub hρ hf hc, toL2_sub hρ hc hp]; abel
   rw [h3]
