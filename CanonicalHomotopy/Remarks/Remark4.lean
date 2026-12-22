@@ -6,6 +6,9 @@ Authors: Joaquim Ortega-Cerdà
 module
 
 public import CanonicalHomotopy.Remarks.TopDegree
+public import CanonicalHomotopy.BoundaryKernel.Tangential
+public import CanonicalHomotopy.InteriorKernel.Singularity
+public import TauCeti.RingTheory.Polynomial.Pochhammer
 
 /-!
 # Remark 4: the kernel of `K_α` near the boundary and near the diagonal
@@ -13,8 +16,8 @@ public import CanonicalHomotopy.Remarks.TopDegree
 * `remark4_jacobi_one`, `remark4_jacobi_neg_one`: the two values of the Jacobi polynomials;
 * `remark4_boundary`: the kernels (5.2) and (5.3) agree as complex tangential forms at the
   boundary;
-* `remark4_absASq`, `remark4_singularity`: `1 - |a|²` is comparable to `|ζ - z|²` and the kernel is
-  `O(|ζ - z|^{1-2n})` on compact subsets of `𝔹 × 𝔹`;
+* `remark4_comparable`, `remark4_singularity`: `1 - |a|²` is comparable to `|ζ - z|²` and the
+  kernel is `O(|ζ - z|^{1-2n})` on compact subsets of `𝔹 × 𝔹`;
 * `remark4_disc`, `remark4_disc_operator`: for `n = 1` the kernel is
   `dζ / (α (1 - ζ̄z)^α (z - ζ))`. The printed formula has the opposite sign and a spurious `z̄`.
 -/
@@ -30,38 +33,6 @@ variable {n : ℕ} {α : ℝ}
 
 /-! ### Values of the Jacobi polynomials -/
 
-/-- The Chu–Vandermonde identity for rising factorials. -/
-theorem sum_choose_mul_ascPochhammer (a b : ℝ) (m : ℕ) :
-    ∑ ij ∈ Finset.HasAntidiagonal.antidiagonal m, (m.choose ij.1 : ℝ) *
-      ((ascPochhammer ℝ ij.1).eval a * (ascPochhammer ℝ ij.2).eval b) =
-        (ascPochhammer ℝ m).eval (a + b) := by
-  induction m with
-  | zero => simp
-  | succ m ih =>
-    rw [Finset.sum_antidiagonal_choose_succ_mul
-      (fun i j ↦ (ascPochhammer ℝ i).eval a * (ascPochhammer ℝ j).eval b),
-      ← Finset.sum_add_distrib, ascPochhammer_succ_eval, ← ih, Finset.sum_mul]
-    refine Finset.sum_congr rfl fun ij h ↦ ?_
-    have h' := Finset.HasAntidiagonal.mem_antidiagonal.1 h
-    rw [ascPochhammer_succ_eval, ascPochhammer_succ_eval, ← Nat.choose_symm_of_eq_add h'.symm]
-    have : (m : ℝ) = ij.1 + ij.2 := by rw [← h']; push_cast; rfl
-    rw [this]
-    ring
-
-/-- Reversal of a rising factorial. -/
-theorem ascPochhammer_eval_reflect (j : ℕ) (x : ℝ) :
-    (ascPochhammer ℝ j).eval x = (-1) ^ j * (ascPochhammer ℝ j).eval (1 - x - j) := by
-  induction j with
-  | zero => simp
-  | succ j ih =>
-    rw [ascPochhammer_succ_eval, ih, ascPochhammer_succ_left]
-    simp only [Polynomial.eval_mul, Polynomial.eval_X, Polynomial.eval_comp, Polynomial.eval_add,
-      Polynomial.eval_one]
-    have e : 1 - x - ((j + 1 : ℕ) : ℝ) + 1 = 1 - x - j := by push_cast; ring
-    rw [e]
-    push_cast
-    ring
-
 /-- `P_m^{α,β}(1) = (α+1)_m / m!`. -/
 theorem jacobiAt_at_zero (m : ℕ) (α β : ℝ) :
     jacobiAt m α β 0 = (ascPochhammer ℝ m).eval (α + 1) / m.factorial := by
@@ -73,38 +44,24 @@ theorem jacobiAt_at_zero (m : ℕ) (α β : ℝ) :
 /-- `P_m^{α,β}(-1) = (-1)^m (β+1)_m / m!`; it does not depend on `α`. -/
 theorem jacobiAt_at_one (m : ℕ) (α β : ℝ) :
     jacobiAt m α β 1 = (-1) ^ m * (ascPochhammer ℝ m).eval (β + 1) / m.factorial := by
-  have h := sum_choose_mul_ascPochhammer (α + β + m + 1) (-α - m) m
-  rw [show α + β + m + 1 + (-α - m) = β + 1 by ring,
-    Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk] at h
-  rw [jacobiAt, ← h, ← Finset.sum_div, Finset.mul_sum]
-  congr 1
-  refine Finset.sum_congr rfl fun k hk ↦ ?_
-  have hk' : k ≤ m := by simpa [Nat.lt_succ_iff] using hk
-  rw [ascPochhammer_eval_reflect (m - k) (α + k + 1)]
-  have e1 : 1 - (α + k + 1) - ((m - k : ℕ) : ℝ) = -α - m := by
-    rw [Nat.cast_sub hk']; ring
-  have e2 : (-1 : ℝ) ^ m = (-1) ^ k * (-1) ^ (m - k) := by rw [← pow_add]; congr 1; lia
-  rw [e1, e2]
-  ring
+  have h := TauCeti.sum_neg_one_pow_mul_choose_ascPochhammer m (α + β + m + 1) (α + 1)
+  rw [show α + 1 - (α + β + m + 1) = -(β + 1) - m + 1 by ring,
+    TauCeti.ascPochhammer_eval_neg_sub_add_one] at h
+  rw [jacobiAt, ← h, Finset.sum_div]
+  refine Finset.sum_congr rfl fun k _ ↦ ?_
+  rw [one_pow, mul_one, add_right_comm α k 1]
 
 /-- **Remark 4**: `P^{α-1,-n}_{n-q-1}(1) = Γ(n+α-q-1) / (Γ(α)Γ(n-q))`. -/
 theorem remark4_jacobi_one (hα : 0 < α) {q : ℕ} (hq : q < n) :
     jacobiAt (n - q - 1) (α - 1) (-n) 0 =
       Real.Gamma (n + α - q - 1) / (Real.Gamma α * Real.Gamma (n - q)) := by
-  have hG : ∀ k : ℕ, Real.Gamma (α + k) = (ascPochhammer ℝ k).eval α * Real.Gamma α := by
-    intro k
-    induction k with
-    | zero => simp
-    | succ k ih =>
-      rw [Nat.cast_succ, ← add_assoc, Real.Gamma_add_one (by positivity), ih,
-        ascPochhammer_succ_eval]
-      ring
   obtain ⟨m, rfl⟩ : ∃ m, n = q + 1 + m := ⟨n - q - 1, by lia⟩
   have e1 : q + 1 + m - q - 1 = m := by lia
   have e2 : ((q + 1 + m : ℕ) : ℝ) + α - q - 1 = α + m := by push_cast; ring
   have e3 : ((q + 1 + m : ℕ) : ℝ) - q = m + 1 := by push_cast; ring
   have := (Real.Gamma_pos_of_pos hα).ne'
-  rw [jacobiAt_at_zero, e1, e2, e3, hG, Real.Gamma_nat_eq_factorial, sub_add_cancel]
+  rw [jacobiAt_at_zero, e1, e2, e3, Kernel.Gamma_add_nat hα, Real.Gamma_nat_eq_factorial,
+    sub_add_cancel]
   field_simp
 
 /-- **Remark 4**: `P^{α-1,-n}_{n-q-1}(-1) = P^{α,-n}_{n-q-1}(-1)`. -/
@@ -133,91 +90,22 @@ theorem re_one_sub_bdot_ge (ζ z : Fin n → ℂ) :
   rw [Complex.sub_re, Complex.one_re]
   linarith
 
-theorem conj_bdot' (ζ z : Fin n → ℂ) : conj (bdot ζ z) = bdot z ζ := by
-  simp [bdot, mul_comm]
-
-/-- The identity behind `1 - |a|² ≈ |ζ - z|²`. -/
-theorem remark4_absASq {ζ z : Fin n → ℂ} (h : 1 - bdot ζ z ≠ 0) :
-    1 - absASq ζ z = (-rhoBall n z * ∑ j, ‖ζ j - z j‖ ^ 2 +
-      ‖∑ j, conj (z j - ζ j) * z j‖ ^ 2) / ‖1 - bdot ζ z‖ ^ 2 := by
-  have h0 : (‖1 - bdot ζ z‖ : ℂ) ^ 2 ≠ 0 := by simpa using h
-  have e1 : ∑ j, conj (z j - ζ j) * z j = bdot z z - bdot ζ z := by
-    simp [bdot, sub_mul]
-  have e2 : ((∑ j, ‖ζ j - z j‖ ^ 2 : ℝ) : ℂ) =
-      bdot ζ ζ + bdot z z - bdot ζ z - bdot z ζ := by
-    simp only [bdot, Complex.ofReal_sum, Complex.ofReal_pow, ← Complex.conj_mul',
-      ← Finset.sum_add_distrib, ← Finset.sum_sub_distrib, map_sub]
-    exact Finset.sum_congr rfl fun _ _ ↦ by ring
-  apply Complex.ofReal_injective
-  rw [absASq]
-  push_cast at e2 ⊢
-  rw [e2, e1, eq_div_iff h0, sub_mul, div_mul_cancel₀ _ h0, rhoBall_eq_bdot, rhoBall_eq_bdot,
-    ← Complex.conj_mul', ← Complex.conj_mul']
-  simp only [map_sub, map_one, conj_bdot']
-  ring
-
-theorem sq_norm_le_sum (w : Fin n → ℂ) : ‖w‖ ^ 2 ≤ ∑ j, ‖w j‖ ^ 2 := by
-  have h : ‖w‖ ≤ √(∑ j, ‖w j‖ ^ 2) := (pi_norm_le_iff_of_nonneg (by positivity)).2 fun j ↦
-    Real.le_sqrt_of_sq_le (Finset.single_le_sum (f := fun j ↦ ‖w j‖ ^ 2)
-      (fun _ _ ↦ by positivity) (Finset.mem_univ j))
-  calc ‖w‖ ^ 2 ≤ √(∑ j, ‖w j‖ ^ 2) ^ 2 := by gcongr
-    _ = _ := Real.sq_sqrt (by positivity)
-
 theorem norm_apply_le_one {z : Fin n → ℂ} (hz : rhoBall n z ≤ 0) (j : Fin n) : ‖z j‖ ≤ 1 := by
   have h1 := Finset.single_le_sum (f := fun j ↦ ‖z j‖ ^ 2) (fun _ _ ↦ by positivity)
     (Finset.mem_univ j)
   have h2 : ‖z j‖ ^ 2 ≤ 1 := by simp only [rhoBall] at hz h1; linarith
   nlinarith [norm_nonneg (z j)]
 
-theorem norm_wedge_le_mul {a : Fin n → ℂ} {v : Finset (Fin n) → ℂ} {R T : ℝ} (ha : ∀ j, ‖a j‖ ≤ R)
-    (hv : ∀ J, ‖v J‖ ≤ T) (hR : 0 ≤ R) (J : Finset (Fin n)) : ‖wedge a v J‖ ≤ n * (R * T) := by
-  have hT : 0 ≤ T := (norm_nonneg _).trans (hv ∅)
-  calc ‖wedge a v J‖ ≤ ∑ j ∈ J, ‖sgn j J * a j * v (J.erase j)‖ := norm_sum_le _ _
-    _ ≤ ∑ _j ∈ J, R * T := Finset.sum_le_sum fun j _ ↦ by
-        have : ‖sgn j J‖ = 1 := by simp [sgn]
-        rw [norm_mul, norm_mul, this, one_mul]
-        exact mul_le_mul (ha j) (hv _) (norm_nonneg _) hR
-    _ ≤ n * (R * T) := by
-        rw [Finset.sum_const, nsmul_eq_mul]
-        gcongr
-        simpa using Finset.card_le_univ J
-
-theorem norm_contract_le_mul {a : Fin n → ℂ} {v : Finset (Fin n) → ℂ} {R T : ℝ}
-    (ha : ∀ j, ‖a j‖ ≤ R) (hv : ∀ J, ‖v J‖ ≤ T) (hR : 0 ≤ R) (J : Finset (Fin n)) :
-    ‖contract a v J‖ ≤ n * (R * T) := by
-  have hT : 0 ≤ T := (norm_nonneg _).trans (hv ∅)
-  calc ‖contract a v J‖ ≤ ∑ j ∈ Jᶜ, ‖sgn j J * a j * v (insert j J)‖ := norm_sum_le _ _
-    _ ≤ ∑ _j ∈ Jᶜ, R * T := Finset.sum_le_sum fun j _ ↦ by
-        have : ‖sgn j J‖ = 1 := by simp [sgn]
-        rw [norm_mul, norm_mul, this, one_mul]
-        exact mul_le_mul (ha j) (hv _) (norm_nonneg _) hR
-    _ ≤ n * (R * T) := by
-        rw [Finset.sum_const, nsmul_eq_mul]
-        gcongr
-        simpa using Finset.card_le_univ Jᶜ
+theorem norm_basisForm_le (J K : Finset (Fin n)) : ‖basisForm J K‖ ≤ 1 := by
+  rw [basisForm, Pi.single_apply]; split_ifs <;> simp
 
 /-! ### The boundary values -/
-
-/-- Contraction of a basis form. -/
-theorem contract_basisForm_sum (a : Fin n → ℂ) (K : Finset (Fin n)) :
-    contract a (basisForm K) = ∑ j ∈ K, (sgn j K * a j) • basisForm (K.erase j) := by
-  ext L
-  simp only [contract, basisForm, Finset.sum_apply, Pi.smul_apply, smul_eq_mul, Pi.single_apply,
-    mul_ite, mul_one, mul_zero]
-  rw [← Finset.sum_filter, ← Finset.sum_filter]
-  refine Finset.sum_congr (Finset.ext fun j ↦ ?_) fun j hj ↦ ?_
-  · simp only [Finset.mem_filter, Finset.mem_compl]
-    constructor
-    · rintro ⟨h1, rfl⟩; exact ⟨by simp, by simp [h1]⟩
-    · rintro ⟨h1, rfl⟩; exact ⟨by simp, by simp [h1]⟩
-  · obtain ⟨_, rfl⟩ := Finset.mem_filter.1 hj
-    rw [sgn, sgn, Finset.filter_erase, Finset.erase_eq_of_notMem (by simp)]
 
 /-- The coefficients of `z ⌟ (z ⌟ dζ_K) = 0`. -/
 theorem sum_contract_basisForm_erase (z : Fin n → ℂ) (K : Finset (Fin n)) :
     ∑ j ∈ K, (sgn j K * z j) • contract z (basisForm (K.erase j)) = 0 := by
   have h := contract_self z (basisForm K)
-  rw [contract_basisForm_sum] at h
+  rw [Kernel.contract_basisForm] at h
   rw [← h]
   ext L
   simp only [contract, Finset.sum_apply, Pi.smul_apply, smul_eq_mul, Finset.mul_sum]
@@ -322,48 +210,27 @@ theorem remark4_comparable {S : Set ((Fin n → ℂ) × (Fin n → ℂ))} (hS : 
     unfold rhoBall; fun_prop
   obtain ⟨δ, hδ, h⟩ := hS.exists_forall_le' hc.continuousOn (a := 0) fun p hp ↦ by
     have := (hS' hp).2; simp only [dom, Set.mem_ofPred_eq] at this; linarith
-  refine ⟨δ / 4, (n + n ^ 2 + 1) / (δ / 2) ^ 2, by positivity, by positivity, fun p hp ↦ ?_⟩
+  refine ⟨δ / 4, (2 * n + 1) / (δ / 2) ^ 2, by positivity, by positivity, fun p hp ↦ ?_⟩
   obtain ⟨ζ, z⟩ := p
-  have hζ : rhoBall n ζ < 0 := (hS' hp).1
-  have hz : rhoBall n z < 0 := (hS' hp).2
-  have hδz : δ ≤ -rhoBall n z := h _ hp
+  have hζ : Kernel.nsq ζ < 1 := Kernel.mem_dom_iff.1 (hS' hp).1
+  have hz : Kernel.nsq z < 1 := Kernel.mem_dom_iff.1 (hS' hp).2
+  have hδz : δ ≤ 1 - Kernel.nsq z := by
+    have h' : δ ≤ -rhoBall n z := h _ hp
+    linarith [Kernel.rhoBall_eq z]
   have hA1 : δ / 2 ≤ ‖1 - bdot ζ z‖ :=
-    (by linarith [re_one_sub_bdot_ge ζ z] : δ / 2 ≤ (1 - bdot ζ z).re).trans (Complex.re_le_norm _)
-  have hA2 : ‖1 - bdot ζ z‖ ≤ 2 := by
-    have h1 := norm_sub_le 1 (bdot ζ z)
-    have h2 := norm_bdot_le ζ z
-    rw [norm_one] at h1
-    linarith
+    (by linarith [re_one_sub_bdot_ge ζ z, Kernel.rhoBall_eq z, Kernel.rhoBall_eq ζ] :
+      δ / 2 ≤ (1 - bdot ζ z).re).trans (Complex.re_le_norm _)
   have hA0 : 1 - bdot ζ z ≠ 0 := norm_pos_iff.1 (by linarith)
-  have hlow := sq_norm_le_sum (ζ - z)
-  have hcomp : ∀ j, ‖ζ j - z j‖ ≤ ‖ζ - z‖ := fun j ↦ norm_le_pi_norm (ζ - z) j
-  have hup : ∑ j, ‖ζ j - z j‖ ^ 2 ≤ n * ‖ζ - z‖ ^ 2 := by
-    calc _ ≤ ∑ _j : Fin n, ‖ζ - z‖ ^ 2 := by gcongr with j; exact hcomp j
-      _ = _ := by simp
-  have hup2 : ‖∑ j, conj (z j - ζ j) * z j‖ ≤ n * ‖ζ - z‖ := by
-    calc _ ≤ ∑ j, ‖conj (z j - ζ j) * z j‖ := norm_sum_le _ _
-      _ ≤ ∑ _j : Fin n, ‖ζ - z‖ := by
-          gcongr with j
-          rw [norm_mul, Complex.norm_conj, norm_sub_rev]
-          exact mul_le_of_le_one_right (norm_nonneg _) (norm_apply_le_one hz.le j) |>.trans
-            (hcomp j)
-      _ = _ := by simp
-  have h1z : -rhoBall n z ≤ 1 := by
-    have : 0 ≤ ∑ j, ‖z j‖ ^ 2 := by positivity
-    simp only [rhoBall]; linarith
-  simp only [remark4_absASq hA0]
-  set d := ‖ζ - z‖
-  have hlow' : d ^ 2 ≤ ∑ j, ‖ζ j - z j‖ ^ 2 := hlow
-  constructor
-  · rw [le_div_iff₀ (by positivity)]
-    calc δ / 4 * d ^ 2 * ‖1 - bdot ζ z‖ ^ 2 ≤ δ / 4 * d ^ 2 * 2 ^ 2 := by gcongr
-      _ = δ * d ^ 2 := by ring
-      _ ≤ -rhoBall n z * ∑ j, ‖ζ j - z j‖ ^ 2 := by gcongr; linarith
-      _ ≤ _ := le_add_of_nonneg_right (by positivity)
-  · rw [div_mul_eq_mul_div]
-    gcongr
-    calc _ ≤ 1 * (n * d ^ 2) + (n * d) ^ 2 := by gcongr
-      _ ≤ _ := by nlinarith [sq_nonneg d]
+  refine ⟨le_trans (by gcongr) (Kernel.one_sub_absASq_ge hz hζ.le), ?_⟩
+  have h1 : Kernel.nsq (ζ - z) ≤ n * ‖ζ - z‖ ^ 2 := Kernel.nsq_le_norm_sq _
+  have h2 : ‖bdot (ζ - z) z‖ ^ 2 ≤ Kernel.nsq (ζ - z) :=
+    (Kernel.norm_bdot_sq_le _ _).trans (mul_le_of_le_one_right (Kernel.nsq_nonneg _) hz.le)
+  have h3 : (1 - Kernel.nsq z) * Kernel.nsq (ζ - z) ≤ Kernel.nsq (ζ - z) :=
+    mul_le_of_le_one_left (Kernel.nsq_nonneg _) (by linarith [Kernel.nsq_nonneg z])
+  simp only [Kernel.one_sub_absASq hA0]
+  rw [div_mul_eq_mul_div]
+  gcongr
+  linarith [sq_nonneg ‖ζ - z‖]
 
 /-- The bracket of (5.3) vanishes to first order on the diagonal. -/
 theorem kernelInt_bracket_eq (P₁ P₂ p : ℂ) (ζ z : Fin n → ℂ) (J : Finset (Fin n)) :
@@ -401,6 +268,66 @@ def kernelBracket (α : ℝ) (J : Finset (Fin n)) (ζ z : Fin n → ℂ) : Finse
     ((jacobiAt (n - #J - 1) α (-n) (absASq ζ z) : ℝ) : ℂ) • wedge (fun j ↦ conj (z j))
       (wedge (fun j ↦ conj (ζ j)) (contract z (basisForm J)))
 
+/-- The bracket of (5.3) is small when the two values `P₁`, `P₂` of the Jacobi polynomials are
+close to a common value `p`. -/
+private theorem norm_bracket_le {ζ z : Fin n → ℂ} (hζ : rhoBall n ζ < 0) (hz : rhoBall n z < 0)
+    (J I : Finset (Fin n)) {P₁ P₂ p B₁ B₂ B₃ : ℝ} (h1 : |P₁ - p| ≤ B₁ * ‖ζ - z‖)
+    (h2 : |P₂ - p| ≤ B₂ * ‖ζ - z‖) (h3 : |P₂| ≤ B₃) :
+    ‖(((1 - bdot ζ z) * P₁) • wedge (fun j ↦ conj (z j)) (basisForm J) +
+      ((rhoBall n z : ℂ) * P₂) • wedge (fun j ↦ conj (ζ j)) (basisForm J) +
+      (P₂ : ℂ) • wedge (fun j ↦ conj (z j))
+        (wedge (fun j ↦ conj (ζ j)) (contract z (basisForm J)))) I‖ ≤
+      (2 * B₁ * (n * (1 * 1)) + 1 * B₂ * (n * (1 * 1)) + |p| * n * (n * (1 * 1)) +
+        |p| * 1 * (n * (1 * 1)) + B₃ * (n * (1 * (n * (1 * (n * (1 * 1))))))) * ‖ζ - z‖ := by
+  set d := ‖ζ - z‖
+  have hd0 : 0 ≤ d := norm_nonneg _
+  have hz1 := norm_apply_le_one hz.le
+  have hζ1 := norm_apply_le_one hζ.le
+  have hA2 : ‖1 - bdot ζ z‖ ≤ 2 := by
+    have h1 := norm_sub_le 1 (bdot ζ z)
+    have h2 := Kernel.norm_bdot_le_one (Kernel.mem_dom_iff.1 hζ).le (Kernel.mem_dom_iff.1 hz).le
+    rw [norm_one] at h1
+    linarith
+  have hr1 : ‖(rhoBall n z : ℂ)‖ ≤ 1 := by
+    rw [Complex.norm_real, Real.norm_eq_abs, abs_of_neg hz]
+    linarith [Kernel.nsq_nonneg z, Kernel.rhoBall_eq z]
+  have hzc : ∀ j, ‖conj (z j)‖ ≤ 1 := fun j ↦ by rw [Complex.norm_conj]; exact hz1 j
+  have hζc : ∀ j, ‖conj (ζ j)‖ ≤ 1 := fun j ↦ by rw [Complex.norm_conj]; exact hζ1 j
+  have hdc : ∀ j, ‖conj (z j - ζ j)‖ ≤ d := fun j ↦ by
+    rw [Complex.norm_conj, norm_sub_rev]; exact norm_le_pi_norm (ζ - z) j
+  have he := norm_basisForm_le J
+  have hsum : ‖∑ j, conj (z j - ζ j) * z j‖ ≤ n * d := by
+    calc _ ≤ ∑ j, ‖conj (z j - ζ j) * z j‖ := norm_sum_le _ _
+      _ ≤ ∑ _j : Fin n, d := by
+          gcongr with j
+          rw [norm_mul]
+          exact (mul_le_of_le_one_right (norm_nonneg _) (hz1 j)).trans (hdc j)
+      _ = _ := by simp
+  have w1 := Kernel.norm_wedge_le zero_le_one hzc he I
+  have w2 := Kernel.norm_wedge_le zero_le_one hζc he I
+  have w3 := Kernel.norm_wedge_le hd0 hdc he I
+  have w4 := Kernel.norm_wedge_le hd0 hdc
+    (Kernel.norm_wedge_le zero_le_one hζc (Kernel.norm_contract_le zero_le_one hz1 he)) I
+  have n1 : ‖(P₁ : ℂ) - p‖ ≤ B₁ * d := by
+    rw [← Complex.ofReal_sub, Complex.norm_real]; exact h1
+  have n2 : ‖(P₂ : ℂ) - p‖ ≤ B₂ * d := by
+    rw [← Complex.ofReal_sub, Complex.norm_real]; exact h2
+  have n3 : ‖(P₂ : ℂ)‖ ≤ B₃ := by rw [Complex.norm_real]; exact h3
+  have n4 : ‖(p : ℂ)‖ = |p| := by rw [Complex.norm_real, Real.norm_eq_abs]
+  have b1 : 0 ≤ B₁ * d := (abs_nonneg _).trans h1
+  have b2 : 0 ≤ B₂ * d := (abs_nonneg _).trans h2
+  have b3 : 0 ≤ B₃ := (abs_nonneg _).trans h3
+  rw [kernelInt_bracket_eq _ _ (p : ℂ)]
+  simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul]
+  refine (norm_add_le _ _).trans ((add_le_add_left ((norm_add_le _ _).trans (add_le_add_left
+    ((norm_add_le _ _).trans (add_le_add_left (norm_add_le _ _) _)) _)) _).trans ?_)
+  simp only [norm_mul, norm_neg, n4]
+  calc _ ≤ 2 * (B₁ * d) * (n * (1 * 1)) + 1 * (B₂ * d) * (n * (1 * 1)) +
+        |p| * (n * d) * (n * (1 * 1)) + |p| * 1 * (n * (d * 1)) +
+          B₃ * (n * (d * (n * (1 * (n * (1 * 1)))))) := by
+        gcongr
+    _ = _ := by ring
+
 /-- The bracket of (5.3) is `O(|ζ - z|)` on the compact subsets of `𝔹 × 𝔹`. -/
 theorem exists_kernelBracket_le (α : ℝ) (J : Finset (Fin n))
     {S : Set ((Fin n → ℂ) × (Fin n → ℂ))} (hS : IsCompact S)
@@ -419,77 +346,29 @@ theorem exists_kernelBracket_le (α : ℝ) (J : Finset (Fin n))
   have hz : rhoBall n z < 0 := (hS' hp).2
   obtain ⟨hx1, hx2⟩ := h _ hp
   simp only [kernelBracket] at hx1 hx2 ⊢
-  set d := ‖ζ - z‖
-  have hd0 : 0 ≤ d := norm_nonneg _
-  have hz1 := norm_apply_le_one hz.le
-  have hζ1 := norm_apply_le_one hζ.le
-  have hd2 : d ≤ 2 := by
-    calc d ≤ ‖ζ‖ + ‖z‖ := norm_sub_le _ _
-      _ ≤ 1 + 1 := add_le_add ((pi_norm_le_iff_of_nonneg zero_le_one).2 hζ1)
-        ((pi_norm_le_iff_of_nonneg zero_le_one).2 hz1)
+  have hd2 : ‖ζ - z‖ ≤ 2 := by
+    calc _ ≤ ‖ζ‖ + ‖z‖ := norm_sub_le _ _
+      _ ≤ 1 + 1 := add_le_add
+        ((pi_norm_le_iff_of_nonneg zero_le_one).2 (norm_apply_le_one hζ.le))
+        ((pi_norm_le_iff_of_nonneg zero_le_one).2 (norm_apply_le_one hz.le))
       _ = 2 := by norm_num
   have ht : absASq ζ z ∈ Icc (0 : ℝ) 1 := by
     constructor
     · exact div_nonneg (mul_nonneg_of_nonpos_of_nonpos hζ.le hz.le) (by positivity)
-    · have : 0 ≤ c * d ^ 2 := by positivity
+    · have : 0 ≤ c * ‖ζ - z‖ ^ 2 := by positivity
       linarith
-  have hx3 : 1 - absASq ζ z ≤ C * 2 * d := by
-    calc _ ≤ C * d ^ 2 := hx2
-      _ = C * (d * d) := by ring
-      _ ≤ C * (2 * d) := by gcongr
+  have hx3 : 1 - absASq ζ z ≤ C * 2 * ‖ζ - z‖ := by
+    calc _ ≤ C * ‖ζ - z‖ ^ 2 := hx2
+      _ = C * (‖ζ - z‖ * ‖ζ - z‖) := by ring
+      _ ≤ C * (2 * ‖ζ - z‖) := by gcongr
       _ = _ := by ring
-  have hJ1 := (hP₁ _ ht).trans (mul_le_mul_of_nonneg_left hx3 hL₁)
-  have hJ2 := (hP₂ _ ht).trans (mul_le_mul_of_nonneg_left hx3 hL₂)
-  have hJ3 : |jacobiAt (n - #J - 1) α (-n) (absASq ζ z)| ≤ |p₀| + L₂ := by
-    have h1 := hP₂ _ ht
-    have h2 : L₂ * (1 - absASq ζ z) ≤ L₂ * 1 := by gcongr; linarith [ht.1]
-    have h3 := abs_sub_abs_le_abs_sub (jacobiAt (n - #J - 1) α (-n) (absASq ζ z)) p₀
-    linarith
-  generalize jacobiAt (n - #J - 1) (α - 1) (-n) (absASq ζ z) = P₁ at *
-  generalize jacobiAt (n - #J - 1) α (-n) (absASq ζ z) = P₂ at *
-  have hA2 : ‖1 - bdot ζ z‖ ≤ 2 := by
-    have h1 := norm_sub_le 1 (bdot ζ z)
-    have h2 := norm_bdot_le ζ z
-    rw [norm_one] at h1
-    linarith
-  have hr1 : ‖(rhoBall n z : ℂ)‖ ≤ 1 := by
-    rw [Complex.norm_real, Real.norm_eq_abs, abs_of_neg hz]
-    have : 0 ≤ ∑ j, ‖z j‖ ^ 2 := by positivity
-    simp only [rhoBall]; linarith
-  have hzc : ∀ j, ‖conj (z j)‖ ≤ 1 := fun j ↦ by rw [Complex.norm_conj]; exact hz1 j
-  have hζc : ∀ j, ‖conj (ζ j)‖ ≤ 1 := fun j ↦ by rw [Complex.norm_conj]; exact hζ1 j
-  have hdc : ∀ j, ‖conj (z j - ζ j)‖ ≤ d := fun j ↦ by
-    rw [Complex.norm_conj, norm_sub_rev]; exact norm_le_pi_norm (ζ - z) j
-  have he : ∀ K, ‖basisForm J K‖ ≤ 1 := fun K ↦ by
-    rw [basisForm, Pi.single_apply]; split_ifs <;> simp
-  have hsum : ‖∑ j, conj (z j - ζ j) * z j‖ ≤ n * d := by
-    calc _ ≤ ∑ j, ‖conj (z j - ζ j) * z j‖ := norm_sum_le _ _
-      _ ≤ ∑ _j : Fin n, d := by
-          gcongr with j
-          rw [norm_mul]
-          exact (mul_le_of_le_one_right (norm_nonneg _) (hz1 j)).trans (hdc j)
-      _ = _ := by simp
-  have w1 := norm_wedge_le_mul hzc he zero_le_one I
-  have w2 := norm_wedge_le_mul hζc he zero_le_one I
-  have w3 := norm_wedge_le_mul hdc he hd0 I
-  have w4 := norm_wedge_le_mul hdc
-    (norm_wedge_le_mul hζc (norm_contract_le_mul hz1 he zero_le_one) zero_le_one) hd0 I
-  have n1 : ‖(P₁ : ℂ) - p₀‖ ≤ L₁ * (C * 2 * d) := by
-    rw [← Complex.ofReal_sub, Complex.norm_real]; exact hJ1
-  have n2 : ‖(P₂ : ℂ) - p₀‖ ≤ L₂ * (C * 2 * d) := by
-    rw [← Complex.ofReal_sub, Complex.norm_real]; exact hJ2
-  have n3 : ‖(P₂ : ℂ)‖ ≤ |p₀| + L₂ := by rw [Complex.norm_real]; exact hJ3
-  have n4 : ‖(p₀ : ℂ)‖ = |p₀| := by rw [Complex.norm_real, Real.norm_eq_abs]
-  rw [kernelInt_bracket_eq _ _ (p₀ : ℂ)]
-  simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul]
-  refine (norm_add_le _ _).trans ((add_le_add_left ((norm_add_le _ _).trans (add_le_add_left
-    ((norm_add_le _ _).trans (add_le_add_left (norm_add_le _ _) _)) _)) _).trans ?_)
-  simp only [norm_mul, norm_neg, n4]
-  calc _ ≤ 2 * (L₁ * (C * 2 * d)) * (n * (1 * 1)) + 1 * (L₂ * (C * 2 * d)) * (n * (1 * 1)) +
-        |p₀| * (n * d) * (n * (1 * 1)) + |p₀| * 1 * (n * (d * 1)) +
-          (|p₀| + L₂) * (n * (d * (n * (1 * (n * (1 * 1)))))) := by
-        gcongr
-    _ = _ := by ring
+  refine norm_bracket_le hζ hz J I (p := p₀)
+    (((hP₁ _ ht).trans (mul_le_mul_of_nonneg_left hx3 hL₁)).trans_eq (by ring))
+    (((hP₂ _ ht).trans (mul_le_mul_of_nonneg_left hx3 hL₂)).trans_eq (by ring)) ?_
+  have h1 := hP₂ _ ht
+  have h2 : L₂ * (1 - absASq ζ z) ≤ L₂ * 1 := by gcongr; linarith [ht.1]
+  have h3 := abs_sub_abs_le_abs_sub (jacobiAt (n - #J - 1) α (-n) (absASq ζ z)) p₀
+  linarith
 
 /-- The factor of (5.3) that is regular on the diagonal is bounded on the compact subsets of
 `𝔹 × 𝔹`. -/
@@ -514,8 +393,8 @@ theorem exists_kernelInt_prefactor_le (α : ℝ) (J : Finset (Fin n))
       (c2.pow _).continuousOn) fun p hp ↦ ?_
     have hA : 1 - bdot p.1 p.2 ≠ 0 := fun h0 ↦ by have := hre p hp; simp [h0] at this
     have hB : 1 - bdot p.2 p.1 ≠ 0 := by
-      rw [← conj_bdot', ← map_one (starRingEnd ℂ), ← map_sub]
-      exact (map_ne_zero _).2 hA
+      rw [← norm_ne_zero_iff, Kernel.norm_one_sub_comm]
+      exact norm_ne_zero_iff.2 hA
     exact mul_ne_zero (by simp [Complex.cpow_eq_zero_iff, hA]) (pow_ne_zero _ hB)
   exact hS.exists_bound_of_continuousOn hG
 
@@ -558,6 +437,32 @@ theorem remark4_singularity (α : ℝ) {J : Finset (Fin n)} (hJ : J ≠ Finset.u
 
 /-! ### Dimension one -/
 
+private theorem one_sub_absASq_disc {ζ z : Fin 1 → ℂ} (hA : 1 - bdot ζ z ≠ 0) :
+    ((1 - absASq ζ z : ℝ) : ℂ) * ((1 - bdot ζ z) * (1 - bdot z ζ)) =
+      conj (z 0 - ζ 0) * (z 0 - ζ 0) := by
+  have hn : (1 - bdot ζ z) * (1 - bdot z ζ) = ((‖1 - bdot ζ z‖ ^ 2 : ℝ) : ℂ) := by
+    push_cast
+    rw [← Complex.mul_conj', map_sub, map_one, Kernel.conj_bdot]
+  have h : (1 - Kernel.nsq z) * Kernel.nsq (ζ - z) + ‖bdot (ζ - z) z‖ ^ 2 = ‖z 0 - ζ 0‖ ^ 2 := by
+    simp only [Kernel.nsq, bdot, Finset.univ_unique, Fin.default_eq_zero, Finset.sum_singleton,
+      Pi.sub_apply, norm_mul, Complex.norm_conj, norm_sub_rev (ζ 0)]
+    ring
+  have hn0 : ‖1 - bdot ζ z‖ ^ 2 ≠ 0 := by simpa using hA
+  rw [hn, ← Complex.ofReal_mul, Kernel.one_sub_absASq hA, div_mul_cancel₀ _ hn0, h,
+    Complex.conj_mul', Complex.ofReal_pow]
+
+private theorem wedge_basisForm_empty_disc (a : Fin 1 → ℂ) :
+    wedge a (basisForm ∅) = Pi.single {0} (a 0) := by
+  ext J
+  rcases J.eq_empty_or_nonempty with rfl | hJ
+  · simp [wedge]
+  · obtain rfl : J = {0} := by
+      ext j; fin_cases j
+      obtain ⟨k, hk⟩ := hJ
+      fin_cases k
+      simpa using hk
+    simp [wedge, sgn, basisForm]
+
 /-- **Remark 4** for `n = 1`, corrected: the kernel is `dζ / (α (1 - ζ̄z)^α (z - ζ))`. -/
 theorem remark4_disc (hα : 0 < α) {ζ z : Fin 1 → ℂ} (hζ : rhoBall 1 ζ < 0)
     (hz : rhoBall 1 z < 0) : kernelInt α ∅ ζ z =
@@ -565,39 +470,17 @@ theorem remark4_disc (hα : 0 < α) {ζ z : Fin 1 → ℂ} (hζ : rhoBall 1 ζ <
   have hr : 0 < (1 - bdot ζ z).re := lt_of_lt_of_le (by linarith) (re_one_sub_bdot_ge ζ z)
   have hA : 1 - bdot ζ z ≠ 0 := fun h ↦ by simp [h] at hr
   have hB : 1 - bdot z ζ ≠ 0 := by
-    rw [← conj_bdot', ← map_one (starRingEnd ℂ), ← map_sub]
-    exact (map_ne_zero _).2 hA
+    rw [← norm_ne_zero_iff, Kernel.norm_one_sub_comm]
+    exact norm_ne_zero_iff.2 hA
   have hb : bdot ζ z = conj (ζ 0) * z 0 := by simp [bdot]
   have hG : Real.Gamma (1 + α) = α * Real.Gamma α := by
     rw [add_comm, Real.Gamma_add_one hα.ne']
   have g1 : ((Real.Gamma α : ℝ) : ℂ) ≠ 0 := by
     exact_mod_cast (Real.Gamma_pos_of_pos hα).ne'
   have hα' : (α : ℂ) ≠ 0 := by exact_mod_cast hα.ne'
-  have hx : ((1 - absASq ζ z : ℝ) : ℂ) * ((1 - bdot ζ z) * (1 - bdot z ζ)) =
-      conj (z 0 - ζ 0) * (z 0 - ζ 0) := by
-    have hn : ((‖1 - bdot ζ z‖ ^ 2 : ℝ) : ℂ) = (1 - bdot ζ z) * (1 - bdot z ζ) := by
-      push_cast
-      rw [← Complex.mul_conj', map_sub, map_one, conj_bdot']
-    have hn0 : ‖1 - bdot ζ z‖ ^ 2 ≠ 0 := by simpa using hA
-    rw [← hn, ← Complex.ofReal_mul, absASq, sub_mul, div_mul_cancel₀ _ hn0]
-    push_cast
-    push_cast at hn
-    rw [hn, rhoBall_eq_bdot, rhoBall_eq_bdot]
-    simp only [bdot, Finset.univ_unique, Fin.default_eq_zero, Fin.isValue, Finset.sum_singleton,
-      map_sub]
-    ring
-  have hw : ∀ a : Fin 1 → ℂ, wedge a (basisForm ∅) = Pi.single {0} (a 0) := fun a ↦ by
-    ext J
-    rcases J.eq_empty_or_nonempty with rfl | hJ
-    · simp [wedge]
-    · obtain rfl : J = {0} := by
-        ext j; fin_cases j
-        obtain ⟨k, hk⟩ := hJ
-        fin_cases k
-        simpa using hk
-      simp [wedge, sgn, basisForm]
+  have hx := one_sub_absASq_disc hA
   have hc : contract z (basisForm (∅ : Finset (Fin 1))) = 0 := by
-    rw [contract_basisForm_sum, Finset.sum_empty]
+    rw [Kernel.contract_basisForm, Finset.sum_empty]
   have hj : ∀ a : ℝ, jacobiAt 0 a (-1) (absASq ζ z) = 1 := fun a ↦ by simp [jacobiAt]
   have hj' : ∀ a : ℝ, jacobiAt (1 - 0 - 1) a (-(1 : ℕ)) (absASq ζ z) = 1 := fun a ↦ by
     simpa using hj a
@@ -612,8 +495,8 @@ theorem remark4_disc (hα : 0 < α) {ζ z : Fin 1 → ℂ} (hζ : rhoBall 1 ζ <
       map_sub]
     ring
   ext I
-  simp only [kernelInt, Finset.card_empty, hj', hp, hw, hc, wedge_zero, smul_zero, add_zero,
-    Pi.smul_apply, Pi.add_apply, smul_eq_mul, ← hb]
+  simp only [kernelInt, Finset.card_empty, hj', hp, wedge_basisForm_empty_disc, hc,
+    wedge_zero, smul_zero, add_zero, Pi.smul_apply, Pi.add_apply, smul_eq_mul, ← hb]
   by_cases hI : I = {0}
   · subst hI
     simp only [Pi.single_eq_same, Complex.ofReal_one, mul_one, zero_add, pow_one, hv]

@@ -44,13 +44,11 @@ theorem contDiffOn_radialDbar (hF : ContDiffOn ℝ ∞ F (Ioo (-1) 1)) (J : Fins
   ((contDiffOn_radial (hF.deriv_of_isOpen isOpen_Ioo le_rfl)).mul
     (contDiff_wedge_coneForm Q J).contDiffOn).add ((contDiffOn_radial hF).mul contDiffOn_const)
 
-theorem norm_basisForm_le (J K : Finset (Fin n)) : ‖basisForm J K‖ ≤ 1 := by
-  rw [basisForm, Pi.single_apply]; split_ifs <;> simp
-
 theorem norm_coneForm_le (hz : z ∈ dom (rhoBall n)) (J : Finset (Fin n)) :
     ‖coneForm Q z J‖ ≤ n * (1 * 1) :=
-  norm_contract_le_mul (fun j ↦ by rw [Complex.norm_conj]; exact norm_apply_le_one (le_of_lt hz) j)
-    (norm_basisForm_le Q) zero_le_one J
+  Kernel.norm_contract_le zero_le_one
+    (fun j ↦ by rw [Complex.norm_conj]; exact norm_apply_le_one (le_of_lt hz) j)
+    (norm_basisForm_le Q) J
 
 theorem memL2_radialForm (hα : 0 < α) (hF : ContDiffOn ℝ ∞ F (Ioo (-1) 1)) {C : ℝ}
     (hC : ∀ s ∈ Ico (0 : ℝ) 1, |F s| ≤ C) : MemL2 (rhoBall n) α (radialForm F Q) := by
@@ -137,7 +135,7 @@ theorem memL2_radialDbar (hα0 : 0 < α) (hα1 : α < 1) (hF : ContDiffOn ℝ �
     have hge : 1 ≤ (-rhoBall n z) ^ (-α) := Real.one_le_rpow_of_pos_of_le_one_of_nonpos hr
       (by linarith [(one_add_rhoBall_mem hz).1]) (by linarith)
     rw [show 1 - (1 + rhoBall n z) = -rhoBall n z by ring] at h2
-    have h3 := norm_wedge_le_mul (hz1 z hz) (norm_coneForm_le (Q := Q) hz) (by positivity) J
+    have h3 := Kernel.norm_wedge_le zero_le_one (hz1 z hz) (norm_coneForm_le (Q := Q) hz) J
     refine (norm_add_le _ _).trans ?_
     rw [norm_mul, norm_mul, norm_mul, Complex.norm_real, Complex.norm_real, Complex.norm_natCast,
       add_mul]
@@ -156,7 +154,7 @@ theorem memL2_radialDbar (hα0 : 0 < α) (hα1 : α < 1) (hF : ContDiffOn ℝ �
       norm_smul, norm_mul, Complex.norm_real, Complex.norm_natCast]
     gcongr
     · exact (hC _ (one_add_rhoBall_mem hz)).1
-    · exact norm_wedge_le_mul (hz1 z hz) (norm_basisForm_le Q) zero_le_one J
+    · exact Kernel.norm_wedge_le zero_le_one (hz1 z hz) (norm_basisForm_le Q) J
 
 /-! ### The formal adjoint -/
 
@@ -192,16 +190,6 @@ theorem exists_cutoff {R : ℝ} (hR : R < 1) : ∃ χ : (Fin n → ℂ) → ℂ,
   · simp only [χ]
     rw [Real.smoothTransition.one_of_one_le ((one_le_div hR').2 (by linarith)), Complex.ofReal_one]
 
-theorem IsTest.cutoff_mul {D : Set (Fin n → ℂ)} (hD : IsOpen D) {χ u : (Fin n → ℂ) → ℂ}
-    (hχ : IsTest D χ) (hu : ContDiffOn ℝ ∞ u D) : IsTest D fun z ↦ χ z * u z := by
-  refine ⟨contDiff_iff_contDiffAt.2 fun z ↦ ?_, hχ.2.1.mul_right,
-    (tsupport_mul_subset_left).trans hχ.2.2⟩
-  by_cases hz : z ∈ D
-  · exact hχ.1.contDiffAt.mul (hu.contDiffAt (hD.mem_nhds hz))
-  · have : χ =ᶠ[𝓝 z] 0 := notMem_tsupport_iff_eventuallyEq.1 fun h ↦ hz (hχ.2.2 h)
-    exact (contDiffAt_const (c := (0 : ℂ))).congr_of_eventuallyEq
-      (this.mono fun w hw ↦ by simp [hw])
-
 /-- If `∂̄*_α f = 0` in the open ball, then `f` is orthogonal to the forms `∂̄φ`, `φ` test form. -/
 theorem ip_dbar_eq_zero (hf : ∀ J, ContDiffOn ℝ ∞ (f J) (dom (rhoBall n)))
     (h : ∀ J, ∀ z ∈ dom (rhoBall n), dbarStarBall α f J z = 0) {φ : Form n}
@@ -216,11 +204,11 @@ theorem ip_dbar_eq_zero (hf : ∀ J, ContDiffOn ℝ ∞ (f J) (dom (rhoBall n)))
     exact ⟨1 - m / 2, by linarith, fun z hz ↦ by linarith [h z hz]⟩
   obtain ⟨χ, hχ, hχ1⟩ := exists_cutoff (n := n) hR
   have hU : IsOpen {z | 1 + rhoBall n z < R} := isOpen_lt hc continuous_const
-  set g : Form n := fun J z ↦ χ z * f J z
+  set g : Form n := fun J z ↦ f J z * χ z
   have hg : ∀ J, IsTest (dom (rhoBall n)) (g J) := fun J ↦
-    hχ.cutoff_mul isOpen_domBall (hf J)
+    hχ.mul_contDiffOn isOpen_domBall (hf J)
   have hgf : ∀ J, EqOn (g J) (f J) {z | 1 + rhoBall n z < R} := fun J z hz ↦ by
-    simp only [g]; rw [hχ1 z (le_of_lt hz), one_mul]
+    simp only [g]; rw [hχ1 z (le_of_lt hz), mul_one]
   have hφ0 : ∀ z, ¬ 1 + rhoBall n z < R → ∀ J, z ∉ tsupport (φ J) := fun z hz J hJ ↦
     hz (hK z (Set.mem_iUnion.2 ⟨J, hJ⟩))
   have hprop := prop31 (α := α) (isDefining_rhoBall n)

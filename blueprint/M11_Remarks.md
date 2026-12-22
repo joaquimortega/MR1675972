@@ -108,7 +108,7 @@ integrable (`integrableOn_rpow` with 1-α and α).
 `memL2_radialDbar`: ω∧f = qFω∧dz̄_Q is bounded (ω∧ω∧ = 0) and |f_J| ≤ Cr^{-α}n² + Cq ≤ (Cn²+Cq)r^{-α}. `memL2_radialForm`: u is bounded.
 
 `ip_dbar_eq_zero`: f smooth in 𝔹 with ∂̄*_αf = 0 there ⇒ (∂̄φ,f)_α = 0 for test forms φ. *Proof.* f itself is not a test form. K = ⋃supp φ_J is compact, so s < R < 1 on K
-(`IsCompact.exists_forall_le'`). `exists_cutoff`: χ = `Real.smoothTransition`((1+R-2s)/(1-R)) is a test function, χ = 1 for s ≤ R. χf is a test form (`IsTest.cutoff_mul`).
+(`IsCompact.exists_forall_le'`). `exists_cutoff`: χ = `Real.smoothTransition`((1+R-2s)/(1-R)) is a test function, χ = 1 for s ≤ R. χf is a test form (`IsTest.mul_contDiffOn`).
 On {s<R} (open) χf = f, so ∂̄*_α(χf) = ∂̄*_αf = 0 there; off {s<R} φ and ∂̄φ vanish. Hence (∂̄φ,f) = (∂̄φ,χf) = (φ,∂̄*_α(χf)) = 0 by `prop31`.
 
 ```lean
@@ -171,13 +171,13 @@ are over the disc because the derivatives of ψ vanish off supp ψ, and each is 
 ## Remark 4 (`Remark4.lean`)
 Notation A = 1-ζ̄·z = `1 - bdot ζ z`, |a|² = `absASq ζ z`, P_1(t) = `jacobiAt (n-q-1) (α-1) (-n) t`, P_2(t) = `jacobiAt (n-q-1) α (-n) t`, q = #J. t = 0 is the argument 1 and t = 1 the argument -1.
 
-**Jacobi values.** `sum_choose_mul_ascPochhammer`: ΣC(m,k)(a)_k(b)_{m-k} = (a+b)_m, by induction on m (`Finset.sum_antidiagonal_choose_succ_mul`; (a+k)+(b+l) = a+b+m).
-`ascPochhammer_eval_reflect`: (x)_j = (-1)^j(1-x-j)_j. `jacobiAt_at_zero`: P^{α,β}_m(1) = (α+1)_m/m!, only k = 0 survives.
-`jacobiAt_at_one`: P^{α,β}_m(-1) = (-1)^m(β+1)_m/m!: (α+k+1)_{m-k} = (-1)^{m-k}(-α-m)_{m-k}, then Vandermonde with a = α+β+m+1, b = -α-m. It does not depend on α, so
+**Jacobi values.** `jacobiAt_at_zero`: P^{α,β}_m(1) = (α+1)_m/m!, only k = 0 survives.
+`jacobiAt_at_one`: P^{α,β}_m(-1) = (-1)^m(β+1)_m/m!: the signed Chu–Vandermonde identity
+(`TauCeti.sum_neg_one_pow_mul_choose_ascPochhammer`) with b = α+β+m+1, c = α+1, then the reflection `TauCeti.ascPochhammer_eval_neg_sub_add_one`. It does not depend on α, so
 `remark4_jacobi_neg_one`: P_1(1) = P_2(1). `remark4_jacobi_one`: P_1(0) = (α)_{n-q-1}/(n-q-1)! = Γ(n+α-q-1)/(Γ(α)Γ(n-q)).
 
 **Elementary estimates.** `norm_bdot_le`: |ζ̄·z| ≤ (|ζ|²+|z|²)/2. `re_one_sub_bdot_ge`: Re A ≥ (r(ζ)+r(z))/2; so A ≠ 0 if one point is in 𝔹 and the other in the closed ball, and the powers A^s are continuous
-there. `norm_wedge_le_mul`, `norm_contract_le_mul`: a sum of at most n terms.
+there. 
 
 ```lean
 theorem remark4_boundary (hα : 0 < α) {ζ z : Fin n → ℂ} (hζ : rhoBall n ζ < 0)
@@ -189,10 +189,8 @@ theorem remark4_boundary (hα : 0 < α) {ζ z : Fin n → ℂ} (hζ : rhoBall n 
 (`kernelInt_sub_kernelBdry`) k_{(5.3)} = k_{(5.2)} + c_q·z̄∧(ζ̄∧(z⌟dζ_J)), with c_q depending only on q = #J. Now form Σ_{j∈K}sgn(j,K)z_j(·)_{K∖j}: all K∖j have the same degree, and
 Σ_{j∈K}sgn(j,K)z_j z⌟dζ_{K∖j} = z⌟(z⌟dζ_K) = 0 (`sum_contract_basisForm_erase`).
 
-**`remark4_absASq`**: for A ≠ 0, 1-|a|² = (r(z)Σ|ζ_j-z_j|² + |Σconj(z_j-ζ_j)z_j|²)/|A|². *Proof.* Expand |A|² - r(ζ)r(z), with Σconj(z_j-ζ_j)z_j = |z|²-ζ̄·z.
-
-**`remark4_comparable`**: S ⊂ 𝔹×𝔹 compact ⇒ c|ζ-z|² ≤ 1-|a|² ≤ C|ζ-z|² on S (sup norm). *Proof.* r(z) ≥ δ>0 on S (`IsCompact.exists_forall_le'`), so δ/2 ≤ |A| ≤ 2. Let d = |ζ-z|; d² ≤ Σ|ζ_j-z_j|² ≤ nd² and
-|Σconj(z_j-ζ_j)z_j| ≤ nd. So c = δ/4, C = (n+n²+1)/(δ/2)². The upper bound alone (the paper) does not bound the kernel.
+**`remark4_comparable`**: S ⊂ 𝔹×𝔹 compact ⇒ c|ζ-z|² ≤ 1-|a|² ≤ C|ζ-z|² on S (sup norm). *Proof.* r(z) ≥ δ>0 on S (`IsCompact.exists_forall_le'`), so δ/2 ≤ |A|. Let d = |ζ-z|. The lower bound is `Kernel.one_sub_absASq_ge`; for the upper one use
+`Kernel.one_sub_absASq`, whose numerator is at most 2|ζ-z|₂² ≤ 2nd². So c = δ/4, C = (2n+1)/(δ/2)². The upper bound alone (the paper) does not bound the kernel.
 
 ```lean
 theorem remark4_singularity (α : ℝ) {J : Finset (Fin n)} (hJ : J ≠ Finset.univ)
@@ -356,8 +354,6 @@ theorem contDiffOn_radialForm (hF : ContDiffOn ℝ ∞ F (Ioo (-1) 1)) (J : Fins
 theorem contDiffOn_radialDbar (hF : ContDiffOn ℝ ∞ F (Ioo (-1) 1)) (J : Finset (Fin n)) :
     ContDiffOn ℝ ∞ (radialDbar F Q J) (dom (rhoBall n))
 
-theorem norm_basisForm_le (J K : Finset (Fin n)) : ‖basisForm J K‖ ≤ 1
-
 theorem norm_coneForm_le (hz : z ∈ dom (rhoBall n)) (J : Finset (Fin n)) :
     ‖coneForm Q z J‖ ≤ n * (1 * 1)
 
@@ -387,9 +383,6 @@ theorem density_eq_zero {ρ : (Fin n → ℂ) → ℝ} (h : (∀ J, f J z = 0) �
 
 theorem exists_cutoff {R : ℝ} (hR : R < 1) : ∃ χ : (Fin n → ℂ) → ℂ, IsTest (dom (rhoBall n)) χ ∧
     ∀ z, 1 + rhoBall n z ≤ R → χ z = 1
-
-theorem IsTest.cutoff_mul {D : Set (Fin n → ℂ)} (hD : IsOpen D) {χ u : (Fin n → ℂ) → ℂ}
-    (hχ : IsTest D χ) (hu : ContDiffOn ℝ ∞ u D) : IsTest D fun z ↦ χ z * u z
 
 theorem ip_dbar_eq_zero (hf : ∀ J, ContDiffOn ℝ ∞ (f J) (dom (rhoBall n)))
     (h : ∀ J, ∀ z ∈ dom (rhoBall n), dbarStarBall α f J z = 0) {φ : Form n}
@@ -511,14 +504,6 @@ theorem integrable_lineDeriv_mul {W : ℂ → ℂ} (hW : IntegrableOn W (Metric.
 ### `Remarks/Remark4.lean`
 
 ```lean
-theorem sum_choose_mul_ascPochhammer (a b : ℝ) (m : ℕ) :
-    ∑ ij ∈ Finset.HasAntidiagonal.antidiagonal m, (m.choose ij.1 : ℝ) *
-      ((ascPochhammer ℝ ij.1).eval a * (ascPochhammer ℝ ij.2).eval b) =
-        (ascPochhammer ℝ m).eval (a + b)
-
-theorem ascPochhammer_eval_reflect (j : ℕ) (x : ℝ) :
-    (ascPochhammer ℝ j).eval x = (-1) ^ j * (ascPochhammer ℝ j).eval (1 - x - j)
-
 theorem jacobiAt_at_zero (m : ℕ) (α β : ℝ) :
     jacobiAt m α β 0 = (ascPochhammer ℝ m).eval (α + 1) / m.factorial
 
@@ -540,25 +525,9 @@ theorem norm_bdot_le (ζ z : Fin n → ℂ) :
 theorem re_one_sub_bdot_ge (ζ z : Fin n → ℂ) :
     -(rhoBall n ζ + rhoBall n z) / 2 ≤ (1 - bdot ζ z).re
 
-theorem conj_bdot' (ζ z : Fin n → ℂ) : conj (bdot ζ z) = bdot z ζ
-
-theorem remark4_absASq {ζ z : Fin n → ℂ} (h : 1 - bdot ζ z ≠ 0) :
-    1 - absASq ζ z = (-rhoBall n z * ∑ j, ‖ζ j - z j‖ ^ 2 +
-      ‖∑ j, conj (z j - ζ j) * z j‖ ^ 2) / ‖1 - bdot ζ z‖ ^ 2
-
-theorem sq_norm_le_sum (w : Fin n → ℂ) : ‖w‖ ^ 2 ≤ ∑ j, ‖w j‖ ^ 2
-
 theorem norm_apply_le_one {z : Fin n → ℂ} (hz : rhoBall n z ≤ 0) (j : Fin n) : ‖z j‖ ≤ 1
 
-theorem norm_wedge_le_mul {a : Fin n → ℂ} {v : Finset (Fin n) → ℂ} {R T : ℝ} (ha : ∀ j, ‖a j‖ ≤ R)
-    (hv : ∀ J, ‖v J‖ ≤ T) (hR : 0 ≤ R) (J : Finset (Fin n)) : ‖wedge a v J‖ ≤ n * (R * T)
-
-theorem norm_contract_le_mul {a : Fin n → ℂ} {v : Finset (Fin n) → ℂ} {R T : ℝ}
-    (ha : ∀ j, ‖a j‖ ≤ R) (hv : ∀ J, ‖v J‖ ≤ T) (hR : 0 ≤ R) (J : Finset (Fin n)) :
-    ‖contract a v J‖ ≤ n * (R * T)
-
-theorem contract_basisForm_sum (a : Fin n → ℂ) (K : Finset (Fin n)) :
-    contract a (basisForm K) = ∑ j ∈ K, (sgn j K * a j) • basisForm (K.erase j)
+theorem norm_basisForm_le (J K : Finset (Fin n)) : ‖basisForm J K‖ ≤ 1
 
 theorem sum_contract_basisForm_erase (z : Fin n → ℂ) (K : Finset (Fin n)) :
     ∑ j ∈ K, (sgn j K * z j) • contract z (basisForm (K.erase j)) = 0
