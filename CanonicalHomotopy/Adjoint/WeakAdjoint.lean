@@ -335,6 +335,27 @@ private theorem exists_scale {r R : ℝ} (hr : 0 < r) (hR : 0 < R) :
     rw [← le_div_iff₀ hR, hedef]; linarith
   exact ⟨e, he, he1, he2, he3⟩
 
+/-- Near `p`, the points of the kernel are in `D`, and not closer to `∂D` than the centre. -/
+private theorem mem_dom_of_mem_kernel {p ν : Fin n → ℂ} {r C ε : ℝ}
+    (hin : ∀ z ∈ closure (dom ρ), dist z p < r → ∀ s, dist s ν < r → ∀ ε, 0 < ε → ε < r →
+      z - ε • s ∈ dom ρ ∧ -ρ z ≤ C * -ρ (z - ε • s) ∧ ε ≤ C * -ρ (z - ε • s))
+    (hr : 0 < r) (hε : 0 < ε) (hεr : ε < r) {z w : Fin n → ℂ} (hz : z ∈ dom ρ) (hzp : dist z p < r)
+    (hw : ‖z - w - ε • ν‖ ≤ ε * r / 2) :
+    w ∈ dom ρ ∧ -ρ z ≤ C * -ρ w ∧ ε ≤ C * -ρ w := by
+  obtain ⟨s, hs, hsν, -⟩ := exists_smul_eq hε hr hw
+  have h1 := hin z (subset_closure hz) hzp s hsν ε hε hεr
+  have h2 : z - ε • s = w := by rw [← hs, sub_sub_cancel]
+  rwa [h2] at h1
+
+/-- Away from `p`, the points of the kernel stay away from `p`. -/
+private theorem le_dist_of_mem_kernel {p ν z w : Fin n → ℂ} {r ε : ℝ} (hr : 0 < r) (hε : 0 < ε)
+    (hR : (‖ν‖ + r) * ε ≤ r / 2) (hzp : ¬dist z p < r) (hw : ‖z - w - ε • ν‖ ≤ ε * r / 2) :
+    r / 2 ≤ dist w p := by
+  obtain ⟨s, -, -, h1⟩ := exists_smul_eq hε hr hw
+  have h2 := dist_triangle z w p
+  rw [dist_eq_norm z w] at h2
+  linarith [not_lt.1 hzp]
+
 /-- The identity of Proposition 3.4 for forms supported near one point. -/
 theorem ip_eq_of_local (hρ : IsDefining ρ) (hα : 1 ≤ α) (hf : MemL2 ρ α f) (hg : MemL2 ρ α g)
     (h : ∀ w : Form n, SmoothUpTo ρ w → ip ρ α w g = ip ρ α (dbar w) f)
@@ -365,20 +386,17 @@ theorem ip_eq_of_local (hρ : IsDefining ρ) (hα : 1 ≤ α) (hf : MemL2 ρ α 
   have hker (k y) (hy : y ∈ Metric.closedBall (ε k • ν) (b k).rOut) :
       ∃ s, y = ε k • s ∧ dist s ν < r ∧ ‖y‖ ≤ R * ε k :=
     exists_smul_eq (hε k) hr (by rwa [Metric.mem_closedBall, hrO, dist_eq_norm] at hy)
+  have hmem (k z w) (hw : z - w ∈ Metric.closedBall (ε k • ν) (b k).rOut) :
+      ‖z - w - ε k • ν‖ ≤ ε k * r / 2 := by
+    rwa [Metric.mem_closedBall, hrO, dist_eq_norm] at hw
   have hgood (k z) (hz : z ∈ dom ρ) (hzp : dist z p < r) (w)
       (hw : z - w ∈ Metric.closedBall (ε k • ν) (b k).rOut) :
-      w ∈ dom ρ ∧ -ρ z ≤ C * -ρ w ∧ ε k ≤ C * -ρ w := by
-    obtain ⟨s, hs, hsν, -⟩ := hker k _ hw
-    have h1 := hin z (subset_closure hz) hzp s hsν (ε k) (hε k) (by linarith [hεe k])
-    have h2 : z - ε k • s = w := by rw [← hs, sub_sub_cancel]
-    rwa [h2] at h1
+      w ∈ dom ρ ∧ -ρ z ≤ C * -ρ w ∧ ε k ≤ C * -ρ w :=
+    mem_dom_of_mem_kernel hin hr (hε k) (by linarith [hεe k]) hz hzp (hmem k z w hw)
   have hbad (k z) (hzp : ¬dist z p < r) (w)
       (hw : z - w ∈ Metric.closedBall (ε k • ν) (b k).rOut) : r / 2 ≤ dist w p := by
-    obtain ⟨s, -, -, h1⟩ := hker k _ hw
-    have h2 := dist_triangle z w p
-    rw [dist_eq_norm z w] at h2
     have h3 : R * ε k ≤ R * e := mul_le_mul_of_nonneg_left (hεe k) hR.le
-    linarith [not_lt.1 hzp]
+    exact le_dist_of_mem_kernel hr (hε k) (by linarith) hzp (hmem k z w hw)
   obtain ⟨K, hK, hKle⟩ := exists_density_translate_le hρ hα hC.le hR.le
   have hbound (a : Form n) (ha : MemL2 ρ α a)
       (ha0 : ∀ z ∈ dom ρ, r / 2 ≤ dist z p → ∀ J, a J z = 0) (k) :=

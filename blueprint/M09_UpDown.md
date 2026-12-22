@@ -804,10 +804,6 @@ theorem dbarStar_apply {m : ℕ} (r : (Fin m → ℂ) → ℝ) (a : ℝ) (h : Fo
         gradVec r z j * conj (gradVec r z k) / bigB r z) * dz k (h (insert j J)) z +
       (a + m - (#J + 1)) / bigB r z * gradVec r z j * h (insert j J) z)
 
-theorem prop41_iii (hρ : IsDefining ρ) (f : Form n) (J : Finset (Fin (n + 1)))
-    {z : Fin (n + 1) → ℂ} (hz : z ∈ dom (rhoUp ρ)) :
-    lift (dbarStar ρ α f) J z = dbarStar (rhoUp ρ) (α - 1) (lift f) J z
-
 theorem isClosedL2_lift_iff (hρ : IsDefining ρ) (hα : 1 < α) :
     IsClosedL2 (rhoUp ρ) (α - 1) (lift f) ↔ IsClosedL2 ρ α f
 
