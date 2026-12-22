@@ -55,9 +55,8 @@ theorem integrable_fderiv_snoc (hφ : ContDiff ℝ ∞ φ) (hc : HasCompactSuppo
     (z : Fin n → ℂ) (v : Fin (n + 1) → ℂ) :
     Integrable fun w : ℂ ↦ fderiv ℝ φ (Fin.snoc z w) v := by
   obtain ⟨R, hR⟩ := exists_snoc_notMem hc
-  have h1 : Continuous fun w : ℂ ↦ (Fin.snoc z w : Fin (n + 1) → ℂ) := by
-    simpa only [Function.comp_def, snocL_apply] using
-      (snocL n).continuous.comp (Continuous.prodMk_right z)
+  have h1 : Continuous fun w : ℂ ↦ (Fin.snoc z w : Fin (n + 1) → ℂ) :=
+    continuous_const.finSnoc continuous_id
   refine Continuous.integrable_of_hasCompactSupport
     (((hφ.continuous_fderiv (by simp)).comp h1).clm_apply continuous_const) ?_
   refine HasCompactSupport.intro (isCompact_closedBall (0 : ℂ) R) fun w hw ↦ ?_
@@ -101,9 +100,8 @@ theorem fderiv_push (hφ : ContDiff ℝ ∞ φ) (hc : HasCompactSupport φ) (z v
     exact ((hφ.differentiable (by simp)) _).hasFDerivAt.comp z h4
   have h6 : ContinuousOn (fun w : ℂ ↦ fderiv ℝ (fun z : Fin n → ℂ ↦ φ (Fin.snoc z w)) z)
       (Metric.closedBall 0 R) := by
-    have h7 : Continuous fun w : ℂ ↦ (Fin.snoc z w : Fin (n + 1) → ℂ) := by
-      simpa only [Function.comp_def, snocL_apply] using
-        (snocL n).continuous.comp (Continuous.prodMk_right z)
+    have h7 : Continuous fun w : ℂ ↦ (Fin.snoc z w : Fin (n + 1) → ℂ) :=
+      continuous_const.finSnoc continuous_id
     simp only [fun w ↦ (h3 w).fderiv]
     exact (((hφ.continuous_fderiv (by simp)).comp h7).clm_comp continuous_const).continuousOn
   have h8 : ∫ w in Metric.closedBall (0 : ℂ) R, fderiv ℝ φ (Fin.snoc z w) (Fin.snoc v 0) =
@@ -192,8 +190,7 @@ theorem isTest_push (hφ : IsTest (dom (rhoUp ρ)) φ) : IsTest (dom ρ) (push �
   · by_contra h
     exact hz (h4 z h)
   · rintro _ ⟨x, hx, rfl⟩
-    have h : ρ (Fin.init x) + ‖x (Fin.last n)‖ ^ 2 < 0 := h3 hx
-    exact show ρ (Fin.init x) < 0 by nlinarith [sq_nonneg ‖x (Fin.last n)‖]
+    exact init_dom_of_mem (h3 hx)
 
 /-- `push` is onto the test functions. -/
 theorem exists_push_eq (hρ : IsDefining ρ) {ψ : (Fin n → ℂ) → ℂ} (hψ : IsTest (dom ρ) ψ) :

@@ -275,7 +275,7 @@ theorem opMB_ae (hρ : IsDefining ρ) (hF : MemL2B (rhoUp ρ) F) :
   obtain ⟨c, hc, h⟩ := exists_weight_eq hρ 1 hz
   simp only [density, h] at h1 ⊢
   have hc' : (c : ℂ) ≠ 0 := by exact_mod_cast hc.ne'
-  obtain ⟨h3, h4⟩ := formInner_mean_le (posDef_omegaMatrix_inv hρ hz) h2
+  obtain ⟨h3, h4⟩ := formInner_mean_le (posDef_omegaMatrix hρ hz).inv h2
     ((integrable_const_mul_iff hc'.isUnit _).1 h1)
   refine ⟨h3, ?_⟩
   have h5 : (opMB ρ F · z) = fun J ↦ ∫ τ, fibreForm ρ F z τ J ∂circleMeasure := rfl

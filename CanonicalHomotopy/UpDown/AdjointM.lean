@@ -117,11 +117,6 @@ theorem formInner_mean_le {G : Matrix (Fin n) (Fin n) ℂ} (hG : G.PosDef) {ν :
 
 /-! ## The norm of the fibre form -/
 
-/-- `Ω⁻¹` is positive definite in `D`. -/
-theorem posDef_omegaMatrix_inv (hρ : IsDefining ρ) {z : Fin n → ℂ} (hz : ρ z < 0) :
-    ((omegaMatrix ρ z)⁻¹).PosDef :=
-  (posDef_omegaMatrix hρ hz).inv
-
 /-- The square of the norm of `fibreForm` is at most that of `g`. -/
 theorem formInner_fibreForm_le (hρ : IsDefining ρ) (g : Form (n + 1)) {z : Fin n → ℂ}
     (hz : ρ z < 0) {τ : ℂ} (hτ : ‖τ‖ < 1) :
@@ -129,12 +124,10 @@ theorem formInner_fibreForm_le (hρ : IsDefining ρ) (g : Form (n + 1)) {z : Fin
       (formInner (omegaMatrix (rhoUp ρ) (Fin.snoc z ((√(-ρ z) : ℂ) * τ)))⁻¹
         (g · (Fin.snoc z ((√(-ρ z) : ℂ) * τ))) (g · (Fin.snoc z ((√(-ρ z) : ℂ) * τ)))).re := by
   set m : Form n := fun J _ ↦ fibreForm ρ g z τ J with hm
-  have hx : rhoUp ρ (Fin.snoc z ((√(-ρ z) : ℂ) * τ)) < 0 := by
-    rw [rhoUp_snoc_sqrt hz τ]
-    exact mul_neg_of_neg_of_pos hz (by nlinarith [norm_nonneg τ])
+  have hx := rhoUp_snoc_sqrt_neg hz hτ
   have h1 := formInner_lift_eq hρ m g hz hτ
   have h2 := formInner_lift_eq hρ m (lift m) hz hτ
-  have h3 := two_re_formInner_le (posDef_omegaMatrix_inv hρ.rhoUp hx)
+  have h3 := two_re_formInner_le ((posDef_omegaMatrix hρ.rhoUp hx).inv)
     (lift m · (Fin.snoc z ((√(-ρ z) : ℂ) * τ))) (g · (Fin.snoc z ((√(-ρ z) : ℂ) * τ)))
   rw [h1, h2, fibreForm_lift] at h3
   simp only [hm] at h3
@@ -177,8 +170,7 @@ theorem aestronglyMeasurable_density_prod (hρ : IsDefining ρ) {ν : Measure �
     (hw : ∀ J, AEStronglyMeasurable (fun p ↦ w p J) ((volume.restrict (dom ρ)).prod ν)) :
     AEStronglyMeasurable (fun p ↦ density ρ α (fun J _ ↦ v p J) (fun J _ ↦ w p J) p.1)
       ((volume.restrict (dom ρ)).prod ν) := by
-  have hD : MeasurableSet (dom ρ) :=
-    measurableSet_lt hρ.contDiff.continuous.measurable measurable_const
+  have hD : MeasurableSet (dom ρ) := measurableSet_dom hρ
   have hb : ∀ {a : (Fin n → ℂ) → ℂ}, ContinuousOn a (dom ρ) →
       AEStronglyMeasurable (fun p : (Fin n → ℂ) × ℂ ↦ a p.1) ((volume.restrict (dom ρ)).prod ν) :=
     fun ha ↦ (ha.aestronglyMeasurable hD).comp_fst
@@ -213,7 +205,7 @@ theorem exists_weight_eq (hρ : IsDefining ρ) (α : ℝ) {z : Fin n → ℂ} (h
 theorem norm_formInner_self (hρ : IsDefining ρ) {z : Fin n → ℂ} (hz : ρ z < 0)
     (v : Finset (Fin n) → ℂ) :
     ‖formInner (omegaMatrix ρ z)⁻¹ v v‖ = (formInner (omegaMatrix ρ z)⁻¹ v v).re := by
-  have h0 := formInner_self_nonneg (posDef_omegaMatrix_inv hρ hz).posSemidef v
+  have h0 := formInner_self_nonneg (posDef_omegaMatrix hρ hz).inv.posSemidef v
   simpa using congrArg Complex.re (Complex.norm_of_nonneg' h0)
 
 /-- Almost every point of `upProd` is in `D × 𝔻`. -/
@@ -255,8 +247,7 @@ theorem opM_ae (hρ : IsDefining ρ) (hα : 1 < α) (hg : MemL2 (rhoUp ρ) (α -
         ∫ τ, ‖density ρ α (fun J _ ↦ fibreForm ρ g z τ J)
           (fun J _ ↦ fibreForm ρ g z τ J) z‖ ∂diskMeasure α := by
   have := isProbabilityMeasure_diskMeasure hα
-  have hD : MeasurableSet (dom ρ) :=
-    measurableSet_lt hρ.contDiff.continuous.measurable measurable_const
+  have hD : MeasurableSet (dom ρ) := measurableSet_dom hρ
   have h1 := (integrable_density_fibreForm hρ hα hg).prod_right_ae
   have h2 : ∀ᵐ z ∂volume.restrict (dom ρ), ∀ J,
       AEStronglyMeasurable (fun τ ↦ fibreForm ρ g z τ J) (diskMeasure α) :=
@@ -266,7 +257,7 @@ theorem opM_ae (hρ : IsDefining ρ) (hα : 1 < α) (hg : MemL2 (rhoUp ρ) (α -
   obtain ⟨c, hc, h⟩ := exists_weight_eq hρ α hz
   simp only [density, h] at h1 ⊢
   have hc' : (c : ℂ) ≠ 0 := by exact_mod_cast hc.ne'
-  obtain ⟨h3, h4⟩ := formInner_mean_le (posDef_omegaMatrix_inv hρ hz) h2
+  obtain ⟨h3, h4⟩ := formInner_mean_le (posDef_omegaMatrix hρ hz).inv h2
     ((integrable_const_mul_iff hc'.isUnit _).1 h1)
   refine ⟨h3, ?_⟩
   have h5 : (opM ρ α g · z) = fun J ↦ ∫ τ, fibreForm ρ g z τ J ∂diskMeasure α :=
@@ -290,8 +281,7 @@ theorem ip_lift_eq_ip_opM (hρ : IsDefining ρ) (hα : 1 < α) (hf : MemL2 ρ α
     (hg : MemL2 (rhoUp ρ) (α - 1) g) :
     ip (rhoUp ρ) (α - 1) (lift f) g = ip ρ α f (opM ρ α g) := by
   have := isProbabilityMeasure_diskMeasure hα
-  have hD : MeasurableSet (dom ρ) :=
-    measurableSet_lt hρ.contDiff.continuous.measurable measurable_const
+  have hD : MeasurableSet (dom ρ) := measurableSet_dom hρ
   have hi := (integrableOn_domUp hρ.contDiff.continuous.measurable hα
     (H := fun p ↦ density ρ α f (fun J _ ↦ fibreForm ρ g p.1 p.2 J) p.1)
     fun z τ hz hτ ↦ density_rhoUp_lift hρ f g hz hτ).1

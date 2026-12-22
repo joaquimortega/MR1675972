@@ -673,9 +673,6 @@ theorem formInner_mean_le {G : Matrix (Fin n) (Fin n) ℂ} (hG : G.PosDef) {ν :
       (formInner G (fun J ↦ ∫ τ, m τ J ∂ν) (fun J ↦ ∫ τ, m τ J ∂ν)).re ≤
         ∫ τ, (formInner G (m τ) (m τ)).re ∂ν
 
-theorem posDef_omegaMatrix_inv (hρ : IsDefining ρ) {z : Fin n → ℂ} (hz : ρ z < 0) :
-    ((omegaMatrix ρ z)⁻¹).PosDef
-
 theorem formInner_fibreForm_le (hρ : IsDefining ρ) (g : Form (n + 1)) {z : Fin n → ℂ}
     (hz : ρ z < 0) {τ : ℂ} (hτ : ‖τ‖ < 1) :
     (formInner (omegaMatrix ρ z)⁻¹ (fibreForm ρ g z τ) (fibreForm ρ g z τ)).re ≤
