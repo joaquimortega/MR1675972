@@ -1046,3 +1046,13 @@ theorem prop42_smooth (hρ : IsDefining ρ) (f : Form n) :
     (∃ F, SmoothUpTo ρ F ∧ ∀ J, F J =ᵐ[volume.restrict (dom ρ)] f J) ↔
       ∃ G, IsSmoothB (rhoUp ρ) G ∧ TangEq (rhoUp ρ) G (lift f)
 ```
+
+## Implementation notes
+
+**Fibre, Weak** (T5, T6). The written proofs go through; no statement had to be changed.
+* `IsWeakDbar.integral_mul_eq`: no integral over `{ε < t < 2ε}`. `exists_step` bounds `|s χ'(s)|`, so the error term is at most `C ‖k‖` and tends to `0` pointwise: one dominated convergence.
+* `ipB_lift_eq_ip_opMB` takes the integrability of `density ρ 1 f (fibreForm …)` from `MemL2B.integrable_densityB` (Space).
+* `exists_sq_norm_le_density` uses `exists_sq_norm_le_formInner` (Space).
+* `isWeakDbar_opMB`: Fubini by `ξ = t (ξ/t)`, `ξ/t` a test function, for `ξ = ψ, ∂̄_jψ`; no compactness argument on `supp ψ × S¹`.
+* The circle means are differentiated by a private lemma for `∫ G p τ dτ` (induction on the order); `∫ ∂_θ = 0` comes from the rotation invariance of `dτ`.
+* `Weak` also imports `UpDown.FibreIntegral` (`snocL`, `single_castSucc_eq_snoc`).
