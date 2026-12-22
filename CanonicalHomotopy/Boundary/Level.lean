@@ -38,6 +38,30 @@ theorem sum_wedge_wedge_eq_zero {V : Fin n → Fin n → Finset (Fin n) → ℂ}
   refine Finset.sum_congr rfl fun k _ ↦ ?_
   rw [wedge_wedge, hV k j]
 
+/-! ## The defining function -/
+
+/-- The coefficients of `∂̄ρ` are smooth. -/
+theorem contDiff_dbarRho (hρ : IsDefining ρ) (j : Fin n) :
+    ContDiff ℝ ∞ fun z ↦ dbarRho ρ z j :=
+  contDiff_iff_contDiffAt.2 fun _ ↦
+    contDiffAt_dbarRho (m := ∞) hρ.contDiff.contDiffAt le_rfl j
+
+/-- Lebesgue measure on `D` is finite. -/
+theorem isFiniteMeasure_restrict_dom (hρ : IsDefining ρ) :
+    IsFiniteMeasure (volume.restrict (dom ρ)) :=
+  ⟨by rw [Measure.restrict_apply_univ]; exact volume_dom_lt_top hρ⟩
+
+theorem ofReal_sqrt_neg_rho_ne_zero {z : Fin n → ℂ} (hz : ρ z < 0) : (√(-ρ z) : ℂ) ≠ 0 := by
+  exact_mod_cast (Real.sqrt_pos.2 (neg_pos.2 hz)).ne'
+
+/-- The point `(0, c)` of `ℂⁿ × ℂ` is `c` times the last basis vector. -/
+theorem snoc_zero_eq_single (c : ℂ) :
+    (Fin.snoc (0 : Fin n → ℂ) c : Fin (n + 1) → ℂ) = Pi.single (Fin.last n) c := by
+  ext i
+  refine Fin.lastCases ?_ (fun j ↦ ?_) i
+  · simp
+  · simp [Fin.castSucc_ne_last]
+
 /-! ## The circle -/
 
 theorem measurable_exp_mul_I : Measurable fun θ : ℝ ↦ Complex.exp (θ * Complex.I) := by
@@ -105,7 +129,7 @@ theorem measurePreserving_mul_circleMeasure {c : ℂ} (hc : ‖c‖ = 1) :
 
 /-- Integrals over circles depend continuously on parameters. -/
 theorem continuous_integral_circleMeasure {X E : Type*} [TopologicalSpace X]
-    [FirstCountableTopology X] [NormedAddCommGroup E] [NormedSpace ℝ E] {F : X → ℂ → E}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] {F : X → ℂ → E}
     (hF : Continuous (Function.uncurry F)) : Continuous fun x ↦ ∫ τ, F x τ ∂circleMeasure := by
   have h (x) : ∫ τ, F x τ ∂circleMeasure = (1 / (2 * Real.pi)) •
       ∫ θ in (-Real.pi)..Real.pi, F x (Complex.exp (θ * Complex.I)) := by
@@ -148,6 +172,36 @@ theorem integral_eq_integral_Ioi_circleMeasure {F : ℂ → ℝ} (hF : Integrabl
   norm_num
   field_simp
   simp only [mul_comm]
+
+/-- A continuous function is integrable on the circle. -/
+theorem integrable_circleMeasure {E : Type*} [NormedAddCommGroup E] {g : ℂ → E}
+    (hg : Continuous g) : Integrable g circleMeasure := by
+  obtain ⟨C, hC⟩ := (isCompact_sphere (0 : ℂ) 1).exists_bound_of_continuousOn hg.continuousOn
+  have hm : AEStronglyMeasurable g circleMeasure := by
+    have h : AEStronglyMeasurable g (circleMeasure.restrict (Metric.sphere (0 : ℂ) 1)) :=
+      hg.continuousOn.aestronglyMeasurable_of_isCompact (isCompact_sphere _ _)
+        Metric.isClosed_sphere.measurableSet
+    rwa [Measure.restrict_eq_self_of_ae_mem
+      (ae_norm_circleMeasure.mono fun τ hτ ↦ by simpa using hτ)] at h
+  exact Integrable.of_bound hm C (ae_norm_circleMeasure.mono fun τ hτ ↦ hC τ (by simpa using hτ))
+
+/-- The moments of the circle. -/
+theorem integral_zpow_circleMeasure (k : ℤ) :
+    ∫ τ, τ ^ k ∂circleMeasure = if k = 0 then 1 else 0 := by
+  split_ifs with hk
+  · simp [hk]
+  · set c : ℂ := Complex.exp ((Real.pi / k : ℝ) * Complex.I) with hc
+    have hck : c ^ k = -1 := by
+      rw [hc, ← Complex.exp_intCast_mul]
+      have hk' : (k : ℂ) ≠ 0 := by exact_mod_cast hk
+      rw [show (k : ℂ) * (((Real.pi / k : ℝ) : ℂ) * Complex.I) = Real.pi * Complex.I by
+        push_cast; field_simp, Complex.exp_pi_mul_I]
+    have hinj : MeasurableEmbedding fun τ : ℂ ↦ c * τ :=
+      (measurableEmbedding_mulLeft₀ (Complex.exp_ne_zero _))
+    have h := (measurePreserving_mul_circleMeasure (c := c)
+      (Complex.norm_exp_ofReal_mul_I _)).integral_comp hinj fun τ ↦ τ ^ k
+    simp_rw [mul_zpow, hck, neg_one_mul, integral_neg] at h
+    exact self_eq_neg.1 h.symm
 
 /-! ## Generalities on `bdryMeasure` -/
 

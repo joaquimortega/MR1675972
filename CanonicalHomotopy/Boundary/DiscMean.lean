@@ -24,24 +24,7 @@ namespace CH
 
 variable {n : ℕ} {ρ : (Fin n → ℂ) → ℝ}
 
-/-! ## Moments of the circle -/
-
-theorem integral_zpow_circleMeasure (k : ℤ) :
-    ∫ τ, τ ^ k ∂circleMeasure = if k = 0 then 1 else 0 := by
-  split_ifs with hk
-  · simp [hk]
-  · set c : ℂ := Complex.exp ((Real.pi / k : ℝ) * Complex.I) with hc
-    have hck : c ^ k = -1 := by
-      rw [hc, ← Complex.exp_intCast_mul]
-      have hk' : (k : ℂ) ≠ 0 := by exact_mod_cast hk
-      rw [show (k : ℂ) * (((Real.pi / k : ℝ) : ℂ) * Complex.I) = Real.pi * Complex.I by
-        push_cast; field_simp, Complex.exp_pi_mul_I]
-    have hinj : MeasurableEmbedding fun τ : ℂ ↦ c * τ :=
-      (measurableEmbedding_mulLeft₀ (Complex.exp_ne_zero _))
-    have h := (measurePreserving_mul_circleMeasure (c := c)
-      (Complex.norm_exp_ofReal_mul_I _)).integral_comp hinj fun τ ↦ τ ^ k
-    simp_rw [mul_zpow, hck, neg_one_mul, integral_neg] at h
-    exact self_eq_neg.1 h.symm
+/-! ## Integrability on `[0,1] × S¹` -/
 
 /-- A continuous function on `[0,1] × S¹` is integrable. -/
 theorem integrable_prod_circle {κ : Measure ℝ} [IsFiniteMeasure κ]

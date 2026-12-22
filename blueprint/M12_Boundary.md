@@ -1038,17 +1038,17 @@ theorem prop42_smooth (hρ : IsDefining ρ) (f : Form n) :
 
 ### `Existence` and `Limit` (T1, T2; section 15 is unchanged)
 
-* One limit lemma serves both integrations by parts, `level_integral_mul`: continuous `k_m`, zero near `(-∞,0]`, with `0 ≤ k_m ≤ K` and `k_m → K` on `(0,∞)`. It gives
+* One limit lemma serves both integrations by parts, `integral_comp_rho_mul_of_tendsto`: continuous `k_m`, zero near `(-∞,0]`, with `0 ≤ k_m ≤ K` and `k_m → K` on `(0,∞)`. It gives
   `integral_shell_mul` (`K = ε⁻¹ 1_{(0,ε)}`, `k_m = ε⁻¹ max 0 (min 1 (min ((m+1)s-1) ((m+1)(ε-s))))`) and `integral_rpow_mul` (`K = αt^{α-1}`, `k_m = α·powCut α m`).
 * `exists_isLevelMeasure`: the case ∂D = ∅ is not separate. A compact `L ⊂ (∂D)ᶜ` is put in the interior of a compact `L' ⊂ (∂D)ᶜ` (`exists_compact_between`), and the Urysohn
   function is 1 on `L` and 0 off `L'`; no distance to ∂D is used. `σ((∂D)ᶜ) = 0` and finiteness follow from the regularity of `RealRMK.rieszMeasure`.
 * `exists_volume_shell_le`, `exists_mul_integral_rpow_le`: no case distinction; integrate `c ≤ |a|²+t` over the shell, resp. `c t^{α-1} ≤ t^{α-1}|a|² + t^α`.
 * `tendsto_mul_integral_rpow`, smooth `H`: `∫(H - Σψ_ja_j) dσ₀ = 0` follows from the level property (the shell integrals vanish for small ε), not from continuity up to ∂D.
-* Public helpers for the other files: `level_integrable_bdryMeasure`, `level_tendsto_shell` (complex `F`).
+* Public helpers for the other files: `integrable_bdryMeasure_of_continuous`, `tendsto_shell_bdryMeasure` (complex `F`).
 ## Implementation notes (`Space.lean`, `Hilbert.lean`)
 
 Sections 5 and 6 are proved as written, up to the following.
-* `MemL2B.degPart` uses `space_memL2B_iff` (`MemL2B ρ f` iff every `(∂̄ρ ∧ f)_K` is in `L²(σ₀)`),
+* `MemL2B.degPart` uses `memL2B_iff_memLp_tang` (`MemL2B ρ f` iff every `(∂̄ρ ∧ f)_K` is in `L²(σ₀)`),
   not the block decomposition of the Gram matrix.
 * `homotopyB`: instead of showing first that `p` and `s` are pure, the proof runs with
   `degPart 0 p` and `degPart (n-1) s`, which are again a `P_b` and an `S_b`, and returns by
@@ -1056,9 +1056,9 @@ Sections 5 and 6 are proved as written, up to the following.
 * `exists_projB`: Cauchy–Schwarz and the triangle inequality come from a local
   `PreInnerProductSpace.Core`; the minimization is done by hand, as Mathlib's projection theorem
   needs a normed space.
-* Public helpers, for other files: `space_aestronglyMeasurable`, `space_memLp_top`, `space_coeff`,
-  `space_densityB_eq_sum`, `space_continuousOn_coeff`, `space_exists_norm_densityB_le`,
-  `space_integrable_densityB`, `space_memL2B_iff`, `space_isAdjointDbarB_zero_iff`.
+* Public helpers, for other files: `aestronglyMeasurable_bdryMeasure_of_continuousOn`, `memLp_top_bdryMeasure`, `densityBCoeff`,
+  `densityB_eq_sum`, `continuousOn_densityBCoeff`, `exists_norm_densityB_le_norm_tang`,
+  `integrable_densityB_of_memLp`, `memL2B_iff_memLp_tang`, `isAdjointDbarB_zero_iff`.
 **Fibre, Weak** (T5, T6). The written proofs go through; no statement had to be changed.
 * `IsWeakDbar.integral_mul_eq`: no integral over `{ε < t < 2ε}`. `exists_step` bounds `|s χ'(s)|`, so the error term is at most `C ‖k‖` and tends to `0` pointwise: one dominated convergence.
 * `ipB_lift_eq_ip_opMB` takes the integrability of `density ρ 1 f (fibreForm …)` from `MemL2B.integrable_densityB` (Space).
