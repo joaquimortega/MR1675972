@@ -203,7 +203,8 @@ theorem IsProj.norm_sub_polyProj_le (hα : 0 < α) (h : IsProj (rhoBall n) α f 
       (ip (rhoBall n) α (f - p) (f - p)).re :=
   (h.sub_ball hα (isProj_polyProj hα hp)).norm_le_ball hα
 
-/-- `∂̄` is solvable in `L²_α` of the ball, for every `α > 0` (Theorem 2.2, weak form). -/
+/-- `∂̄` is solvable in `L²_α` of the ball, for every `α > 0` (Theorem 2.2, weak form).
+It is a case of `solvable`; the proof here is a different one, with the explicit gap `α`. -/
 theorem solvable_ball (hα : 0 < α) : Solvable (rhoBall n) α := by
   have hρ := isDefining_rhoBall n
   intro q f hd hf

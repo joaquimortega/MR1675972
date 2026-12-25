@@ -165,7 +165,7 @@ u_q of degree q satisfies ∂̄u_q = f_{q+1} = f (`IsWeakDbar.degPart`, `degPart
 ## 4. NOTEBOOK candidates
 
 * p. 250, Thm 2.2, simplification: solvability in L²_α of the ball for every α > 0 from the density of polynomials and the spectral gap, with
-  ‖K_αf‖²_α ≤ ‖f‖²_α/α. The estimate (2.3) itself (‖f‖_{α+1} on the right-hand side) is not proved here.
+  ‖K_αf‖²_α ≤ ‖f‖²_α/α. The estimate (2.3) itself (‖f‖_{α+1} on the right-hand side) is not proved in this module; it is `theorem22` (M14).
 
 ## 5. Lean statements
 

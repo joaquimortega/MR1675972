@@ -335,26 +335,33 @@ theorem MemL2.wedge_bounded (hρ : IsDefining ρ) (hu : MemL2 ρ α u) {b : Fin 
     _ = K * M * (c * model ρ α z (u · z)) := by ring
     _ ≤ K * M * ‖density ρ α u u z‖ := mul_le_mul_of_nonneg_left h2 (mul_nonneg hK.le hM)
 
-/-- The Leibniz rule for the weak `∂̄`. -/
-theorem IsWeakDbar.smooth_mul (hD : IsOpen D) (h : IsWeakDbar D u v)
+/-- The Leibniz rule for the weak `∂̄` and a function that is smooth on `D` only. -/
+theorem IsWeakDbar.contDiffOn_mul (hD : IsOpen D) (h : IsWeakDbar D u v)
     (hu : ∀ J, LocallyIntegrableOn (u J) D) (hv : ∀ J, LocallyIntegrableOn (v J) D)
-    {ζ : (Fin n → ℂ) → ℂ} (hζ : ContDiff ℝ ∞ ζ) :
+    {ζ : (Fin n → ℂ) → ℂ} (hζ : ContDiffOn ℝ ∞ ζ D) :
     IsWeakDbar D (fun J z ↦ ζ z * u J z)
       (fun J z ↦ ζ z * v J z + wedge (dzbar · ζ z) (u · z) J) := by
   intro φ hφ J
-  have hφζ : IsTest D fun z ↦ ζ z * φ z := hφ.mul_contDiffOn hD hζ.contDiffOn
+  have hφζ : IsTest D fun z ↦ ζ z * φ z := hφ.mul_contDiffOn hD hζ
   have hφj (j : Fin n) : IsTest D fun z ↦ dzbar j ζ z * φ z :=
-    hφ.mul_contDiffOn hD (contDiff_dzbar hζ le_rfl).contDiffOn
+    hφ.mul_contDiffOn hD (contDiffOn_dzbar hD hζ (by simp))
   have hφj' (j : Fin n) : IsTest D fun z ↦ ζ z * dzbar j φ z :=
-    (hφ.dzbar j).mul_contDiffOn hD hζ.contDiffOn
-  have hd (j : Fin n) (z) : dzbar j (fun z ↦ ζ z * φ z) z =
-      dzbar j ζ z * φ z + ζ z * dzbar j φ z :=
-    dzbar_mul (hζ.differentiable (by simp) z) (hφ.1.differentiable (by simp) z)
+    (hφ.dzbar j).mul_contDiffOn hD hζ
+  have hd (j : Fin n) : EqOn (dzbar j fun z ↦ ζ z * φ z)
+      (fun z ↦ dzbar j ζ z * φ z + ζ z * dzbar j φ z) D := fun z hz ↦
+    dzbar_mul ((hζ.contDiffAt (hD.mem_nhds hz)).differentiableAt (by simp))
+      (hφ.1.differentiable (by simp) z)
   have i1 := integrableOn_mul_isTest hD (hv J) hφζ
   have i2 (j : Fin n) (K) := integrableOn_mul_isTest hD (hu K) (hφj j)
   have i3 (j : Fin n) (K) := integrableOn_mul_isTest hD (hu K) (hφj' j)
   have h1 := h _ hφζ J
-  simp only [hd, mul_add] at h1
+  have hd' (j : Fin n) : ∫ z in D, u (J.erase j) z * dzbar j (fun z ↦ ζ z * φ z) z =
+      (∫ z in D, u (J.erase j) z * (dzbar j ζ z * φ z)) +
+        ∫ z in D, u (J.erase j) z * (ζ z * dzbar j φ z) := by
+    rw [← integral_add (i2 j _) (i3 j _)]
+    refine setIntegral_congr_fun hD.measurableSet fun z hz ↦ ?_
+    simp only [hd j hz, mul_add]
+  simp only [hd'] at h1
   have e : ∀ z, (ζ z * v J z + wedge (dzbar · ζ z) (u · z) J) * φ z = v J z * (ζ z * φ z) +
       ∑ j ∈ J, sgn j J * (u (J.erase j) z * (dzbar j ζ z * φ z)) := by
     intro z
@@ -368,7 +375,6 @@ theorem IsWeakDbar.smooth_mul (hD : IsOpen D) (h : IsWeakDbar D u v)
   simp only [integral_const_mul]
   rw [← sum_neg_distrib, ← sum_neg_distrib, ← sum_add_distrib, ← sum_sub_distrib]
   refine sum_eq_zero fun j _ ↦ ?_
-  rw [integral_add (i2 j _) (i3 j _)]
   have e2 : ∫ z in D, ζ z * u (J.erase j) z * dzbar j φ z =
       ∫ z in D, u (J.erase j) z * (ζ z * dzbar j φ z) :=
     integral_congr_ae (Filter.Eventually.of_forall fun z ↦ by ring)

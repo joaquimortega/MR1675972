@@ -8,9 +8,10 @@ module
 public import CanonicalHomotopy.Boundary.Space
 
 /-!
-# Existence of `P_b`, `S_b` and `K_b`
+# Existence of `P_b` and `S_b`
 
-The space `L²_b(∂D)` is complete; see `blueprint/M12_Boundary.md`, section 6.
+The space `L²_b(∂D)` is complete; see `blueprint/M12_Boundary.md`, section 6. The existence of `K_b`
+is in `Boundary/Homotopy.lean`.
 -/
 
 @[expose] public noncomputable section
@@ -26,7 +27,7 @@ variable {n : ℕ} {ρ : (Fin n → ℂ) → ℝ} {f g h u v p : Form n}
 /-! ## The norm of `L²_b` -/
 
 /-- `(h, h)_b` is the integral of the norm of the integrand. -/
-private theorem hilbert_re_ipB (hρ : IsDefining ρ) (h : Form n) :
+theorem re_ipB_self (hρ : IsDefining ρ) (h : Form n) :
     (ipB ρ h h).re = ((n - 1).factorial : ℝ) / (2 ^ n * Real.pi ^ n) *
       ∫ x, ‖densityB ρ h h x‖ ∂bdryMeasure ρ := by
   have h1 := densityB_self_ae_eq_norm hρ h
@@ -34,7 +35,7 @@ private theorem hilbert_re_ipB (hρ : IsDefining ρ) (h : Form n) :
     Complex.ofReal_re]
 
 private theorem hilbert_nonneg (hρ : IsDefining ρ) (h : Form n) : 0 ≤ (ipB ρ h h).re := by
-  rw [hilbert_re_ipB hρ]
+  rw [re_ipB_self hρ]
   exact mul_nonneg (ipB_const_pos n).le (integral_nonneg fun _ ↦ norm_nonneg _)
 
 private theorem hilbert_memLp (hρ : IsDefining ρ) (hf : MemL2B ρ f) :
@@ -42,7 +43,7 @@ private theorem hilbert_memLp (hρ : IsDefining ρ) (hf : MemL2B ρ f) :
   MemLp.of_eval fun K ↦ hf.memLp_tang hρ K
 
 /-- The norm of `L²_b` and the `L²` norm of `∂̄ρ ∧ h` are equivalent. -/
-private theorem hilbert_equiv (hρ : IsDefining ρ) :
+theorem exists_re_ipB_equiv (hρ : IsDefining ρ) :
     ∃ A B : ℝ, 0 ≤ A ∧ 0 ≤ B ∧ ∀ h : Form n, MemL2B ρ h →
       ∫ x, ‖tang ρ h x‖ ^ 2 ∂bdryMeasure ρ ≤ A * (ipB ρ h h).re ∧
         (ipB ρ h h).re ≤ B * ∫ x, ‖tang ρ h x‖ ^ 2 ∂bdryMeasure ρ := by
@@ -54,7 +55,7 @@ private theorem hilbert_equiv (hρ : IsDefining ρ) :
     fun h hh ↦ ?_⟩
   have hi := (memLp_two_iff_integrable_sq_norm (hilbert_memLp hρ hh).aestronglyMeasurable).1
     (hilbert_memLp hρ hh)
-  rw [hilbert_re_ipB hρ, ← hc]
+  rw [re_ipB_self hρ, ← hc]
   constructor
   · rw [← mul_assoc, div_mul_cancel₀ _ hc0.ne', ← integral_const_mul]
     refine integral_mono_ae hi (hh.integrable.norm.const_mul _) ?_
@@ -72,7 +73,7 @@ private theorem hilbert_equiv (hρ : IsDefining ρ) :
     exact hC' x (frontier_subset_closure hx) h h
 
 /-- The squared norm of a class in `L²`. -/
-private theorem hilbert_norm_toLp_sq {α E : Type*} [MeasurableSpace α] {μ : Measure α}
+theorem norm_toLp_sq {α E : Type*} [MeasurableSpace α] {μ : Measure α}
     [NormedAddCommGroup E] {G : α → E} (hG : MemLp G 2 μ) :
     ‖hG.toLp G‖ ^ 2 = ∫ x, ‖G x‖ ^ 2 ∂μ := by
   have h0 : 0 ≤ ∫ x, ‖G x‖ ^ 2 ∂μ := integral_nonneg fun _ ↦ by positivity
@@ -104,12 +105,12 @@ private theorem exists_tang_ae_eq (hρ : IsDefining ρ)
 theorem exists_tendsto_ipB (hρ : IsDefining ρ) {F : ℕ → Form n} (hF : ∀ k, MemL2B ρ (F k))
     (hc : ∀ ε > 0, ∃ N, ∀ k ≥ N, ∀ l ≥ N, (ipB ρ (F k - F l) (F k - F l)).re < ε) :
     ∃ f, MemL2B ρ f ∧ Tendsto (fun k ↦ (ipB ρ (F k - f) (F k - f)).re) atTop (𝓝 0) := by
-  obtain ⟨A, B, hA, -, hAB⟩ := hilbert_equiv hρ
+  obtain ⟨A, B, hA, -, hAB⟩ := exists_re_ipB_equiv hρ
   have hm (k) := hilbert_memLp hρ (hF k)
   set G : ℕ → Lp (Finset (Fin n) → ℂ) 2 (bdryMeasure ρ) := fun k ↦ (hm k).toLp _ with hG
   have hdist (k l) : dist (G k) (G l) ^ 2 =
       ∫ x, ‖tang ρ (F k - F l) x‖ ^ 2 ∂bdryMeasure ρ := by
-    rw [dist_eq_norm, hG, ← MemLp.toLp_sub, hilbert_norm_toLp_sq]
+    rw [dist_eq_norm, hG, ← MemLp.toLp_sub, norm_toLp_sq]
     simp only [Pi.sub_apply, tang_sub]
   have hcau : CauchySeq G := by
     refine Metric.cauchySeq_iff.2 fun ε hε ↦ ?_
@@ -151,7 +152,7 @@ theorem exists_tendsto_ipB (hρ : IsDefining ρ) {F : ℕ → Form n} (hF : ∀ 
     filter_upwards [Lp.coeFn_sub (G k) V, (hm k).coeFn_toLp,
       (hilbert_memLp hρ ((hF k).sub hρ hfm)).coeFn_toLp, htf] with x h1 h2 h3 h4
     rw [h1, h3, Pi.sub_apply, hG, h2, tang_sub, h4]
-  rw [dist_eq_norm, e, hilbert_norm_toLp_sq]
+  rw [dist_eq_norm, e, norm_toLp_sq]
 
 /-! ## Orthogonal projections -/
 
@@ -326,7 +327,7 @@ theorem exists_projB (hρ : IsDefining ρ) {P : Form n → Prop} (hP : ∀ f, P 
 private theorem hilbert_tendsto_L1 (hρ : IsDefining ρ) {H : ℕ → Form n}
     (hH : ∀ k, MemL2B ρ (H k)) (h : Tendsto (fun k ↦ (ipB ρ (H k) (H k)).re) atTop (𝓝 0)) :
     Tendsto (fun k ↦ ∫ x, ‖tang ρ (H k) x‖ ∂bdryMeasure ρ) atTop (𝓝 0) := by
-  obtain ⟨A, B, -, -, hAB⟩ := hilbert_equiv hρ
+  obtain ⟨A, B, -, -, hAB⟩ := exists_re_ipB_equiv hρ
   have h2 : Tendsto (fun k ↦ ∫ x, ‖tang ρ (H k) x‖ ^ 2 ∂bdryMeasure ρ) atTop (𝓝 0) := by
     refine squeeze_zero (fun k ↦ integral_nonneg fun _ ↦ by positivity)
       (fun k ↦ (hAB _ (hH k)).1) ?_
@@ -450,16 +451,5 @@ theorem exists_isSzegoB (hρ : IsDefining ρ) (hf : MemL2B ρ f) : ∃ s, IsSzeg
   obtain ⟨s, hs, h⟩ := exists_projB hρ (P := fun s ↦ IsAdjointDbarB ρ s 0) (fun _ h ↦ h.1)
     h0 hadd hsmul hcl hf
   exact ⟨s, hf, hs, h⟩
-
-/-- The operator `K_b` is defined on `L²_b`, if the range of `∂̄_b` is `(Ker ∂̄*_b)^⊥`. -/
-theorem exists_isCanonicalB (hρ : IsDefining ρ) (hs : SolvableB ρ) (hf : MemL2B ρ f) :
-    ∃ u, IsCanonicalB ρ f u := by
-  obtain ⟨s, -, hsa, hso⟩ := exists_isSzegoB hρ hf
-  have hfs := hf.sub hρ hsa.1
-  obtain ⟨u, hu, huf⟩ := hs.1 (f - s) hfs hso
-  obtain ⟨p, -, hp, hup⟩ := exists_isProjB hρ hu
-  refine ⟨u - p, hf, hup, s, hsa, ?_⟩
-  have h := huf.sub hρ hp.2 hu hfs hp.1 MemL2B.zero
-  rwa [sub_zero] at h
 
 end CH

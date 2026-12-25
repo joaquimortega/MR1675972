@@ -7,10 +7,10 @@ pages 2–28). TeX preprint `literature/mats2.tex` differs from the print (secti
 | Paper | Status here |
 |---|---|
 | Lemma 2.1; Props 3.1, 3.2, 3.4, 3.6 (contains 3.3), 3.7, (3.6); Prop 4.1 (α>1); Thm 4.3 (α>1); Prop 5.4 | general strictly pseudoconvex D = {ρ<0} |
-| Thm 2.2 | cited in the paper. General D: its weak form is the *hypothesis* `Solvable ρ α` (never an axiom). Ball: `solvable_ball`, **proved** for all α>0. The estimate (2.3) is not proved, not even in the ball |
+| Thm 2.2 | cited in the paper. **Proved** (M14) for general D and all α>0 with the estimate (2.3), for f with ‖f‖_{α+1} < ∞ (`theorem22`; weak form `solvable`). The claim for f only in L²_loc is not covered. Ball: `solvable_ball`, by a different proof; it gives `‖K_α‖² ≤ 1/α` (`IsCanonical.norm_le`) |
 | Lemma 3.5 | false as printed (N-26), not formalized; Prop 3.4 is proved without it |
 | Thm 5.1, 5.2, 6.1, Prop 6.2, Thm 6.3 | ball, all α>0, **unconditional**: the paper's "well-known" input (5.5) is not used |
-| boundary complex: (f,g)_b as the limit of (f,g)_α, ∂̄_b, P_b, S_b, K_b, homotopy relation (p. 250–251); Prop 4.1 and Thm 4.3 for α = 1; Prop 4.2 | general D (M12). Existence of K_b and the homotopy relation under the *hypothesis* `SolvableB ρ`, which the paper quotes from [13]. Prop 4.2 is proved for every D and n; the paper treats the disc |
+| boundary complex: (f,g)_b as the limit of (f,g)_α, ∂̄_b, P_b, S_b, K_b, homotopy relation (p. 250–251); Prop 4.1 and Thm 4.3 for α = 1; Prop 4.2 | general D (M12). Existence of K_b and the homotopy relation use the solvability of ∂̄_b, which the paper quotes from [13] and which is **proved** (M15, `solvableB`). Prop 4.2 is proved for every D and n; the paper treats the disc |
 | Prop 6.4, (6.6)–(6.9) | only sketched in the paper. Proved (M13) for forms smooth up to the boundary, with explicit ranges of α and corrected exponents and measures (N-108, N-109) |
 | ∂̄*_b as Prop 3.1 at α = 0 (p. 251); boundary analogues of Props 3.3, 3.4, 3.7, (3.6) (p. 254); K_α → K_b (p. 248); the remark on invariant (0,n)-forms (p. 258) | not formalized |
 | Henkin–Skoda estimate for closed forms or currents that are not smooth up to the boundary (p. 270) | not formalized; `proposition64_boundary` gives it for smooth forms |
@@ -20,10 +20,10 @@ pages 2–28). TeX preprint `literature/mats2.tex` differs from the print (secti
 | pp. 267–268: orthogonality of Π_α, M_α for real forms, other operators K̄_αK_β | not stated |
 α = 0 in Thms 5.1, 5.2 is not meaningful as printed (Γ(α), pole at q = n-1): stated for α > 0.
 §§2–5: (0,q)-forms, all degrees together (`Form n`); (p,q)-forms only in §6, `K_α` acting on coefficients of dζ^I.
-Definitions: `Defs.lean` (frozen). Main statements: `comparator/statements.lean` (generated from the modules). Namespace `CH`.
+Definitions: `Defs.lean` (frozen). Main statements: the list in `comparator/challenge.json`; `CHChallenge.lean` is generated from the modules. Namespace `CH`.
 
 ## 2. Route
-This section is the plan made before the implementation. The proofs in Lean differ from it in these points; the module documents M01–M13 describe the proofs as they are.
+This section is the plan made before the implementation. The proofs in Lean differ from it in these points; the module documents M01–M15 describe the proofs as they are.
 * Prop 3.4 (M02): the pair (u, ∂̄u) is shifted inward and mollified, then weak convergence and a plain cutoff are enough; no logarithmic cutoff.
 * M04: adjointness on polynomials comes from Prop 3.6, not from moments; the spectral gap is α.
 * M06: only the diagonal fields z_j∂_j − z̄_j∂̄_j are used in (R2); (R3) is not needed; Hardy only for s ≥ 2; the limit in (R5) is taken in the identities f = □_αv + h.
@@ -103,7 +103,7 @@ Numerics (`scratch/numerics`, local): (5.2), (5.3) as in `Defs.lean` agree with 
 |---|---|---|---|---|
 | M01 | Fibre | wedge/contract algebra, `formInner` (positivity, adjointness, frames, tensor in dimension), `lemma21_*`, (4.1), (5.9) | – | A |
 | M02 | Adjoint | `ip`/`MemL2` API (sesquilinear, Cauchy–Schwarz, completeness via a trivialization into `Lp`), `prop31`, `prop32`, `prop36`, `prop34` | M01 | A |
-| M03 | HilbertComplex | closedness, projections, `exists_isCanonical`, `IsCanonical.ae_eq`, `homotopy`, `prop37`, (3.6) | M02 | B |
+| M03 | HilbertComplex | closedness, projections, `exists_isCanonical`, `IsCanonical.ae_eq`, `homotopy`, `prop37`, (3.6) | M02, M14 | B |
 | M04 | PolyForms | polynomial forms, moments, (H1)–(H3), spectral gap, N, K, K*, P on polynomials, commutations | M01 | C |
 | M05 | BallL2 | density of polynomials, `solvable_ball`, bounded extensions = canonical operator | M02–M04 | C |
 | M06 | Regularity | (R1)–(R5), `theorem52_*` | M04, M05 | D |
@@ -112,8 +112,10 @@ Numerics (`scratch/numerics`, local): (5.2), (5.3) as in `Defs.lean` agree with 
 | M09 | UpDown | `IsDefining.rhoUp`, `prop41_*`, `theorem43_*`, Prop 5.4 | M01–M03 | B |
 | M10 | DDbar | `theorem61_*`, (p,q)-forms, `prop62_*`, `homotopy_pq`, `theorem63_*` | M02, M05, M06 | F |
 | M11 | Remarks | Remark 2 (disc counterexample, non-surjectivity), Remark 4 | M05, M08 | F |
-| M12 | Boundary | the boundary complex, α = 1, Prop 4.2 | M01–M03, M09 | B |
+| M12 | Boundary | the boundary complex, α = 1, Prop 4.2 | M01–M03, M09; M15 for `exists_isCanonicalB`, `homotopyB` | B |
 | M13 | Estimates | (6.6)–(6.9), Prop 6.4 | M08, M10, M11 | E |
+| M14 | Solvability | Theorem 2.2 with (2.3) on a general domain (added later) | M01, M02 | |
+| M15 | SolvabilityB | solvability of ∂̄_b, `solvableB`, on a general domain (added later): `M15_Twisted.md` (the estimate in D), `M15_SolvabilityB.md` (the passage to ∂D) | M02, M12, M14 | |
 
 ### Interface contract (names other modules may use)
 M02: `ip_add_left`, `ip_smul_left`, `ip_conj_symm`, `norm_ip_le`, `MemL2.add/.sub/.const_smul`, `MemL2.of_smoothUpTo` (α>0),

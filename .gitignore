@@ -10,6 +10,9 @@
 fixed/*
 !fixed/canonical_homotopy_fixed.pdf
 
+# Python caches
+__pycache__/
+
 # Scratch files, coordinator log, Claude Code session files
 scratch/
 STATE.md

@@ -320,4 +320,54 @@ theorem tendsto_integral_moll (hD : IsOpen D)
 
 end Limit
 
+/-! ### The regularization of a truncated form -/
+
+/-- `∂̄` commutes with the regularization of the restriction to a set `S`, at the points whose
+kernel is supported in `U ∩ S`. -/
+theorem dbar_moll_indicator_of_mem {U S : Set (Fin n → ℂ)} {u v : Form n}
+    (h : IsWeakDbar U u v) (hu : ∀ J, Integrable (S.indicator (u J)))
+    {c : Fin n → ℂ} (b : ContDiffBump c) {z : Fin n → ℂ}
+    (hz : ∀ w, z - w ∈ Metric.closedBall c b.rOut → w ∈ U ∧ w ∈ S) (J : Finset (Fin n)) :
+    dbar (fun K ↦ moll b (S.indicator (u K))) J z = moll b (S.indicator (v J)) z := by
+  simp only [dbar, fun K j ↦ dzbar_moll b (hu K).locallyIntegrable j z]
+  set ψ : (Fin n → ℂ) → ℂ := fun w ↦ ((b.normed volume (z - w) : ℝ) : ℂ) with hψdef
+  have hψs : tsupport ψ ⊆ {w | z - w ∈ Metric.closedBall c b.rOut} := by
+    refine closure_minimal (fun w hw ↦ ?_)
+      (Metric.isClosed_closedBall.preimage (continuous_const.sub continuous_id))
+    by_contra hw'
+    exact hw (bump_eq_zero b hw')
+  have hψ : IsTest U ψ := by
+    refine ⟨(contDiff_bump b).comp (contDiff_const.sub contDiff_id), ?_,
+      hψs.trans fun w hw ↦ (hz w hw).1⟩
+    refine (isCompact_closedBall (z - c) b.rOut).of_isClosed_subset (isClosed_tsupport _)
+      (hψs.trans fun w hw ↦ ?_)
+    have h1 : dist (z - w) c ≤ b.rOut := hw
+    rw [Metric.mem_closedBall, dist_comm, dist_eq_norm]
+    rw [dist_eq_norm] at h1
+    convert h1 using 2; abel
+  have hd (j : Fin n) (w) : dzbar j ψ w =
+      -dzbar j (fun y ↦ ((b.normed volume y : ℝ) : ℂ)) (z - w) :=
+    dzbar_comp_sub ((contDiff_bump b).differentiable (by simp)) j z w
+  have e1 : moll b (S.indicator (v J)) z = ∫ w in U, v J w * ψ w := by
+    rw [setIntegral_mul_isTest hψ]
+    refine integral_congr_ae (Filter.Eventually.of_forall fun w ↦ ?_)
+    by_cases hw : z - w ∈ Metric.closedBall c b.rOut
+    · simp only [hψdef]
+      rw [indicator_of_mem (hz w hw).2]
+    · simp only [hψdef]
+      rw [bump_eq_zero b hw, mul_zero, mul_zero]
+  have e2 (j : Fin n) (K) : ∫ w, S.indicator (u K) w *
+      dzbar j (fun y ↦ ((b.normed volume y : ℝ) : ℂ)) (z - w) =
+        -∫ w in U, u K w * dzbar j ψ w := by
+    rw [setIntegral_mul_isTest (hψ.dzbar j), ← integral_neg]
+    refine integral_congr_ae (Filter.Eventually.of_forall fun w ↦ ?_)
+    simp only
+    rw [hd, mul_neg, neg_neg]
+    by_cases hw : z - w ∈ Metric.closedBall c b.rOut
+    · rw [indicator_of_mem (hz w hw).2]
+    · rw [dzbar_bump_eq_zero b j hw, mul_zero, mul_zero]
+  simp only [e2]
+  rw [e1, h ψ hψ J, ← sum_neg_distrib]
+  exact sum_congr rfl fun j _ ↦ by ring
+
 end CH

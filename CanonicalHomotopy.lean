@@ -3,11 +3,13 @@ module
 public import CanonicalHomotopy.Defs
 public import CanonicalHomotopy.Fibre
 public import CanonicalHomotopy.Adjoint
+public import CanonicalHomotopy.Solvability
 public import CanonicalHomotopy.HilbertComplex
 public import CanonicalHomotopy.PolyForms
 public import CanonicalHomotopy.BallL2
 public import CanonicalHomotopy.Regularity
 public import CanonicalHomotopy.UpDown
+public import CanonicalHomotopy.SolvabilityB
 public import CanonicalHomotopy.Boundary
 public import CanonicalHomotopy.BoundaryKernel
 public import CanonicalHomotopy.InteriorKernel

@@ -71,7 +71,7 @@ theorem theorem43_proj_one (hρ : IsDefining ρ) :
   rw [IsProjB, IsProj, ← lift_sub, prop41_i_mem_one hρ, isClosedB_lift_iff hρ,
     prop41_iv_one hρ]
 
-/-- `(K_1 f)~|_b = K_b f̃|_b`; no hypothesis of solvability is needed in this direction. -/
+/-- `(K_1 f)~|_b = K_b f̃|_b`. This direction does not use Theorem 2.2. -/
 theorem isCanonicalB_lift (hρ : IsDefining ρ) (h : IsCanonical ρ 1 f u) :
     IsCanonicalB (rhoUp ρ) (lift f) (lift u) := by
   obtain ⟨-, hu, p, ⟨hf, hp, hfp⟩, hup⟩ := h
@@ -85,10 +85,10 @@ theorem isCanonicalB_lift (hρ : IsDefining ρ) (h : IsCanonical ρ 1 f u) :
     exact (prop41_ii_one hρ hu.1 hp.1).2 hup
 
 /-- **Theorem 4.3** for `α = 1`, formula (4.3): `(K_1 f)~|_b = K_b f̃|_b`. -/
-theorem theorem43_canonical_one (hρ : IsDefining ρ) (hs : Solvable ρ 1) (h0 : f ∅ = 0) :
+theorem theorem43_canonical_one (hρ : IsDefining ρ) (h0 : f ∅ = 0) :
     IsCanonicalB (rhoUp ρ) (lift f) (lift u) ↔ IsCanonical ρ 1 f u := by
   refine ⟨fun h ↦ ?_, isCanonicalB_lift hρ⟩
-  obtain ⟨u', hu'⟩ := exists_isCanonical hρ one_pos hs ((prop41_i_mem_one hρ).1 h.1) h0
+  obtain ⟨u', hu'⟩ := exists_isCanonical hρ one_pos ((prop41_i_mem_one hρ).1 h.1) h0
   have ht := IsCanonicalB.tangEq hρ.rhoUp h (isCanonicalB_lift hρ hu')
   exact hu'.congr_ae h0 (fun _ ↦ .rfl) fun J ↦ ((tangEq_lift_iff hρ).1 ht J).symm
 

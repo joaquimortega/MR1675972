@@ -601,9 +601,9 @@ theorem MemL2.wedge_bounded (hρ : IsDefining ρ) (hu : MemL2 ρ α u) {b : Fin 
     (hb : ∀ j, ∀ z ∈ dom ρ, ‖b j z‖ ≤ C) :
     MemL2 ρ α fun J z ↦ wedge (b · z) (u · z) J
 
-theorem IsWeakDbar.smooth_mul (hD : IsOpen D) (h : IsWeakDbar D u v)
+theorem IsWeakDbar.contDiffOn_mul (hD : IsOpen D) (h : IsWeakDbar D u v)
     (hu : ∀ J, LocallyIntegrableOn (u J) D) (hv : ∀ J, LocallyIntegrableOn (v J) D)
-    {ζ : (Fin n → ℂ) → ℂ} (hζ : ContDiff ℝ ∞ ζ) :
+    {ζ : (Fin n → ℂ) → ℂ} (hζ : ContDiffOn ℝ ∞ ζ D) :
     IsWeakDbar D (fun J z ↦ ζ z * u J z)
       (fun J z ↦ ζ z * v J z + wedge (dzbar · ζ z) (u · z) J)
 ```
@@ -613,7 +613,7 @@ theorem IsWeakDbar.smooth_mul (hD : IsOpen D) (h : IsWeakDbar D u v)
 * `exists_density_bounds`: insert these bounds in `density_eq`. So the norm at z is comparable to t^{α−1}(t|x|² + |a∧x|²).
 * `exists_density_translate_le`: a(z)∧x = a(w)∧x + O(ε|x|), since a is Lipschitz; ε² ≤ C t(w) because ε ≤ 1; and t(z)^{α−1} ≤ C^{α−1} t(w)^{α−1} because α − 1 ≥ 0.
 * `MemL2.mul_bounded` is immediate. `MemL2.wedge_bounded` uses the comparison and a∧b∧u = −b∧a∧u.
-* `IsWeakDbar.smooth_mul`: test ∂̄u = v with ζφ and use the Leibniz rule.
+* `IsWeakDbar.contDiffOn_mul`, for `ζ` smooth on `D`: test ∂̄u = v with ζφ and use the Leibniz rule.
 
 ## 7. `Adjoint/Mollify.lean`
 
@@ -731,7 +731,7 @@ theorem prop34 (hρ : IsDefining ρ) (hα : 1 ≤ α) (hf : MemL2 ρ α f) (hg :
     IsAdjointDbar ρ α f g
 ```
 
-*Proof.* Take a finite smooth partition of unity ζ_i on the closure of D with supp ζ_i ⊂ B(p_i, r(p_i)/2), where r is given by `exists_inward`. u_i = ζ_iu and v_i = ζ_iv + ∂̄ζ_i∧u are in L²_α (`MemL2.leibniz`) and ∂̄u_i = v_i (`IsWeakDbar.smooth_mul`). By `ip_eq_ip_dbar_of_smoothUpTo` (§5) the hypothesis holds for forms smooth up to the boundary, so `ip_eq_of_local` gives (u_i,g) = (v_i,f). Since Σζ_i = 1 and Σ∂̄ζ_i = 0 in D, the sums are (u,g) and (v,f) (`ip_sum_left`).
+*Proof.* Take a finite smooth partition of unity ζ_i on the closure of D with supp ζ_i ⊂ B(p_i, r(p_i)/2), where r is given by `exists_inward`. u_i = ζ_iu and v_i = ζ_iv + ∂̄ζ_i∧u are in L²_α (`MemL2.leibniz`) and ∂̄u_i = v_i (`IsWeakDbar.contDiffOn_mul`). By `ip_eq_ip_dbar_of_smoothUpTo` (§5) the hypothesis holds for forms smooth up to the boundary, so `ip_eq_of_local` gives (u_i,g) = (v_i,f). Since Σζ_i = 1 and Σ∂̄ζ_i = 0 in D, the sums are (u,g) and (v,f) (`ip_sum_left`).
 
 ```lean
 theorem prop34_iff (hρ : IsDefining ρ) (hα : 1 ≤ α) (hf : MemL2 ρ α f) (hg : MemL2 ρ α g) :

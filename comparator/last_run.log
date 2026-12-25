@@ -1,0 +1,95 @@
+Resolving dependencies
+Building CHChallenge
+⚠ [18399/18401] Replayed CHChallenge
+warning: CHChallenge.lean:493:8: declaration uses `sorry`
+warning: CHChallenge.lean:501:8: declaration uses `sorry`
+warning: CHChallenge.lean:506:8: declaration uses `sorry`
+warning: CHChallenge.lean:536:8: declaration uses `sorry`
+warning: CHChallenge.lean:541:8: declaration uses `sorry`
+warning: CHChallenge.lean:545:8: declaration uses `sorry`
+warning: CHChallenge.lean:549:8: declaration uses `sorry`
+warning: CHChallenge.lean:578:8: declaration uses `sorry`
+warning: CHChallenge.lean:606:8: declaration uses `sorry`
+warning: CHChallenge.lean:613:8: declaration uses `sorry`
+warning: CHChallenge.lean:644:8: declaration uses `sorry`
+warning: CHChallenge.lean:650:8: declaration uses `sorry`
+warning: CHChallenge.lean:677:8: declaration uses `sorry`
+warning: CHChallenge.lean:682:8: declaration uses `sorry`
+warning: CHChallenge.lean:687:8: declaration uses `sorry`
+warning: CHChallenge.lean:692:8: declaration uses `sorry`
+warning: CHChallenge.lean:699:8: declaration uses `sorry`
+warning: CHChallenge.lean:709:8: declaration uses `sorry`
+warning: CHChallenge.lean:715:8: declaration uses `sorry`
+warning: CHChallenge.lean:721:8: declaration uses `sorry`
+warning: CHChallenge.lean:729:8: declaration uses `sorry`
+warning: CHChallenge.lean:761:8: declaration uses `sorry`
+warning: CHChallenge.lean:766:8: declaration uses `sorry`
+warning: CHChallenge.lean:772:8: declaration uses `sorry`
+warning: CHChallenge.lean:799:8: declaration uses `sorry`
+warning: CHChallenge.lean:804:8: declaration uses `sorry`
+warning: CHChallenge.lean:809:8: declaration uses `sorry`
+warning: CHChallenge.lean:816:8: declaration uses `sorry`
+warning: CHChallenge.lean:846:8: declaration uses `sorry`
+warning: CHChallenge.lean:873:8: declaration uses `sorry`
+warning: CHChallenge.lean:878:8: declaration uses `sorry`
+warning: CHChallenge.lean:906:8: declaration uses `sorry`
+warning: CHChallenge.lean:935:8: declaration uses `sorry`
+warning: CHChallenge.lean:940:8: declaration uses `sorry`
+warning: CHChallenge.lean:946:8: declaration uses `sorry`
+warning: CHChallenge.lean:952:8: declaration uses `sorry`
+warning: CHChallenge.lean:958:8: declaration uses `sorry`
+warning: CHChallenge.lean:986:8: declaration uses `sorry`
+warning: CHChallenge.lean:1013:8: declaration uses `sorry`
+warning: CHChallenge.lean:1020:8: declaration uses `sorry`
+warning: CHChallenge.lean:1049:8: declaration uses `sorry`
+warning: CHChallenge.lean:1053:8: declaration uses `sorry`
+warning: CHChallenge.lean:1082:8: declaration uses `sorry`
+warning: CHChallenge.lean:1086:8: declaration uses `sorry`
+warning: CHChallenge.lean:1116:8: declaration uses `sorry`
+warning: CHChallenge.lean:1143:8: declaration uses `sorry`
+warning: CHChallenge.lean:1171:8: declaration uses `sorry`
+warning: CHChallenge.lean:1177:8: declaration uses `sorry`
+warning: CHChallenge.lean:1208:8: declaration uses `sorry`
+warning: CHChallenge.lean:1213:8: declaration uses `sorry`
+warning: CHChallenge.lean:1218:8: declaration uses `sorry`
+warning: CHChallenge.lean:1223:8: declaration uses `sorry`
+warning: CHChallenge.lean:1254:8: declaration uses `sorry`
+warning: CHChallenge.lean:1284:8: declaration uses `sorry`
+warning: CHChallenge.lean:1315:8: declaration uses `sorry`
+warning: CHChallenge.lean:1347:8: declaration uses `sorry`
+warning: CHChallenge.lean:1377:8: declaration uses `sorry`
+warning: CHChallenge.lean:1384:8: declaration uses `sorry`
+warning: CHChallenge.lean:1415:8: declaration uses `sorry`
+warning: CHChallenge.lean:1422:8: declaration uses `sorry`
+warning: CHChallenge.lean:1451:8: declaration uses `sorry`
+warning: CHChallenge.lean:1456:8: declaration uses `sorry`
+warning: CHChallenge.lean:1461:8: declaration uses `sorry`
+warning: CHChallenge.lean:1467:8: declaration uses `sorry`
+warning: CHChallenge.lean:1472:8: declaration uses `sorry`
+warning: CHChallenge.lean:1502:8: declaration uses `sorry`
+warning: CHChallenge.lean:1510:8: declaration uses `sorry`
+warning: CHChallenge.lean:1518:8: declaration uses `sorry`
+warning: CHChallenge.lean:1524:8: declaration uses `sorry`
+warning: CHChallenge.lean:1554:8: declaration uses `sorry`
+warning: CHChallenge.lean:1560:8: declaration uses `sorry`
+warning: CHChallenge.lean:1567:8: declaration uses `sorry`
+warning: CHChallenge.lean:1574:8: declaration uses `sorry`
+warning: CHChallenge.lean:1604:8: declaration uses `sorry`
+warning: CHChallenge.lean:1636:8: declaration uses `sorry`
+warning: CHChallenge.lean:1666:8: declaration uses `sorry`
+warning: CHChallenge.lean:1697:8: declaration uses `sorry`
+warning: CHChallenge.lean:1731:8: declaration uses `sorry`
+warning: CHChallenge.lean:1746:8: declaration uses `sorry`
+warning: CHChallenge.lean:1754:8: declaration uses `sorry`
+warning: CHChallenge.lean:1768:8: declaration uses `sorry`
+warning: CHChallenge.lean:1802:8: declaration uses `sorry`
+warning: CHChallenge.lean:1812:8: declaration uses `sorry`
+warning: CHChallenge.lean:1819:8: declaration uses `sorry`
+Build completed successfully (18401 jobs).
+Exporting #[Quot, Quot.mk, Quot.lift, Quot.ind, CH.lemma21_inner, CH.lemma21_volume, CH.lemma21_bigB, CH.isDefining_rhoBall, CH.theorem22, CH.solvable, CH.solvable_ball, CH.prop31, CH.dbarStar_rhoBall, CH.prop32, CH.prop34, CH.prop34_iff, CH.prop36, CH.exists_isProj, CH.IsProj.ae_eq, CH.exists_isCanonical, CH.IsCanonical.ae_eq, CH.exists_isCanonical_ball, CH.IsCanonical.norm_le, CH.homotopy, CH.prop37, CH.exists_isGreen, CH.IsGreen.box_eq, CH.IsGreen.of_box, CH.IsDefining.rhoUp, CH.prop41_i, CH.prop41_i_mem, CH.prop41_ii, CH.prop41_iii, CH.prop41_iv, CH.theorem43_canonical, CH.theorem43_proj, CH.prop54, CH.exists_isLevelMeasure, CH.tendsto_ip_ipB, CH.isWeakDbarB_dbar, CH.exists_isProjB, CH.exists_isSzegoB, CH.solvableB, CH.exists_isCanonicalB, CH.homotopyB, CH.prop41_i_mem_one, CH.prop41_i_one, CH.prop41_ii_one, CH.prop41_iii_one, CH.prop41_iv_one, CH.theorem43_canonical_one, CH.theorem43_proj_one, CH.prop42, CH.prop42_smooth, CH.bergman_ball, CH.theorem51_boundary, CH.theorem51_interior, CH.theorem51_interior_eqOn, CH.theorem52_canonical, CH.theorem52_proj, CH.theorem52_adjoint, CH.theorem52_box, CH.theorem61_canonical, CH.theorem61_proj, CH.prop62_canonical, CH.prop62_proj, CH.opQ_eq_pqDbar_opK, CH.homotopy_pq, CH.homotopy_pq_proj, CH.theorem63_a, CH.theorem63_b, CH.theorem63_c1, CH.theorem63_c2, CH.sphereMeasure_univ, CH.estimate66_kernel, CH.estimate66, CH.estimate66_printed, CH.estimate67, CH.proposition64_ball, CH.proposition64_boundary, CH.proposition64_boundary_printed, CH.remark2_sharp, CH.remark2_kernel_disc, CH.remark2_not_surjective, CH.remark4_boundary, CH.remark4_singularity, CH.remark4_disc, CH.remark4_disc_operator, propext, Quot.sound, Classical.choice, Nat.add, Nat.sub, Nat.mul, Nat.pow, Nat.gcd, Nat.div, Nat.mod, Nat.beq, Nat.ble, Nat.land, Nat.lor, Nat.xor, Nat.shiftLeft, Nat.shiftRight, String.ofList, Char.ofNat, List, eagerReduce, Nat, String, String.mk, Char, optParam, autoParam, semiOutParam, outParam] from CHChallenge
+Building CHSolution
+Build completed successfully (22315 jobs).
+Exporting #[Quot, Quot.mk, Quot.lift, Quot.ind, CH.lemma21_inner, CH.lemma21_volume, CH.lemma21_bigB, CH.isDefining_rhoBall, CH.theorem22, CH.solvable, CH.solvable_ball, CH.prop31, CH.dbarStar_rhoBall, CH.prop32, CH.prop34, CH.prop34_iff, CH.prop36, CH.exists_isProj, CH.IsProj.ae_eq, CH.exists_isCanonical, CH.IsCanonical.ae_eq, CH.exists_isCanonical_ball, CH.IsCanonical.norm_le, CH.homotopy, CH.prop37, CH.exists_isGreen, CH.IsGreen.box_eq, CH.IsGreen.of_box, CH.IsDefining.rhoUp, CH.prop41_i, CH.prop41_i_mem, CH.prop41_ii, CH.prop41_iii, CH.prop41_iv, CH.theorem43_canonical, CH.theorem43_proj, CH.prop54, CH.exists_isLevelMeasure, CH.tendsto_ip_ipB, CH.isWeakDbarB_dbar, CH.exists_isProjB, CH.exists_isSzegoB, CH.solvableB, CH.exists_isCanonicalB, CH.homotopyB, CH.prop41_i_mem_one, CH.prop41_i_one, CH.prop41_ii_one, CH.prop41_iii_one, CH.prop41_iv_one, CH.theorem43_canonical_one, CH.theorem43_proj_one, CH.prop42, CH.prop42_smooth, CH.bergman_ball, CH.theorem51_boundary, CH.theorem51_interior, CH.theorem51_interior_eqOn, CH.theorem52_canonical, CH.theorem52_proj, CH.theorem52_adjoint, CH.theorem52_box, CH.theorem61_canonical, CH.theorem61_proj, CH.prop62_canonical, CH.prop62_proj, CH.opQ_eq_pqDbar_opK, CH.homotopy_pq, CH.homotopy_pq_proj, CH.theorem63_a, CH.theorem63_b, CH.theorem63_c1, CH.theorem63_c2, CH.sphereMeasure_univ, CH.estimate66_kernel, CH.estimate66, CH.estimate66_printed, CH.estimate67, CH.proposition64_ball, CH.proposition64_boundary, CH.proposition64_boundary_printed, CH.remark2_sharp, CH.remark2_kernel_disc, CH.remark2_not_surjective, CH.remark4_boundary, CH.remark4_singularity, CH.remark4_disc, CH.remark4_disc_operator, propext, Quot.sound, Classical.choice, Nat.add, Nat.sub, Nat.mul, Nat.pow, Nat.gcd, Nat.div, Nat.mod, Nat.beq, Nat.ble, Nat.land, Nat.lor, Nat.xor, Nat.shiftLeft, Nat.shiftRight, String.ofList, Char.ofNat, List, eagerReduce, Nat, String, String.mk, Char, optParam, autoParam, semiOutParam, outParam] from CHSolution
+Running Lean default kernel on solution
+Lean default kernel accepts the solution
+Your solution is okay!

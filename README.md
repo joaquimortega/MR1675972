@@ -16,16 +16,16 @@ Let `D = {ρ < 0}` be strictly pseudoconvex, with the metric form `Ω = (−ρ) 
 
 ## Main results
 
-All 81 main results are proved without `sorry`, use only the axioms `propext`, `Classical.choice` and `Quot.sound`, and are accepted by comparator against the self-contained file `CHChallenge.lean`.
+All 84 main results are proved without `sorry`, use only the axioms `propext`, `Classical.choice` and `Quot.sound`, and are accepted by comparator against the self-contained file `CHChallenge.lean`.
 
 | Paper | Lean (namespace `CH`) |
 |---|---|
 | Lemma 2.1 | `lemma21_inner`, `lemma21_volume`, `lemma21_bigB` |
-| Theorem 2.2 for the ball: solvability in `L²_α`, all `α > 0` | `solvable_ball` |
+| Theorem 2.2 with the estimate (2.3), all `α > 0`; solvability in `L²_α` | `theorem22` (for `‖f‖_{α+1} < ∞`), `solvable`; for the ball also `solvable_ball`, by a different proof, and `IsCanonical.norm_le` (`‖K_α‖² ≤ 1/α`) |
 | Existence and uniqueness of `P_α`, `K_α` | `exists_isProj`, `exists_isCanonical`, `exists_isCanonical_ball`, `IsProj.ae_eq`, `IsCanonical.ae_eq` |
 | (1.3), Proposition 3.7, (3.6) | `homotopy`, `prop37`, `exists_isGreen`, `IsGreen.box_eq`, `IsGreen.of_box` |
 | Propositions 3.1–3.4, 3.6 | `prop31`, `prop32`, `prop34`, `prop34_iff`, `prop36` |
-| The boundary complex, pp. 250–251 | `exists_isLevelMeasure`, `tendsto_ip_ipB`, `isWeakDbarB_dbar`, `exists_isProjB`, `exists_isSzegoB`, `exists_isCanonicalB`, `homotopyB` |
+| The boundary complex, pp. 250–251 | `exists_isLevelMeasure`, `tendsto_ip_ipB`, `isWeakDbarB_dbar`, `exists_isProjB`, `exists_isSzegoB`, `solvableB`, `exists_isCanonicalB`, `homotopyB` |
 | Proposition 4.1 and Theorem 4.3, `α > 1` | `prop41_i` … `prop41_iv`, `theorem43_canonical`, `theorem43_proj` |
 | The same for `α = 1` | `prop41_i_one` … `prop41_iv_one`, `theorem43_canonical_one`, `theorem43_proj_one` |
 | Proposition 4.2, every `D` | `prop42`, `prop42_smooth` |
@@ -38,9 +38,9 @@ All 81 main results are proved without `sorry`, use only the axioms `propext`, `
 
 ### Hypotheses and limits
 
-- **Theorem 2.2 on a general domain** is quoted in the paper. Here its weak form (the equation `∂̄u = f` is solvable in `L²_α` for closed `f`) is an explicit hypothesis `Solvable ρ α` of the theorems that need it. For the ball it is proved. The estimate (2.3) is not proved, not even for the ball.
-- **Solvability of `∂̄_b`** on `∂D`, which the paper quotes from Folland–Kohn, is the explicit hypothesis `SolvableB ρ` of `exists_isCanonicalB` and `homotopyB`.
-- **Section 5 and Section 6** (the ball) have no such hypothesis. The boundary homotopy formula (5.5), which the paper quotes, is not used.
+- **Theorem 2.2** is quoted in the paper. Here it is proved on every domain, with the estimate (2.3), by the method of Donnelly and Fefferman that the paper mentions. It is stated for closed `f` with `‖f‖_{α+1} < ∞`. The paper also claims solvability for `f` only in `L²_loc`; that is not covered, and not used.
+- **Solvability of `∂̄_b`** on `∂D`, which the paper quotes from Folland–Kohn, is proved for every domain and every `n` (`solvableB`), by a different method: a form on `∂D` is extended to a closed form in `L²(D)`, the equation is solved in `D` with an estimate near `∂D`, and the solution is restricted to `∂D`. No main result has a quoted theorem as a hypothesis.
+- **Section 5 and Section 6** (the ball): the boundary homotopy formula (5.5), which the paper quotes, is not used.
 - **The estimates (6.6)–(6.9)** are proved for forms that are smooth up to the boundary, with explicit ranges of `α`.
 - **Not formalized:** (1.4), Remark 1, Remarks 5 and 6, Lemma 5.3, Lemma 3.5 (false as printed, not needed), and some remarks in the text. The complete list is in [`blueprint/README.md`](blueprint/README.md).
 
@@ -59,7 +59,8 @@ A corrected version of the paper is in [`fixed/canonical_homotopy_fixed.pdf`](fi
 | Path | Content |
 |---|---|
 | `CanonicalHomotopy/` | The library. `Defs.lean` contains every definition used in the main statements. |
-| `blueprint/` | One document per module (M01–M13) with detailed proofs, Lean statements and dependencies. Start with `blueprint/README.md`. |
+| `PaperLib/` | Part of a library of the Formal Papers Authors (Google DeepMind): the weighted `L²` estimate for `∂̄`. See [`VENDORED.md`](VENDORED.md). |
+| `blueprint/` | One document per module (M01–M15) with detailed proofs, Lean statements and dependencies. Start with `blueprint/README.md`. |
 | `NOTEBOOK.md` | Mistakes, clarifications and simplifications found in the paper. |
 | `reviews/` | Reports of the independent referees (Claude agents). |
 | `fixed/` | The corrected paper. |
@@ -82,14 +83,14 @@ Lean v4.37.0-rc2, Mathlib `a7bad5ae`, [Tau Ceti](https://github.com/TauCetiProje
 
 ## Quality checks
 
-- **Linters.** The build gives no warnings. The Mathlib style linters are on in `lakefile.toml`, and the Batteries environment linters report nothing. No linter is switched off anywhere: there is no `set_option`, `nolint` or `native_decide`.
+- **Linters.** The build gives no warnings. The Mathlib style linters are on in `lakefile.toml` for the library `CanonicalHomotopy`, and the Batteries environment linters report nothing there. No linter is switched off anywhere: there is no `set_option`, `nolint` or `native_decide`. The vendored files of `PaperLib/` keep the style of their source: these linters are not applied to them.
 - **Tau Ceti filters.** The last pass applied the review checks of [Tau Ceti](https://github.com/TauCetiProject/TauCeti): duplicates of Mathlib, duplicates inside the project, unnecessary hypotheses, unused section variables, and proofs over 50 lines.
 
 What the last pass did not do:
 
-- 15 proofs are still between 51 and 67 lines, mostly in `Boundary/` and `Adjoint/`. The agents judged that splitting them would not make them clearer.
+- 65 declarations of `CanonicalHomotopy/` are still longer than 50 lines, counted with their statements (`scripts/long_proofs.py 50`); the longest has 91. They are mostly in `Boundary/`, `Solvability/`, `SolvabilityB/` and `Adjoint/`. They were not split further.
 - Unnecessary hypotheses were removed where they were noticed or where a linter showed them. There was no systematic test of every hypothesis of every lemma.
-- Some small duplicates remain. Among them: `nsq`, `norm_sq_le_nsq` and `wedge_eq_zero_of_card` exist in two namespaces, `measurable_bdot_left` and `measurable_bdot_right` are wrappers, and `Gamma_add_nat` and `hasSum_binCoeff` are close to library lemmas stated in another form.
+- Some small duplicates remain. Among them: `nsq`, `norm_sq_le_nsq` and `wedge_eq_zero_of_card` exist in two namespaces, `measurable_bdot_left` and `measurable_bdot_right` are wrappers, and `Gamma_add_nat` and `hasSum_binCoeff` are close to library lemmas stated in another form. `SolvabilityB/Shell.lean` repeats for general weights four lemmas of `Solvability/ThreeWeight.lean`, and `MemL2Loc` is a case of `TauCeti.MemLpLoc`.
 
 ## License
 

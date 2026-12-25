@@ -172,7 +172,7 @@ theorem isWeakDbar_wedge_dbarRho (hρ : IsDefining ρ) (h : IsWeakDbar (dom ρ) 
   exact weak_wedge_identity hρ φ hφ.1 u z J
 
 /-- Removing a cutoff near the boundary. -/
-private theorem weak_tendsto_cutoff (hρ : IsDefining ρ) {χ : ℝ → ℝ} (hχ : Continuous χ)
+theorem tendsto_integral_mul_cutoff (hρ : IsDefining ρ) {χ : ℝ → ℝ} (hχ : Continuous χ)
     (h1 : ∀ s, 2 ≤ s → χ s = 1) (h01 : ∀ s, 0 ≤ χ s ∧ χ s ≤ 1) {F : (Fin n → ℂ) → ℂ}
     (hF : IntegrableOn F (dom ρ)) :
     Tendsto (fun ε : ℝ ↦ ∫ z in dom ρ, F z * ((χ (-ρ z / ε) : ℝ) : ℂ)) (𝓝[>] 0)
@@ -193,7 +193,7 @@ private theorem weak_tendsto_cutoff (hρ : IsDefining ρ) {χ : ℝ → ℝ} (h�
     rw [h1 _ h2, Complex.ofReal_one, mul_one]
 
 /-- The identity `∂̄u = v`, tested with `Φ` times a cutoff near the boundary. -/
-private theorem weak_integral_mul_cutoff (hρ : IsDefining ρ) (h : IsWeakDbar (dom ρ) u v)
+theorem IsWeakDbar.integral_mul_cutoff (hρ : IsDefining ρ) (h : IsWeakDbar (dom ρ) u v)
     (hu : ∀ J, LocallyIntegrableOn (u J) (dom ρ)) {Φ : (Fin n → ℂ) → ℂ}
     (hΦ : ContDiffOn ℝ ∞ Φ (dom ρ)) (J : Finset (Fin n)) {χ : ℝ → ℝ} (hχ : ContDiff ℝ ∞ χ)
     (h0 : ∀ s ≤ 1, χ s = 0) {ε : ℝ} (hε : 0 < ε) :
@@ -307,9 +307,9 @@ theorem IsWeakDbar.integral_mul_eq (hρ : IsDefining ρ) (h : IsWeakDbar (dom ρ
     ∫ z in dom ρ, v J z * Φ z =
       -∫ z in dom ρ, wedge (fun j ↦ dzbar j Φ z) (u · z) J := by
   obtain ⟨χ, hχ, h0, h1', h01, hd2, -, C, -, hC⟩ := exists_step
-  have key (ε : ℝ) (hε : 0 < ε) := weak_integral_mul_cutoff hρ h hu hΦ J hχ h0 hε
-  have hl1 := weak_tendsto_cutoff hρ hχ.continuous h1' h01 h1
-  have hl2 := weak_tendsto_cutoff hρ hχ.continuous h1' h01 h2
+  have key (ε : ℝ) (hε : 0 < ε) := IsWeakDbar.integral_mul_cutoff hρ h hu hΦ J hχ h0 hε
+  have hl1 := tendsto_integral_mul_cutoff hρ hχ.continuous h1' h01 h1
+  have hl2 := tendsto_integral_mul_cutoff hρ hχ.continuous h1' h01 h2
   have hl3 := weak_tendsto_cutoff_error hρ hd2 (fun s ↦ (hC s).2)
     (w := fun z ↦ tang ρ u z J * Φ z) hk h3
     fun ε hε ↦ (key ε hε).1.aestronglyMeasurable

@@ -373,7 +373,8 @@ theorem tendsto_ip_ipB (hρ : IsDefining ρ) (hn : n ≠ 0)
   congr 2
   exact setIntegral_congr_fun (measurableSet_dom hρ) fun z hz ↦ (hHd α z hz).symm
 
-private theorem limit_contDiff_dbar (hu : ∀ J, ContDiff ℝ ∞ (u J)) (J : Finset (Fin n)) :
+/-- `∂̄` of a form with smooth coefficients has smooth coefficients. -/
+theorem contDiff_dbar (hu : ∀ J, ContDiff ℝ ∞ (u J)) (J : Finset (Fin n)) :
     ContDiff ℝ ∞ (dbar u J) :=
   ContDiff.sum fun _ _ ↦ contDiff_const.mul (contDiff_dzbar (m := ∞) (hu _) (by simp))
 
@@ -417,7 +418,7 @@ theorem integral_tang_dbar (hρ : IsDefining ρ) (hu : ∀ J, ContDiff ℝ ∞ (
   have hψ (j : Fin n) : ContDiff ℝ ∞ (ψ j) := by
     by_cases hj : j ∈ K
     · simp only [hψdef, ite_eq_left hj]
-      exact contDiff_const.mul (limit_contDiff_dbar hu _)
+      exact contDiff_const.mul (contDiff_dbar hu _)
     · simp only [hψdef, ite_eq_right hj]
       exact contDiff_const
   have h1 (x : Fin n → ℂ) : tang ρ (dbar u) x K = ∑ j, ψ j x * dbarRho ρ x j := by
@@ -428,7 +429,7 @@ theorem integral_tang_dbar (hρ : IsDefining ρ) (hu : ∀ J, ContDiff ℝ ∞ (
         if j ∈ K then sgn j K * dzbar j (dbar u (K.erase j)) z else 0 := by
       by_cases hj : j ∈ K
       · simp only [hψdef, ite_eq_left hj]
-        exact dzbar_const_mul _ ((limit_contDiff_dbar hu _).differentiable (by simp) z)
+        exact dzbar_const_mul _ ((contDiff_dbar hu _).differentiable (by simp) z)
       · simp only [hψdef, ite_eq_right hj, dzbar_const]
     simp only [h3, sum_ite_mem, Finset.univ_inter]
     exact limit_dbar_dbar hu K z
@@ -470,7 +471,7 @@ theorem isWeakDbarB_dbar (hρ : IsDefining ρ) (hu : ∀ J, ContDiff ℝ ∞ (u 
     exact continuous_finsetSum _ fun j _ ↦ (continuous_const.mul (ha j)).mul (hw _)
   have i1 : Integrable (fun x ↦ tang ρ (dbar u) x K * φ x) (bdryMeasure ρ) :=
     integrable_bdryMeasure_of_continuous hρ ((hw _ _ ha
-      (fun J ↦ (limit_contDiff_dbar hu J).continuous) K).mul hφ.continuous)
+      (fun J ↦ (contDiff_dbar hu J).continuous) K).mul hφ.continuous)
   have i2 : Integrable (fun x ↦ wedge (fun j ↦ dzbar j φ x) (tang ρ u x) K) (bdryMeasure ρ) :=
     integrable_bdryMeasure_of_continuous hρ
       (hw _ _ (fun j ↦ (contDiff_dzbar (m := ∞) (j := j) hφ (by simp)).continuous)

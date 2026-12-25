@@ -14,8 +14,8 @@ M. Andersson, J. Boo, J. Ortega-Cerdà, *Canonical homotopy operators for the `�
 strictly pseudoconvex domains*, Bull. Soc. Math. France **126** (1998), 245–271 (MR1675972).
 
 This file imports only `Mathlib` and contains every definition that appears in the statements of
-the main theorems. It is copied verbatim into `CHChallenge.lean`, so it must stay free of project
-imports.
+the main theorems. The definitions that the main theorems use are copied into `CHChallenge.lean`,
+so it must stay free of project imports.
 
 ## Conventions
 
@@ -446,7 +446,8 @@ def IsCanonicalB (ρ : (Fin n → ℂ) → ℝ) (f u : Form n) : Prop :=
   MemL2B ρ f ∧ IsCoclosedB ρ u ∧ ∃ s, IsAdjointDbarB ρ s 0 ∧ IsWeakDbarB ρ u (f - s)
 
 /-- The result on `∂̄_b` quoted from [13] on p. 250: the range of `∂̄_b` is `(Ker ∂̄*_b)^⊥`, and in
-the degrees `1, …, n-2` it is `𝒦_b`. It is a hypothesis where it is used. -/
+the degrees `1, …, n-2` it is `𝒦_b`. Only the inclusions that are not
+immediate are stated. It holds for every defining function: `solvableB`. -/
 def SolvableB (ρ : (Fin n → ℂ) → ℝ) : Prop :=
   (∀ f, MemL2B ρ f → (∀ s, IsAdjointDbarB ρ s 0 → ipB ρ f s = 0) →
     ∃ u, MemL2B ρ u ∧ IsWeakDbarB ρ u f) ∧

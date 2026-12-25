@@ -11,6 +11,7 @@ public import CanonicalHomotopy.Boundary.Existence
 public import CanonicalHomotopy.Boundary.Limit
 public import CanonicalHomotopy.Boundary.Space
 public import CanonicalHomotopy.Boundary.Hilbert
+public import CanonicalHomotopy.Boundary.Homotopy
 public import CanonicalHomotopy.Boundary.Fibre
 public import CanonicalHomotopy.Boundary.Weak
 public import CanonicalHomotopy.Boundary.Theorem43

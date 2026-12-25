@@ -46,7 +46,7 @@ theorem IsCanonical.congr_ae {f' u' : Form n} (h : IsCanonical ρ α f u) (h0 : 
 
 /-! ## The orthogonal projection on `𝒦_α` -/
 
-/-- The projection on `𝒦_α` exists, without any assumption of solvability. -/
+/-- The projection on `𝒦_α` exists. This does not use Theorem 2.2. -/
 theorem exists_isProj (hρ : IsDefining ρ) (hα : 0 < α) (hf : MemL2 ρ α f) :
     ∃ p, IsProj ρ α f p := by
   obtain ⟨p, hp, h⟩ := exists_rep hρ hα ((kerL2 hρ α).starProjection (hf.toL2 hρ))
@@ -74,10 +74,10 @@ theorem exists_isCanonical_toL2 (hρ : IsDefining ρ) (hα : 0 < α) {K : L2 ρ 
   obtain ⟨u, hu, h⟩ := exists_rep hρ hα (K (hf.toL2 hρ))
   exact ⟨u, hu, h, (isCanonical_iff hρ hα hK h0 hf hu).2 h⟩
 
-/-- Existence of the canonical operator, given the solvability of `∂̄`. -/
-theorem exists_isCanonical (hρ : IsDefining ρ) (hα : 0 < α) (hs : Solvable ρ α)
+/-- Existence of the canonical operator, by Theorem 2.2 (`solvable`). -/
+theorem exists_isCanonical (hρ : IsDefining ρ) (hα : 0 < α)
     (hf : MemL2 ρ α f) (h0 : f ∅ = 0) : ∃ u, IsCanonical ρ α f u := by
-  obtain ⟨K, hK⟩ := exists_isCanon hρ hα hs
+  obtain ⟨K, hK⟩ := exists_isCanon hρ hα
   obtain ⟨u, -, -, hu⟩ := exists_isCanonical_toL2 hρ hα hK hf h0
   exact ⟨u, hu⟩
 
@@ -99,9 +99,9 @@ theorem IsCanonical.ae_eq (hρ : IsDefining ρ) (hα : 0 < α) {u v : Form n}
   exact sub_eq_zero.1 hz
 
 /-- The canonical operator is bounded in `L²_α`. -/
-theorem exists_isCanonical_le (hρ : IsDefining ρ) (hα : 0 < α) (hs : Solvable ρ α) :
+theorem exists_isCanonical_le (hρ : IsDefining ρ) (hα : 0 < α) :
     ∃ C, ∀ f u, IsCanonical ρ α f u → √(ip ρ α u u).re ≤ C * √(ip ρ α f f).re := by
-  obtain ⟨K, hK⟩ := exists_isCanon hρ hα hs
+  obtain ⟨K, hK⟩ := exists_isCanon hρ hα
   refine ⟨‖K‖, fun f u h ↦ ?_⟩
   have hf := h.2.2.choose_spec.1.1
   rw [sqrt_ip_self hρ hα h.2.1.1, sqrt_ip_self hρ hα hf,
@@ -191,16 +191,16 @@ theorem IsCanonicalAdj.toL2_eq (hρ : IsDefining ρ) (hα : 0 < α) {K : L2 ρ �
   exact sub_eq_zero.1 hz
 
 /-- `K*_α f` is `∂̄`-closed, `K*_α` being the adjoint of an operator that vanishes on `𝒦_α^⊥`. -/
-theorem IsCanonicalAdj.isClosedL2 (hρ : IsDefining ρ) (hα : 0 < α) (hs : Solvable ρ α)
+theorem IsCanonicalAdj.isClosedL2 (hρ : IsDefining ρ) (hα : 0 < α)
     (h : IsCanonicalAdj ρ α f v) : IsClosedL2 ρ α v := by
-  obtain ⟨K, hK⟩ := exists_isCanon hρ hα hs
+  obtain ⟨K, hK⟩ := exists_isCanon hρ hα
   rw [isClosedL2_iff hρ hα h.2.1, h.toL2_eq hρ hα hK h.1 h.2.1]
   exact (hK.adjoint_mem _).1
 
 /-- **Proposition 3.7** for a given value `v = K*_α f`. -/
-theorem IsCanonicalAdj.isAdjointDbar (hρ : IsDefining ρ) (hα : 0 < α) (hs : Solvable ρ α)
+theorem IsCanonicalAdj.isAdjointDbar (hρ : IsDefining ρ) (hα : 0 < α)
     (h : IsCanonicalAdj ρ α f v) (hp : IsProj ρ α f p) : IsAdjointDbar ρ α v (f - p) := by
-  obtain ⟨K, hK⟩ := exists_isCanon hρ hα hs
+  obtain ⟨K, hK⟩ := exists_isCanon hρ hα
   have hpm := hp.2.1.1
   rw [isAdjointDbar_iff hρ hα h.2.1 (h.1.sub hρ hpm), toL2_sub hρ h.1 hpm,
     h.toL2_eq hρ hα hK h.1 h.2.1, (isProj_iff hρ hα h.1 hpm).1 hp]
@@ -209,12 +209,12 @@ theorem IsCanonicalAdj.isAdjointDbar (hρ : IsDefining ρ) (hα : 0 < α) (hs : 
 /-- **Proposition 3.7**: the adjoint `v = K*_α f` exists, is in `Dom ∂̄*_α`, and
 `∂̄*_α K*_α f = f - p`, where `p` is the projection of `f` on `𝒦_α`; `p = ∂̄K_α f` in positive
 degree and `p = P_α f` on functions. -/
-theorem prop37 (hρ : IsDefining ρ) (hα : 0 < α) (hs : Solvable ρ α) {p : Form n}
+theorem prop37 (hρ : IsDefining ρ) (hα : 0 < α) {p : Form n}
     (hp : IsProj ρ α f p) : ∃ v, v ∅ = 0 ∧
       (∀ g u, IsCanonical ρ α g u → ip ρ α u f = ip ρ α g v) ∧ IsAdjointDbar ρ α v (f - p) := by
-  obtain ⟨K, hK⟩ := exists_isCanon hρ hα hs
+  obtain ⟨K, hK⟩ := exists_isCanon hρ hα
   obtain ⟨v, -, -, h⟩ := exists_isCanonicalAdj_toL2 hρ hα hK hp.1
-  exact ⟨v, h.2.2.1, h.2.2.2, h.isAdjointDbar hρ hα hs hp⟩
+  exact ⟨v, h.2.2.1, h.2.2.2, h.isAdjointDbar hρ hα hp⟩
 
 /-! ## The operator `E_α` -/
 
@@ -238,9 +238,9 @@ theorem map_sub_degPart (hρ : IsDefining ρ) (hα : 0 < α) {K : L2 ρ α →L[
   rwa [Submodule.starProjection_eq_self_iff.2 (Submodule.starProjection_apply_mem _ _)] at h
 
 /-- `E_α` is defined on all of `L²_α`. -/
-theorem exists_isGreen (hρ : IsDefining ρ) (hα : 0 < α) (hs : Solvable ρ α)
+theorem exists_isGreen (hρ : IsDefining ρ) (hα : 0 < α)
     (hf : MemL2 ρ α f) : ∃ e, IsGreen ρ α f e := by
-  obtain ⟨K, hK⟩ := exists_isCanon hρ hα hs
+  obtain ⟨K, hK⟩ := exists_isCanon hρ hα
   obtain ⟨s, hs1, -, hs2⟩ := exists_isCanonicalAdj_toL2 hρ hα hK hf
   obtain ⟨k₁, -, -, hk₁⟩ := exists_isCanonical_toL2 hρ hα hK hs1 hs2.2.2.1
   have hf' := hf.sub hρ (hf.degPart hρ 0)
@@ -268,11 +268,11 @@ theorem IsGreen.toL2_eq (hρ : IsDefining ρ) (hα : 0 < α) {K : L2 ρ α →L[
 
 /-- **(3.6)**, first identity: `□_α E_α f = f - P_α f`. Here `a = ∂̄*_α e`, `b = ∂̄e`,
 `c = ∂̄a`, `d = ∂̄*_α b`; `p` is `P_α f`, of degree `0`. -/
-theorem IsGreen.box_eq (hρ : IsDefining ρ) (hα : 0 < α) (hs : Solvable ρ α) {e p : Form n}
+theorem IsGreen.box_eq (hρ : IsDefining ρ) (hα : 0 < α) {e p : Form n}
     (h : IsGreen ρ α f e) (hp : IsProj ρ α (fun J ↦ if J = ∅ then f ∅ else 0) p) :
     ∃ a b c d, IsAdjointDbar ρ α e a ∧ IsWeakDbar (dom ρ) e b ∧ IsWeakDbar (dom ρ) a c ∧
       IsAdjointDbar ρ α b d ∧ MemL2 ρ α c ∧ f - p = c + d := by
-  obtain ⟨K, hK⟩ := exists_isCanon hρ hα hs
+  obtain ⟨K, hK⟩ := exists_isCanon hρ hα
   have hf : MemL2 ρ α f := by
     obtain ⟨s, -, -, -, hs, -⟩ := h
     exact hs.1
@@ -302,13 +302,13 @@ theorem IsGreen.box_eq (hρ : IsDefining ρ) (hα : 0 < α) (hs : Solvable ρ α
 
 /-- **(3.6)**, second identity: `E_α □_α f = f - P_α f` for `f ∈ Dom □_α`. Here `a = ∂̄*_α f`,
 `b = ∂̄f`, `c = ∂̄a`, `d = ∂̄*_α b`, so that `□_α f = c + d`. -/
-theorem IsGreen.of_box (hρ : IsDefining ρ) (hα : 0 < α) (hs : Solvable ρ α)
+theorem IsGreen.of_box (hρ : IsDefining ρ) (hα : 0 < α)
     {a b c d e p : Form n} (ha : IsAdjointDbar ρ α f a) (hb : IsWeakDbar (dom ρ) f b)
     (hc : IsWeakDbar (dom ρ) a c) (hd : IsAdjointDbar ρ α b d) (hc' : MemL2 ρ α c)
     (he : IsGreen ρ α (c + d) e)
     (hp : IsProj ρ α (fun J ↦ if J = ∅ then f ∅ else 0) p) (J : Finset (Fin n)) :
     e J =ᵐ[volume.restrict (dom ρ)] (f - p) J := by
-  obtain ⟨K, hK⟩ := exists_isCanon hρ hα hs
+  obtain ⟨K, hK⟩ := exists_isCanon hρ hα
   rw [← degPart_zero_eq] at hp
   have hf := ha.1
   have hpm := hp.2.1.1

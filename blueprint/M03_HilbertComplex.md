@@ -53,7 +53,7 @@ second. The bridge is `inner_toL2` of M02.
 All degrees are treated together. Let `N` be the closed forms, `S` the forms without component of
 degree 0. Then the range of `∂̄` is `N ∩ S`, and `K_α f` is the solution of
 `∂̄u = P_N P_S f` orthogonal to `N`. `K_α` is bounded by the closed graph theorem, from the
-hypothesis `Solvable` (existence of solutions, no estimate).
+theorem `solvable` of M14 (existence of solutions; the estimate is not needed).
 
 ```lean
 def IsProj (ρ : (Fin n → ℂ) → ℝ) (α : ℝ) (f p : Form n) : Prop :=
@@ -331,16 +331,16 @@ theorem toL2_eq_sum_degPart (hρ : IsDefining ρ) (hf : MemL2 ρ α f) :
 *Proof.* Induction on the number of terms, then `sum_degPart`. □
 
 ```lean
-theorem exists_mem_graphL2 (hρ : IsDefining ρ) (hα : 0 < α) (hs : Solvable ρ α) {F : L2 ρ α}
+theorem exists_mem_graphL2 (hρ : IsDefining ρ) (hα : 0 < α) {F : L2 ρ α}
     (hF : F ∈ kerL2 hρ α ⊓ (functionsL2 hρ α)ᗮ) : ∃ U, (U, F) ∈ graphL2 hρ α
 ```
 
 *Proof.* This is (h2). Let `f` be closed with `f₀ = 0` a.e. Each component `f_q` is closed. For
-`q+1`, `Solvable` gives `u_q ∈ L²_α` with `∂̄u_q = f_{q+1}`. For `q = 0` take 0. Add; the graph is
+`q+1`, `solvable` (M14) gives `u_q ∈ L²_α` with `∂̄u_q = f_{q+1}`. For `q = 0` take 0. Add; the graph is
 a subspace. □
 
 ```lean
-theorem exists_isCanon (hρ : IsDefining ρ) (hα : 0 < α) (hs : Solvable ρ α) :
+theorem exists_isCanon (hρ : IsDefining ρ) (hα : 0 < α) :
     ∃ K : L2 ρ α →L[ℂ] L2 ρ α,
       HilbertComplex.IsCanon (graphL2 hρ α) (kerL2 hρ α) (functionsL2 hρ α)ᗮ K
 ```
@@ -387,7 +387,7 @@ theorem ae_eq_zero_of_isClosedL2_of_isCoclosedL2 (hρ : IsDefining ρ) (hα : 0 
 *Proof.* `(f,f) = 0`. □
 
 ```lean
-theorem exists_isCanonical (hρ : IsDefining ρ) (hα : 0 < α) (hs : Solvable ρ α)
+theorem exists_isCanonical (hρ : IsDefining ρ) (hα : 0 < α)
     (hf : MemL2 ρ α f) (h0 : f ∅ = 0) : ∃ u, IsCanonical ρ α f u
 ```
 
@@ -405,7 +405,7 @@ so `∂̄(u−v) = 0` (`IsWeakDbar.sub`, which needs local integrability). Also 
 `u − v` is closed and coclosed, hence 0. Solvability is not needed. □
 
 ```lean
-theorem exists_isCanonical_le (hρ : IsDefining ρ) (hα : 0 < α) (hs : Solvable ρ α) :
+theorem exists_isCanonical_le (hρ : IsDefining ρ) (hα : 0 < α) :
     ∃ C, ∀ f u, IsCanonical ρ α f u → √(ip ρ α u u).re ≤ C * √(ip ρ α f f).re
 ```
 
@@ -455,12 +455,12 @@ def IsCanonicalAdj (ρ : (Fin n → ℂ) → ℝ) (α : ℝ) (f v : Form n) : Pr
 * `IsCanonicalAdj.isClosedL2`: `∂̄K*_α f = 0`, from `adjoint_mem`.
 
 ```lean
-theorem IsCanonicalAdj.isAdjointDbar (hρ : IsDefining ρ) (hα : 0 < α) (hs : Solvable ρ α)
+theorem IsCanonicalAdj.isAdjointDbar (hρ : IsDefining ρ) (hα : 0 < α)
     (h : IsCanonicalAdj ρ α f v) (hp : IsProj ρ α f p) : IsAdjointDbar ρ α v (f - p)
 ```
 
 ```lean
-theorem prop37 (hρ : IsDefining ρ) (hα : 0 < α) (hs : Solvable ρ α) {p : Form n}
+theorem prop37 (hρ : IsDefining ρ) (hα : 0 < α) {p : Form n}
     (hp : IsProj ρ α f p) : ∃ v, v ∅ = 0 ∧
       (∀ g u, IsCanonical ρ α g u → ip ρ α u f = ip ρ α g v) ∧ IsAdjointDbar ρ α v (f - p)
 ```
@@ -480,7 +480,7 @@ The definition is in `Defs.lean`. `E_α = K_α K*_α + K*_α K_α`, with `K_α` 
 Here and below `f₀` is the component of `f` of degree 0.
 `map_sub_degPart`: `K[f − f₀] = K[f]` (`sub_degPart_zero`, `degPart_zero_eq` rewrite the parts).
 ```lean
-theorem exists_isGreen (hρ : IsDefining ρ) (hα : 0 < α) (hs : Solvable ρ α)
+theorem exists_isGreen (hρ : IsDefining ρ) (hα : 0 < α)
     (hf : MemL2 ρ α f) : ∃ e, IsGreen ρ α f e
 ```
 
@@ -490,7 +490,7 @@ theorem exists_isGreen (hρ : IsDefining ρ) (hα : 0 < α) (hs : Solvable ρ α
 `IsGreen.toL2_eq`: `[e] = KK*[f] + K*K[f]`.
 
 ```lean
-theorem IsGreen.box_eq (hρ : IsDefining ρ) (hα : 0 < α) (hs : Solvable ρ α) {e p : Form n}
+theorem IsGreen.box_eq (hρ : IsDefining ρ) (hα : 0 < α) {e p : Form n}
     (h : IsGreen ρ α f e) (hp : IsProj ρ α (fun J ↦ if J = ∅ then f ∅ else 0) p) :
     ∃ a b c d, IsAdjointDbar ρ α e a ∧ IsWeakDbar (dom ρ) e b ∧ IsWeakDbar (dom ρ) a c ∧
       IsAdjointDbar ρ α b d ∧ MemL2 ρ α c ∧ f - p = c + d
@@ -501,7 +501,7 @@ theorem IsGreen.box_eq (hρ : IsDefining ρ) (hα : 0 < α) (hs : Solvable ρ α
 `[d] = [f] − P_N[f₀] − P_N[f − f₀] = [f] − P_N[f]`. □
 
 ```lean
-theorem IsGreen.of_box (hρ : IsDefining ρ) (hα : 0 < α) (hs : Solvable ρ α)
+theorem IsGreen.of_box (hρ : IsDefining ρ) (hα : 0 < α)
     {a b c d e p : Form n} (ha : IsAdjointDbar ρ α f a) (hb : IsWeakDbar (dom ρ) f b)
     (hc : IsWeakDbar (dom ρ) a c) (hd : IsAdjointDbar ρ α b d) (hc' : MemL2 ρ α c)
     (he : IsGreen ρ α (c + d) e)

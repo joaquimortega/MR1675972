@@ -7,6 +7,7 @@ module
 
 public import CanonicalHomotopy.Adjoint
 public import CanonicalHomotopy.HilbertComplex.Abstract
+public import CanonicalHomotopy.Solvability
 
 /-!
 # The `∂̄` complex as a Hilbert complex
@@ -213,8 +214,8 @@ theorem toL2_eq_sum_degPart (hρ : IsDefining ρ) (hf : MemL2 ρ α f) :
   congr 1
   exact (sum_degPart f).symm
 
-/-- `Solvable` for forms of mixed degree. -/
-theorem exists_mem_graphL2 (hρ : IsDefining ρ) (hα : 0 < α) (hs : Solvable ρ α) {F : L2 ρ α}
+/-- Solvability of `∂̄` (`solvable`) for forms of mixed degree. -/
+theorem exists_mem_graphL2 (hρ : IsDefining ρ) (hα : 0 < α) {F : L2 ρ α}
     (hF : F ∈ kerL2 hρ α ⊓ (functionsL2 hρ α)ᗮ) : ∃ U, (U, F) ∈ graphL2 hρ α := by
   obtain ⟨f, hf, rfl⟩ := exists_rep hρ hα F
   have h1 := (isClosedL2_iff hρ hα hf).2 hF.1
@@ -226,7 +227,8 @@ theorem exists_mem_graphL2 (hρ : IsDefining ρ) (hα : 0 < α) (hs : Solvable �
       exact Submodule.zero_mem _
     · have h := h1.2.degPart (q + 1)
       rw [show degPart (q + 1 + 1) (0 : Form n) = 0 by ext J z; simp [degPart]] at h
-      obtain ⟨u, -, hu, hd⟩ := hs q _ (isDegree_degPart (q + 1) f) ⟨hf.degPart hρ (q + 1), h⟩
+      obtain ⟨u, -, hu, hd⟩ :=
+        solvable hρ hα q _ (isDegree_degPart (q + 1) f) ⟨hf.degPart hρ (q + 1), h⟩
       exact ⟨hu.toL2 hρ, (mem_graphL2_iff hρ hα hu _).2 hd⟩
   choose U hU using h2
   refine ⟨∑ q ∈ range (n + 1), U q, ?_⟩
@@ -236,11 +238,11 @@ theorem exists_mem_graphL2 (hρ : IsDefining ρ) (hα : 0 < α) (hs : Solvable �
   exact Prod.ext (by simp [Prod.fst_sum]) (by simp [Prod.snd_sum])
 
 /-- The canonical operator on `L²_α`; it is bounded. On functions it vanishes. -/
-theorem exists_isCanon (hρ : IsDefining ρ) (hα : 0 < α) (hs : Solvable ρ α) :
+theorem exists_isCanon (hρ : IsDefining ρ) (hα : 0 < α) :
     ∃ K : L2 ρ α →L[ℂ] L2 ρ α,
       HilbertComplex.IsCanon (graphL2 hρ α) (kerL2 hρ α) (functionsL2 hρ α)ᗮ K := by
   obtain ⟨K, hK⟩ := HilbertComplex.exists_canonical (isClosed_graphL2 hρ) (mem_kerL2 hρ)
-    (fun _ _ ↦ mem_inf_of_mem_graphL2 hρ hα) (fun _ ↦ exists_mem_graphL2 hρ hα hs)
+    (fun _ _ ↦ mem_inf_of_mem_graphL2 hρ hα) (fun _ ↦ exists_mem_graphL2 hρ hα)
     fun _ ↦ proj_mem_kerL2 hρ hα
   exact ⟨K, mem_kerL2 hρ, fun _ _ ↦ mem_inf_of_mem_graphL2 hρ hα, fun _ ↦ proj_mem_kerL2 hρ hα,
     fun f ↦ (hK f).1, fun f ↦ (hK f).2⟩

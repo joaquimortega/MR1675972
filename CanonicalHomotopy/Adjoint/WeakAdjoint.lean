@@ -142,55 +142,6 @@ theorem integrable_cutBy (hρ : IsDefining ρ) {C ε : ℝ} (hC : 0 < C) (hε : 
     (isOpen_dom hρ).isLocallyClosed).1 (ha J) _ hs
       ((isCompact_closure_dom hρ).of_isClosed_subset hcl (hs.trans subset_closure)))
 
-/-- `dbar_moll_eq` at a point whose kernel is in `D`. -/
-private theorem dbar_moll_eq_of_mem (hρ : IsDefining ρ) {C ε : ℝ} (hC : 0 < C) (hε : 0 < ε)
-    (huv : IsWeakDbar (dom ρ) u v) (hu : ∀ J, LocallyIntegrableOn (u J) (dom ρ))
-    {c : Fin n → ℂ} (b : ContDiffBump c) {z : Fin n → ℂ}
-    (h : ∀ w, z - w ∈ Metric.closedBall c b.rOut → w ∈ dom ρ ∧ ε ≤ C * -ρ w)
-    (J : Finset (Fin n)) :
-    dbar (fun K ↦ moll b (cutBy ρ C ε u K)) J z = moll b (cutBy ρ C ε v J) z := by
-  have hUi := integrable_cutBy hρ hC hε hu
-  simp only [dbar, fun K j ↦ dzbar_moll b (hUi K).locallyIntegrable j z]
-  set ψ : (Fin n → ℂ) → ℂ := fun w ↦ ((b.normed volume (z - w) : ℝ) : ℂ) with hψdef
-  have hψs : tsupport ψ ⊆ {w | z - w ∈ Metric.closedBall c b.rOut} := by
-    refine closure_minimal (fun w hw ↦ ?_)
-      (Metric.isClosed_closedBall.preimage (continuous_const.sub continuous_id))
-    by_contra hw'
-    exact hw (bump_eq_zero b hw')
-  have hψ : IsTest (dom ρ) ψ := by
-    refine ⟨(contDiff_bump b).comp (contDiff_const.sub contDiff_id), ?_,
-      hψs.trans fun w hw ↦ (h w hw).1⟩
-    refine (isCompact_closedBall (z - c) b.rOut).of_isClosed_subset (isClosed_tsupport _)
-      (hψs.trans fun w hw ↦ ?_)
-    have h1 : dist (z - w) c ≤ b.rOut := hw
-    rw [Metric.mem_closedBall, dist_comm, dist_eq_norm]
-    rw [dist_eq_norm] at h1
-    convert h1 using 2; abel
-  have hd (j : Fin n) (w) : dzbar j ψ w =
-      -dzbar j (fun y ↦ ((b.normed volume y : ℝ) : ℂ)) (z - w) :=
-    dzbar_comp_sub ((contDiff_bump b).differentiable (by simp)) j z w
-  have e1 : moll b (cutBy ρ C ε v J) z = ∫ w in dom ρ, v J w * ψ w := by
-    rw [setIntegral_mul_isTest hψ]
-    refine integral_congr_ae (Filter.Eventually.of_forall fun w ↦ ?_)
-    by_cases hw : z - w ∈ Metric.closedBall c b.rOut
-    · simp only [cutBy, hψdef]
-      rw [indicator_of_mem (show w ∈ {w | ε ≤ C * -ρ w} from (h w hw).2)]
-    · simp only [hψdef]
-      rw [bump_eq_zero b hw, mul_zero, mul_zero]
-  have e2 (j : Fin n) (K) : ∫ w, cutBy ρ C ε u K w *
-      dzbar j (fun y ↦ ((b.normed volume y : ℝ) : ℂ)) (z - w) =
-        -∫ w in dom ρ, u K w * dzbar j ψ w := by
-    rw [setIntegral_mul_isTest (hψ.dzbar j), ← integral_neg]
-    refine integral_congr_ae (Filter.Eventually.of_forall fun w ↦ ?_)
-    simp only
-    rw [hd, mul_neg, neg_neg]
-    by_cases hw : z - w ∈ Metric.closedBall c b.rOut
-    · rw [cutBy, indicator_of_mem (show w ∈ {w | ε ≤ C * -ρ w} from (h w hw).2)]
-    · rw [dzbar_bump_eq_zero b j hw, mul_zero, mul_zero]
-  simp only [e2]
-  rw [e1, huv ψ hψ J, ← sum_neg_distrib]
-  exact sum_congr rfl fun j _ ↦ by ring
-
 /-- `dbar_moll_eq` where the form vanishes on the kernel. -/
 private theorem dbar_moll_eq_of_vanish (hρ : IsDefining ρ) {C ε : ℝ} (hC : 0 < C) (hε : 0 < ε)
     (hu : ∀ J, LocallyIntegrableOn (u J) (dom ρ))
@@ -228,7 +179,7 @@ theorem dbar_moll_eq (hρ : IsDefining ρ) {C ε : ℝ} (hC : 0 < C) (hε : 0 < 
     (J : Finset (Fin n)) :
     dbar (fun K ↦ moll b (cutBy ρ C ε u K)) J z = moll b (cutBy ρ C ε v J) z := by
   rcases h with h | h
-  · exact dbar_moll_eq_of_mem hρ hC hε huv hu b h J
+  · exact dbar_moll_indicator_of_mem huv (integrable_cutBy hρ hC hε hu) b h J
   · exact dbar_moll_eq_of_vanish hρ hC hε hu b h J
 
 /-- The regularization is bounded in `L²_α`. -/
@@ -498,7 +449,8 @@ theorem prop34 (hρ : IsDefining ρ) (hα : 1 ≤ α) (hf : MemL2 ρ α f) (hg :
   have hloc (i : t) : ip ρ α (U i) g = ip ρ α (V i) f := by
     refine ip_eq_of_local hρ hα hf hg (fun w hw ↦ ip_eq_ip_dbar_of_smoothUpTo hρ hα hf hg h hw)
       (hr i (ht i)) (hC i (ht i)) (hin i (ht i)) (hUV i).1 (hUV i).2
-      (huv.smooth_mul hD (hu.locallyIntegrableOn hρ) (hv.locallyIntegrableOn hρ) (hζc i))
+      (huv.contDiffOn_mul hD (hu.locallyIntegrableOn hρ) (hv.locallyIntegrableOn hρ)
+        (hζc i).contDiffOn)
       fun z _ hz J ↦ ?_
     have hz' : z ∉ tsupport (ζ i) := fun h1 ↦ not_lt.2 hz (hζs i h1)
     have h2 : (fun z ↦ ((ζ i z : ℝ) : ℂ)) =ᶠ[𝓝 z] fun _ ↦ 0 := by

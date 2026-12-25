@@ -27,6 +27,13 @@ weak.linter.mathlibStandardSet = true
 weak.linter.unusedVariables.analyzeTactics = true
 weak.linter.style.longFile = 1500
 
+# Hörmander's L² theorem for (0,q)-forms: part of PaperLib of google-deepmind/formal-papers (see VENDORED.md).
+[[lean_lib]]
+name = "PaperLib"
+globs = ["PaperLib.+"]
+[lean_lib.leanOptions]
+maxSynthPendingDepth = 3
+
 # Self-contained statements file and its solution, checked by `lake comparator` (see comparator/).
 [[lean_lib]]
 name = "CHChallenge"

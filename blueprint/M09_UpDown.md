@@ -260,7 +260,7 @@ theorem theorem43_canonical (hρ : IsDefining ρ) (hα : 1 < α) :
 ```
 
 **`theorem43_canonical`**. f̃_∅ = 0 ⇔ f_∅ = 0 as functions, since init is onto (`lift_empty_eq_zero_iff`); u ∈ 𝒦^⊥ by (iv). ⇐: if ∂̄u = p is the projection of f then ∂̄ũ = p̃ and p̃ is the projection of f̃. ⇒: let p' be
-the projection of f̃, ∂̄ũ = p'. Let p be the projection of f (`exists_isProj`); p̃ is the projection of f̃, so p̃ = p' a.e. (`IsProj.ae_eq`), ∂̄ũ = p̃, and ∂̄u = p by (ii). `Solvable` is not needed.
+the projection of f̃, ∂̄ũ = p'. Let p be the projection of f (`exists_isProj`); p̃ is the projection of f̃, so p̃ = p' a.e. (`IsProj.ae_eq`), ∂̄ũ = p̃, and ∂̄u = p by (ii). Theorem 2.2 is not used.
 
 ## 10. NOTEBOOK candidates
 * p. 256, proof of (iv): "It follows from Theorem 4.1" should be Proposition 4.1 (i); there is no Theorem 4.1.

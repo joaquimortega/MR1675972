@@ -52,12 +52,16 @@ are trivial with any frame. Checked: H.
 1-forms, Cauchy–Binet the rest. Checked: H; C(general_rho) for non-diagonal β, n = 2.
 
 **N-14** p. 250, gap [S]. Theorem 2.2 is not proved ("readily proved by integral formulas, see [4], [5]", two preprints; "an extra argument" of [12]). C must be independent of f,
-0 ≤ q ≤ n−1, and the estimate is only informative if ‖f‖_{α+1} < ∞. For the ball the weak form (solvability in L²_α) has an elementary proof (N-90). Checked: H (that nothing in the text proves it).
+0 ≤ q ≤ n−1, and the estimate is only informative if ‖f‖_{α+1} < ∞. The library proves it for every
+defining function, by the method of Donnelly and Fefferman, with one C = C(ρ, α) for all f and all degrees, if ‖f‖_{α+1} < ∞. Solvability for f only in L²_loc, also stated on p. 250, is not
+claimed and not used. For the ball the weak form (solvability in L²_α) has an elementary proof (N-90). Checked: Lean (`theorem22`).
 
 **N-15** p. 251, clarification [S]. ∂̄_bK_b+K_b∂̄_b = I−P_b−S_b requires n ≥ 2. For n = 1, ∂̄_b = 0 on L²(∂D), P_b = S_b = I and the right side is −I. Checked: H.
 
 **N-16** p. 250, clarification. "∂̄_bu = f is solvable iff f ⊥ Ker ∂̄*_b … closed range": [13] is quoted without the case distinction n = 2, where closed range of ∂̄_b (true for boundaries of
-domains) does not follow from the subelliptic estimate on (0,1)-forms. Only used for the boundary complex. Checked: H (statement only).
+domains) does not follow from the subelliptic estimate on (0,1)-forms, which needs n ≥ 3. The result is true for every `D` and every n, also n = 2, and the library proves it without the ∂̄-Neumann problem: `f` is extended to a
+closed form in L²(D) (theorem of Riesz), ∂̄u = F is solved in D with ∫_{0<−ρ<ε}|u|² ≤ Cε∫|F|² (a twisted Morrey–Kohn estimate, in all degrees q ≥ 0 of u), and u has a weak limit on ∂D. In degree 0 and in degree n the statement
+"solvable iff f ⊥ Ker ∂̄*_b" is empty (f = 0 on ∂D). Checked: Lean (`solvableB`).
 
 ## 3. The adjoint (pp. 251–255)
 
@@ -357,8 +361,7 @@ density of (f̃,g)_{α−1} is integrable, which is the case for bounded f. Harm
 **N-121** p. 256, clarification. "∂̄Mg = 0 in the distribution sense means (∂̄*_αφ,Mg)_α = 0": this passes from the pairing ∫f φ dm to the weighted product, whose coefficients depend on z. It is correct,
 and it is a lemma. Checked: Lean (`isWeakDbar_iff_ip`).
 
-**N-122** p. 250, simplification. In the ball, solvability in L²_α for all α > 0 follows from linear algebra on polynomial forms, with ‖K_α‖², ‖K*_α‖² ≤ 1/α. This is weaker than (2.3), which is not proved in
-the library. Checked: Lean (`solvable_ball`, `IsCanonical.norm_le`).
+**N-122** p. 250, simplification. In the ball, solvability in L²_α for all α > 0 follows from linear algebra on polynomial forms, with ‖K_α‖², ‖K*_α‖² ≤ 1/α. This is weaker than (2.3), which is `theorem22`, but the constant 1/α is explicit. Checked: Lean (`solvable_ball`, `IsCanonical.norm_le`).
 
 **N-123** p. 260, simplification. All of Theorem 5.2 follows from one statement: every f ∈ 𝓔_* is □_αv + h with v ∈ 𝓔_* and h a holomorphic function in 𝓔. Then K_αf = ∂̄*_αv, K*_αf = ∂̄v,
 and ∂̄∂̄*_αv + h is the projection of f onto 𝒦_α
@@ -380,6 +383,6 @@ In (a), "closed" then means ∂f = 0 and ∂̄f = 0. For a sum of different bide
 
 **N-130** typos. Résumé, p. 245–246: "les valeurs … sont donnés" → "sont données". P. 257: "a and b only depends" → "depend". P. 269: "straight forward" → "straightforward".
 
-**N-131** p. 251, clarification. K_b is defined by its values on the range of ∂̄_b and on Ker ∂̄*_b. This is all of L²_b only if the range is closed, which is part of the result quoted from [13]. Checked: H.
+**N-131** p. 251, clarification. K_b is defined by its values on the range of ∂̄_b and on Ker ∂̄*_b. This is all of L²_b only if the range is closed, which is part of the result quoted from [13] (now proved, N-16). So K_b is defined on L²_b. Checked: Lean (`exists_isCanonicalB`).
 
-**Independent check.** Three referees who did not write the list examined it and the Lean statements (`reviews/rv1_…`, `rv2_…`, `rv3_…`). Not checked independently: N-03, 09, 16, 24, 25, 30, 33, 42, 43, 46, 59, 67, 70, 73, 74, 76, 84, 90–92, 113, 114, 119.
+**Independent check.** Three referees who did not write the list examined it and the Lean statements (`reviews/rv1_…`, `rv2_…`, `rv3_…`). Not checked independently: N-03, 09, 24, 25, 30, 33, 42, 43, 46, 59, 67, 70, 73, 74, 76, 84, 90–92, 113, 114, 119.
