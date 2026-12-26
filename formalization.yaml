@@ -60,15 +60,15 @@ classification:
 status:
   scope: >-
     Sections 2–6 of the article.
-      - Proved: Lemma 2.1; Theorem 2.2 with the estimate (2.3), for f with finite norm (f only in
-        L²_loc, also stated in the paper, is not covered); Propositions 3.1–3.4, 3.6, 3.7; Propositions 4.1, 4.2; Theorem 4.3;
-        Theorems 5.1, 5.2; Proposition 5.4; Theorem 6.1; Proposition 6.2; Theorem 6.3; (6.6), (6.7)
-        and Proposition 6.4; Remarks 2 and 4 in corrected form.
+      - Proved: Lemma 2.1; Theorem 2.2 with the estimate (2.3), also for f only in L²_loc; Lemma 3.5
+        in corrected form, with a counterexample to the printed one; Propositions
+        3.1–3.4, 3.6, 3.7; Propositions 4.1, 4.2; Theorem 4.3; Theorems 5.1, 5.2; Proposition 5.4; Theorem 6.1; Proposition 6.2; Theorem 6.3; (6.6), (6.7)
+        and Proposition 6.4; Remarks 2, 4 and 6 in corrected form; Remark 1; Lemma 5.3;
+        (1.4) in the ball, for f smooth up to the boundary.
       - Proved, although the paper only quotes it from [13]: solvability of ∂̄_b (CH.solvableB). No main
         result has a theorem of the literature as a hypothesis.
-      - Not formalized: (1.4), Remarks 1, 5 and 6, Lemma 5.3, Lemma 3.5 (false as printed, not
-        needed), the boundary homotopy formula (5.5) (quoted in the paper, not needed), and some
-        remarks in the text. The complete list is in blueprint/README.md.
+      - Not formalized: (1.4) for a general domain (quoted in the paper), Remark 5, the
+        boundary homotopy formula (5.5) (quoted in the paper, not needed), and some remarks in the text. The complete list is in blueprint/README.md.
   sorry_count: 0
   sorry_in_definitions: 0
   axioms: ["propext", "Classical.choice", "Quot.sound"]
@@ -577,6 +577,114 @@ status:
       axioms: ["propext", "Classical.choice", "Quot.sound"]
       comparator_config: "comparator/config.json"
       literature_dependencies: []
+    - declaration: "CH.pqDensity_ofForm"
+      file: "CanonicalHomotopy/Omitted/Remark1.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "CH.remark1_density"
+      file: "CanonicalHomotopy/Omitted/Remark1.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "CH.remark1_norm"
+      file: "CanonicalHomotopy/Omitted/Remark1.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "CH.remark1_estimate"
+      file: "CanonicalHomotopy/Omitted/Remark1.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "CH.lemma35"
+      file: "CanonicalHomotopy/Omitted/GraphDensity.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "CH.lemma35_printed_false"
+      file: "CanonicalHomotopy/Omitted/GraphDensity.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "CH.theorem22_loc"
+      file: "CanonicalHomotopy/Omitted/LocalSolvability.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "CH.remark6_first"
+      file: "CanonicalHomotopy/Omitted/FibreLog.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "CH.remark6_phi"
+      file: "CanonicalHomotopy/Omitted/FibreLog.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "CH.remark6_dm"
+      file: "CanonicalHomotopy/Omitted/FibreLog.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "CH.remark6_jacobi"
+      file: "CanonicalHomotopy/Omitted/FibreLog.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "CH.remark6_kernel"
+      file: "CanonicalHomotopy/Omitted/KernelDerivative.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "CH.integrableOn_kernelH"
+      file: "CanonicalHomotopy/Omitted/KernelH.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "CH.lemma53_symm"
+      file: "CanonicalHomotopy/Omitted/KernelH.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "CH.isSmoothB_opHBdry"
+      file: "CanonicalHomotopy/Omitted/KernelHSmooth.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "CH.opHBdry_lift"
+      file: "CanonicalHomotopy/Omitted/KernelHSmooth.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "CH.lemma53_smooth"
+      file: "CanonicalHomotopy/Omitted/KernelHSmooth.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "CH.estimate14_ball"
+      file: "CanonicalHomotopy/Omitted/HenkinSkoda.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
 
 automation:
   methods:
@@ -604,8 +712,9 @@ automation:
         The proof of Theorem 2.2 on a general domain (M14) came later; it removed the hypothesis
         CH.Solvable from six main results: CH.exists_isCanonical, CH.prop37, CH.exists_isGreen,
         CH.IsGreen.box_eq, CH.IsGreen.of_box and CH.theorem43_canonical_one. The solvability of ∂̄_b
-        (M15) came last; it removed the hypothesis CH.SolvableB from CH.exists_isCanonicalB and
-        CH.homotopyB.
+        (M15) came next; it removed the hypothesis CH.SolvableB from CH.exists_isCanonicalB and
+        CH.homotopyB. The results that no other proof uses (M16: Theorem 2.2 for L²_loc,
+        Lemma 3.5, Remarks 1 and 6, Lemma 5.3, (1.4) in the ball) were added after that.
   spend_usd: "not tracked (subscription usage)"
   notes: >-
     Problems in formal statements caught by the process: a referee found the first formal version of
@@ -620,8 +729,8 @@ fidelity:
     2. P_α, K_α and K*_α on a general domain are relations (CH.IsProj, CH.IsCanonical,
        CH.IsCanonicalAdj) with existence and uniqueness theorems, since the operators are defined on
        classes of forms. ∂̄ is taken in the weak sense, with the Hilbert space adjoint.
-    3. Theorem 2.2 (CH.theorem22) is proved for closed f with ‖f‖_{α+1} < ∞; the solvability for f only
-       in L²_loc is not claimed. The solvability of ∂̄_b (CH.solvableB) is not proved as in [13],
+    3. Theorem 2.2 is CH.theorem22_loc, for every closed f in L²_loc, with (2.3) if ‖f‖_{α+1} < ∞;
+       CH.theorem22 is the part with ‖f‖_{α+1} < ∞. The solvability of ∂̄_b (CH.solvableB) is not proved as in [13],
        but from an L² estimate for ∂̄ in D.
     4. The boundary measure is the limit of normalized Lebesgue measure on the shells
        {0 < −ρ < ε} (CH.bdryMeasure); the measure dσ of the paper is 2ⁿ det β times it. The product
@@ -640,6 +749,13 @@ fidelity:
        Donnelly–Fefferman, instead of integral formulas; no analytic continuation in Section 3; solvability
        and regularity in the ball by linear algebra on polynomial forms; Theorem 5.1 without the
        boundary homotopy formula (5.5); Proposition 4.2 for every domain instead of the disc.
+    10. Lemma 3.5 is false as printed; CH.lemma35 is a corrected version, for ∂̄, and
+       CH.lemma35_printed_false is a counterexample to the printed one (NOTEBOOK N-26).
+    11. The kernel of H'_α is not printed with its constants. CH.opH is defined with the kernel computed
+       here, and CH.opHBdry_lift proves that it is the operator that the paper defines through the
+       sphere of ℂⁿ⁺¹. Remark 6 has corrected constants (NOTEBOOK N-81, N-82).
+    12. (1.4), which the paper quotes for every domain, is proved only in the ball and for f smooth up to
+       the boundary (CH.estimate14_ball).
 
 review:
   status: "agent-reviewed"
@@ -650,6 +766,7 @@ review:
     - "Independent Claude agent (proofs of the estimates (6.6)–(6.9))"
     - "Independent Claude agents (Theorem 2.2: plan, reviews/rv15_M14.md; result, reviews/rv16_part1_final.md)"
     - "Independent Claude agents (∂̄_b: proof on paper, reviews/rv17_M15_paper.md, rv18_twisted.md; plan, rv19_partA.md, rv19_partB.md; result, rv20_part2_final.md)"
+    - "Independent Claude agents (M16, results that no other proof uses: plan, reviews/rv21_omitted_plan.md; result, rv22_omitted_final.md)"
   notes: >-
     The reports are in reviews/. After the review, hypotheses were removed from seven main results:
     0 < n in CH.estimate66_kernel, CH.estimate66, CH.estimate66_printed and CH.estimate67, and q ≤ n in

@@ -7,23 +7,26 @@ pages 2–28). TeX preprint `literature/mats2.tex` differs from the print (secti
 | Paper | Status here |
 |---|---|
 | Lemma 2.1; Props 3.1, 3.2, 3.4, 3.6 (contains 3.3), 3.7, (3.6); Prop 4.1 (α>1); Thm 4.3 (α>1); Prop 5.4 | general strictly pseudoconvex D = {ρ<0} |
-| Thm 2.2 | cited in the paper. **Proved** (M14) for general D and all α>0 with the estimate (2.3), for f with ‖f‖_{α+1} < ∞ (`theorem22`; weak form `solvable`). The claim for f only in L²_loc is not covered. Ball: `solvable_ball`, by a different proof; it gives `‖K_α‖² ≤ 1/α` (`IsCanonical.norm_le`) |
-| Lemma 3.5 | false as printed (N-26), not formalized; Prop 3.4 is proved without it |
+| Thm 2.2 | cited in the paper. **Proved** (M14) for general D and all α>0 with the estimate (2.3), for f with ‖f‖_{α+1} < ∞ (`theorem22`; weak form `solvable`), and as stated in the paper, for every closed f ∈ L²_loc (`theorem22_loc`, M16). Ball: `solvable_ball`, by a different proof; it gives `‖K_α‖² ≤ 1/α` (`IsCanonical.norm_le`) |
+| Lemma 3.5 | false as printed (N-26): counterexample `lemma35_printed_false`; corrected version for ∂̄ `lemma35` (M16). Prop 3.4 is proved without it |
+| Remark 1 with (2.4); Lemma 5.3; Remark 6 | M16, Remark 6 with corrected constants (N-81, N-82) and Jacobi polynomials for 1 ≤ q ≤ n−1 (N-132) |
+| (1.4) | quoted in the paper. Ball, f smooth up to the boundary: `estimate14_ball` (M16). General D: not formalized; the known proofs use the integral formulas of Henkin and Ramirez; estimate: more than 6,000 lines |
+| Remark 5 | not formalized: the paper prints the sections S, but neither the kernels nor the construction with weights |
 | Thm 5.1, 5.2, 6.1, Prop 6.2, Thm 6.3 | ball, all α>0, **unconditional**: the paper's "well-known" input (5.5) is not used |
 | boundary complex: (f,g)_b as the limit of (f,g)_α, ∂̄_b, P_b, S_b, K_b, homotopy relation (p. 250–251); Prop 4.1 and Thm 4.3 for α = 1; Prop 4.2 | general D (M12). Existence of K_b and the homotopy relation use the solvability of ∂̄_b, which the paper quotes from [13] and which is **proved** (M15, `solvableB`). Prop 4.2 is proved for every D and n; the paper treats the disc |
 | Prop 6.4, (6.6)–(6.9) | only sketched in the paper. Proved (M13) for forms smooth up to the boundary, with explicit ranges of α and corrected exponents and measures (N-108, N-109) |
 | ∂̄*_b as Prop 3.1 at α = 0 (p. 251); boundary analogues of Props 3.3, 3.4, 3.7, (3.6) (p. 254); K_α → K_b (p. 248); the remark on invariant (0,n)-forms (p. 258) | not formalized |
 | Henkin–Skoda estimate for closed forms or currents that are not smooth up to the boundary (p. 270) | not formalized; `proposition64_boundary` gives it for smooth forms |
 | Remarks 2, 4 | explicit claims, M11, in corrected form (NOTEBOOK N-37: the guess (3.7) is false for 0<α<1; N-66: the kernel for n = 1) |
-| (1.4), Remark 1 with (2.4), last sentence of Thm 4.3, density and surjectivity of ∂̄ for α ≥ 1 (Remark 2) | not formalized; the first two are quoted in the paper |
-| Lemma 5.3, (5.5)–(5.7), (5.9), Remarks 5 and 6, kernels p_b, s_b | not stated; not needed for the proofs here (N-91) |
+| last sentence of Thm 4.3, density and surjectivity of ∂̄ for α ≥ 1 (Remark 2) | not formalized; not needed here |
+| (5.5)–(5.7), (5.9), kernels p_b, s_b | not stated; not needed for the proofs here (N-91) |
 | pp. 267–268: orthogonality of Π_α, M_α for real forms, other operators K̄_αK_β | not stated |
 α = 0 in Thms 5.1, 5.2 is not meaningful as printed (Γ(α), pole at q = n-1): stated for α > 0.
 §§2–5: (0,q)-forms, all degrees together (`Form n`); (p,q)-forms only in §6, `K_α` acting on coefficients of dζ^I.
-Definitions: `Defs.lean` (frozen). Main statements: the list in `comparator/challenge.json`; `CHChallenge.lean` is generated from the modules. Namespace `CH`.
+Definitions: `Defs.lean` (frozen); for M16 also `Omitted/Defs.lean`, and `kahlerMatrix` in `Adjoint/Divergence.lean`. Main statements: the list in `comparator/challenge.json`; `CHChallenge.lean` is generated from the modules. Namespace `CH`.
 
 ## 2. Route
-This section is the plan made before the implementation. The proofs in Lean differ from it in these points; the module documents M01–M15 describe the proofs as they are.
+This section is the plan made before the implementation. The proofs in Lean differ from it in these points; the module documents M01–M16 describe the proofs as they are.
 * Prop 3.4 (M02): the pair (u, ∂̄u) is shifted inward and mollified, then weak convergence and a plain cutoff are enough; no logarithmic cutoff.
 * M04: adjointness on polynomials comes from Prop 3.6, not from moments; the spectral gap is α.
 * M06: only the diagonal fields z_j∂_j − z̄_j∂̄_j are used in (R2); (R3) is not needed; Hardy only for s ≥ 2; the limit in (R5) is taken in the identities f = □_αv + h.
@@ -116,6 +119,7 @@ Numerics (`scratch/numerics`, local): (5.2), (5.3) as in `Defs.lean` agree with 
 | M13 | Estimates | (6.6)–(6.9), Prop 6.4 | M08, M10, M11 | E |
 | M14 | Solvability | Theorem 2.2 with (2.3) on a general domain (added later) | M01, M02 | |
 | M15 | SolvabilityB | solvability of ∂̄_b, `solvableB`, on a general domain (added later): `M15_Twisted.md` (the estimate in D), `M15_SolvabilityB.md` (the passage to ∂D) | M02, M12, M14 | |
+| M16 | Omitted | results that no other proof uses (added later): Theorem 2.2 for L²_loc, Lemma 3.5, Remarks 1 and 6, Lemma 5.3, (1.4) in the ball | M02, M07–M09, M12–M14 | |
 
 ### Interface contract (names other modules may use)
 M02: `ip_add_left`, `ip_smul_left`, `ip_conj_symm`, `norm_ip_le`, `MemL2.add/.sub/.const_smul`, `MemL2.of_smoothUpTo` (α>0),

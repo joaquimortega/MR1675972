@@ -53,8 +53,8 @@ are trivial with any frame. Checked: H.
 
 **N-14** p. 250, gap [S]. Theorem 2.2 is not proved ("readily proved by integral formulas, see [4], [5]", two preprints; "an extra argument" of [12]). C must be independent of f,
 0 ≤ q ≤ n−1, and the estimate is only informative if ‖f‖_{α+1} < ∞. The library proves it for every
-defining function, by the method of Donnelly and Fefferman, with one C = C(ρ, α) for all f and all degrees, if ‖f‖_{α+1} < ∞. Solvability for f only in L²_loc, also stated on p. 250, is not
-claimed and not used. For the ball the weak form (solvability in L²_α) has an elementary proof (N-90). Checked: Lean (`theorem22`).
+defining function, by the method of Donnelly and Fefferman, with one C = C(ρ, α) for all f and all degrees, if ‖f‖_{α+1} < ∞. Solvability for f only in L²_loc, also stated on p. 250, follows
+with a weight χ(−log(−ρ)), χ convex and growing fast enough. For the ball the weak form (solvability in L²_α) has an elementary proof (N-90). Checked: Lean (`theorem22`, `theorem22_loc`).
 
 **N-15** p. 251, clarification [S]. ∂̄_bK_b+K_b∂̄_b = I−P_b−S_b requires n ≥ 2. For n = 1, ∂̄_b = 0 on L²(∂D), P_b = S_b = I and the right side is −I. Checked: H.
 
@@ -91,7 +91,7 @@ Checked: H.
 and f = (1−|z|²)^{−c}dz̄. Then ‖f‖²_α = const∫r^{α−2c}dm < ∞ and 𝒫f = 0. If f_j ∈ 𝓔 and f_j → f, 𝒫f_j → 0 in L²_α, then by Prop. 3.3 with the exponent c and g = z̄:
 ∫r^{c−1}(𝒫f_j)z dm = ∫r^c f_j dm. The left side is ≤ ‖𝒫f_j‖_{L²(r^{α−1})}(∫r^{2c−1−α})^{1/2} → 0 (2c > α); the right side tends to ∫r^c r^{−c}dm = π (2c−α > −1). Contradiction.
 The reason: L²_α is anisotropic, t^{α−1}(t|f|²+|∂̄ρ∧f|²)dm, and the commutator of 𝒫 with a mollifier, bounded by |f|, may land in a component with the larger weight.
-*Correction to use:* state the lemma for ∂̄ only: if α ≥ 1 and f, ∂̄f ∈ L²_α, there are smooth f_j with compact support in D such that f_j → f and ∂̄f_j → ∂̄f in L²_α. Prop. 3.4 follows at once. Checked: H (twice).
+*Correction to use:* state the lemma for ∂̄ only: if α ≥ 1 and f, ∂̄f ∈ L²_α, there are smooth f_j with compact support in D such that f_j → f and ∂̄f_j → ∂̄f in L²_α. Prop. 3.4 follows at once. Checked: H (twice), Lean (`lemma35`; `lemma35_printed_false` with c = α/2 + 1/4).
 
 **N-27** p. 253, gap. Prop. 3.4 is therefore not "an immediate consequence" of Prop. 3.3 and Lemma 3.5, and the proof of the lemma is omitted in the paper. Prop. 3.4 is true: use only 𝒫 = ∂̄, which has constant
 coefficients. (a) Forms in 𝓔 are dense in the graph norm of ∂̄ for α ≥ 1 (partition of unity, inward shift by ε, mollification; |∂̄ρ(z)−∂̄ρ(z−εν)|²|g|² ≤ Cε²|g|² ≤ C′ε·t(z−εν)|g|²,
@@ -219,7 +219,7 @@ at z = 0.3+0.2i with the corrected kernel and with (5.3), not with the printed o
 **N-68** p. 261, typo. "constructions … that gives" → "give"; "The first choice give back" → "gives"; "this operator map smooth forms onto" → "maps … into" (twice; also p. 268, "map real forms onto real ones").
 
 **N-69** p. 261, erratum. h^b_α at q = 0: the factor 1/q and "1/x⁰ means log x". For ∂_ζh^b_α = k^b_α the term q = 0 must be −(Γ(α+n−1)/Γ(n+α)) log(1−ζ·z̄)/(1−ζ̄·z)^{α+n−1}: read
-1/(q x^q) as **−log x** (= log(1/x)) for q = 0. For q ≥ 1 the relation is right. Checked: H.
+1/(q x^q) as **−log x** (= log(1/x)) for q = 0. For q ≥ 1 the relation is right. Checked: H; for the kernel of H'_α in the ball, Lean (`remark6_kernel`).
 
 **N-70** p. 261, gap. (5.6) "follows from Proposition 3.3": the kernel h^b_α(·,z), z ∈ ∂𝔹, is not in 𝓔_*, it is singular at ζ = z. One must first take |z| < 1, or cut off. The same for the smoothness of H^b_αf ("even H^b_α maps"). Checked: H.
 
@@ -248,9 +248,9 @@ m denotes both a number and the integrals m_{γ,j,k}. Checked: H, C(b_series).
 
 **N-116** p. 264, typo. "obtained in the same manner from H^{b,q}_{α−1}(z,z_{n+1})" → H̃^{b,q}_{α−1} (operator in 𝔹̃).
 
-**N-81** p. 265, erratum. Remark 6: Φ′(|a|²) = ((α+n)/π)∫… → **−((α+n−1)/π)∫…**. From −Σ_{k≥1}(α+n−1)_k/(k(α)_k)|a|^{2k}. Checked: H, C(b_series) (n = 2, α = 2.3: −2.10628; printed value +2.74455).
+**N-81** p. 265, erratum. Remark 6: Φ′(|a|²) = ((α+n)/π)∫… → **−((α+n−1)/π)∫…**. From −Σ_{k≥1}(α+n−1)_k/(k(α)_k)|a|^{2k}. Checked: H, C(b_series) (n = 2, α = 2.3: −2.10628; printed value +2.74455), Lean (`remark6_phi`).
 
-**N-82** p. 265, erratum. ∂m_{α,j,k} = (jk/α)m_{α+1,j+1,k+1}∂|a|² → **jk/(α+2)** (or shift: ∂m_{α−2,j,k} = (jk/α)m_{α−1,j+1,k+1}∂|a|²). Checked: H, C(b_series).
+**N-82** p. 265, erratum. ∂m_{α,j,k} = (jk/α)m_{α+1,j+1,k+1}∂|a|² → **jk/(α+2)** (or shift: ∂m_{α−2,j,k} = (jk/α)m_{α−1,j+1,k+1}∂|a|²). Checked: H, C(b_series), Lean (`remark6_dm`).
 
 **N-83** p. 265, clarification. "the first term is … equal to log(1−ζ·z̄)": up to the factor (π/(α−1))c_{n,0,α}(1−ζ̄·z)^{−(α+n−1)}. Checked: H.
 
@@ -385,4 +385,7 @@ In (a), "closed" then means ∂f = 0 and ∂̄f = 0. For a sum of different bide
 
 **N-131** p. 251, clarification. K_b is defined by its values on the range of ∂̄_b and on Ker ∂̄*_b. This is all of L²_b only if the range is closed, which is part of the result quoted from [13] (now proved, N-16). So K_b is defined on L²_b. Checked: Lean (`exists_isCanonicalB`).
 
-**Independent check.** Three referees who did not write the list examined it and the Lean statements (`reviews/rv1_…`, `rv2_…`, `rv3_…`). Not checked independently: N-03, 09, 24, 25, 30, 33, 42, 43, 46, 59, 67, 70, 73, 74, 76, 84, 90–92, 113, 114, 119.
+**N-132** p. 262, clarification. Lemma 5.3: H'_α is defined through H^b_{α−1} on the sphere of ℂⁿ⁺¹, so its kernel has the degrees 0 ≤ q ≤ n, and H'_α is not 0 on (0,n)-forms. Its kernel, with constants, is
+in `blueprint/M16_Omitted.md`; k_α = ∂_ζh_α for ζ ≠ z. The first sentence of Remark 6 holds for 1 ≤ q ≤ n−1 (`remark6_jacobi`); for q = n = 1, α = 2 the first integral is F(1,1;2;x) = −log(1−x)/x. The proof of the regularity needs the kernel to be integrable on the sphere and the invariance under the unitary group. Checked: C(check_E), Lean (`lemma53_symm`, `lemma53_smooth`, `opHBdry_lift`, `remark6_kernel`).
+
+**Independent check.** Three referees who did not write the list examined it and the Lean statements (`reviews/rv1_…`, `rv2_…`, `rv3_…`); N-132 and the Lean references in N-14, 26, 69, 81, 82: `rv22_…`. Not checked independently: N-03, 09, 24, 25, 30, 33, 42, 43, 46, 59, 67, 70, 73, 74, 76, 84, 90–92, 113, 114, 119.

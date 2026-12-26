@@ -514,6 +514,33 @@ end
 end
 
 run_cmd do
+  let source := `CanonicalHomotopy.Adjoint.Divergence
+  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
+  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
+
+section
+
+@[expose] public section
+
+open MeasureTheory Set Finset Matrix
+
+open scoped ComplexConjugate ComplexOrder ContDiff Topology
+
+namespace CH
+
+variable {n : ℕ} {ρ : (Fin n → ℂ) → ℝ} {α : ℝ} {g : Form n} {z : Fin n → ℂ}
+
+/-- The matrix of `ω = i∂∂̄ log(1/(-ρ)) = Ω/(-ρ)`. -/
+noncomputable def kahlerMatrix (ρ : (Fin n → ℂ) → ℝ) (z : Fin n → ℂ) : Matrix (Fin n) (Fin n) ℂ :=
+  Matrix.of fun j k ↦ dz j (dzbar k fun w ↦ ((Real.log (1 / -ρ w) : ℝ) : ℂ)) z
+
+end CH
+
+end
+
+end
+
+run_cmd do
   let source := `CanonicalHomotopy.Adjoint.Formal
   Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
   modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
@@ -639,8 +666,8 @@ namespace CH
 variable {n q : ℕ} {ρ : (Fin n → ℂ) → ℝ} {α : ℝ} {f : Form n}
 
 /-- **Theorem 2.2**, for `‖f‖_{α+1} < ∞`: for `α > 0`, every closed form `f ∈ L²_{α+1}` of degree
-`q + 1` is `∂̄u`, with `‖u‖²_α ≤ C ‖f‖²_{α+1}`, estimate (2.3); `C` depends only on `ρ` and `α`. The
-solvability for `f` only in `L²_loc`, also stated in the paper, is not claimed. -/
+`q + 1` is `∂̄u`, with `‖u‖²_α ≤ C ‖f‖²_{α+1}`, estimate (2.3); `C` depends only on `ρ` and `α`. For
+`f` only in `L²_loc` see `theorem22_loc`. -/
 theorem theorem22 (hρ : IsDefining ρ) (hα : 0 < α) : ∃ C, ∀ q (f : Form n), IsDegree (q + 1) f →
     IsClosedL2 ρ (α + 1) f → ∃ u, IsDegree q u ∧ MemL2 ρ α u ∧ IsWeakDbar (dom ρ) u f ∧
       (ip ρ α u u).re ≤ C * (ip ρ (α + 1) f f).re := by
@@ -1820,6 +1847,458 @@ theorem proposition64_boundary_printed (hq : 1 ≤ q) (hα : 1 / 2 < α) (hq' : 
     ∃ C, 0 ≤ C ∧ ∀ θ : PQForm n, PQSmooth θ → IsBidegree q q θ →
       Integrable (pqNrm θ) (omegaVolume n) →
       ∫ z, pqNrm (opMdd α θ) z ∂sphereMeasure n ≤ C * ∫ z, pqNrm θ z ∂omegaVolume n := by
+  sorry
+
+end CH
+
+end
+
+end
+
+run_cmd do
+  let source := `CanonicalHomotopy.Omitted.Defs
+  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
+  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
+
+section
+
+@[expose] public noncomputable section
+
+open MeasureTheory Set Finset Matrix
+
+open scoped ComplexConjugate ContDiff
+
+namespace CH
+
+variable {n : ℕ}
+
+/-- The inner product at a point of the forms `∑ v I J dz̄_J ∧ dz_I`, for the Gram matrix
+`G j k = ⟨dz̄_j, dz̄_k⟩`; that of the `dz_j` is its conjugate. -/
+def pqFormInner (G : Matrix (Fin n) (Fin n) ℂ) (v w : Finset (Fin n) → Finset (Fin n) → ℂ) : ℂ :=
+  ∑ I, ∑ I', if h : #I' = #I then
+    conj (G.submatrix (I.orderEmbOfFin rfl) (I'.orderEmbOfFin h)).det * formInner G (v I) (w I')
+  else 0
+
+/-- `(-ρ)^α ⟨f, g⟩_Ω dV`, `dV = Ωⁿ/n!`, for `(p,q)`-forms. -/
+def pqDensity (ρ : (Fin n → ℂ) → ℝ) (α : ℝ) (f g : PQForm n) (z : Fin n → ℂ) : ℂ :=
+  ((-ρ z) ^ α : ℝ) * pqFormInner (omegaMatrix ρ z)⁻¹ (f · · z) (g · · z) *
+    (2 ^ n * (omegaMatrix ρ z).det)
+
+/-- `(-ρ)^ℓ ⟨f, g⟩_ω ωⁿ/n!`, for `(p,q)`-forms. -/
+def kahlerDensity (ρ : (Fin n → ℂ) → ℝ) (ℓ : ℝ) (f g : PQForm n) (z : Fin n → ℂ) : ℂ :=
+  ((-ρ z) ^ ℓ : ℝ) * pqFormInner (kahlerMatrix ρ z)⁻¹ (f · · z) (g · · z) *
+    (2 ^ n * (kahlerMatrix ρ z).det)
+
+/-- The inner product `(f, g)_α` of (1.1) for `(p,q)`-forms. -/
+def pqIp (ρ : (Fin n → ℂ) → ℝ) (α : ℝ) (f g : PQForm n) : ℂ :=
+  (Real.Gamma (n + α) / (2 ^ n * Real.pi ^ n * Real.Gamma α) : ℝ) *
+    ∫ z in dom ρ, pqDensity ρ α f g z
+
+/-- The inner product of the norm `‖f‖_{ℓ,ω}` of Remark 1. -/
+def kahlerIp (ρ : (Fin n → ℂ) → ℝ) (ℓ : ℝ) (f g : PQForm n) : ℂ :=
+  ∫ z in dom ρ, kahlerDensity ρ ℓ f g z
+
+/-- A `(0,q)`-form as a `(p,q)`-form with `p = 0`. -/
+def ofForm (f : Form n) : PQForm n := Pi.single ∅ f
+
+/-- The integral `m_{γ,j,k}` of p. 263. -/
+def mInt (γ j k : ℝ) (a : ℂ) : ℂ :=
+  ((γ + 1) / Real.pi : ℝ) * ∫ τ in Metric.ball (0 : ℂ) 1, ((1 - ‖τ‖ ^ 2) ^ γ : ℝ) *
+    ((1 - a * conj τ) ^ (-j : ℂ) * (1 - conj a * τ) ^ (-k : ℂ))
+
+/-- `a = √(1-|ζ|²) √(1-|z|²) / (1 - ζ̄·z)`, p. 263. -/
+def aFun (ζ z : Fin n → ℂ) : ℂ := (√(-rhoBall n ζ) * √(-rhoBall n z) : ℝ) / (1 - bdot ζ z)
+
+/-- The coefficient of `dz̄_J` in the kernel `h^b_α` of p. 261, `q = #J`, as a form in `dζ`. For
+`q = 0` the paper writes `1/(q x^q)` as `log x`; it must be `-log x` (NOTEBOOK N-69). -/
+def kernelHBdry (α : ℝ) (J : Finset (Fin n)) (ζ z : Fin n → ℂ) : Finset (Fin n) → ℂ :=
+  let m : ℝ := α + n - #J - 1
+  (if #J = 0 then
+      -(Real.Gamma m / Real.Gamma (n + α) : ℝ) * Complex.log (1 - bdot z ζ) /
+        (1 - bdot ζ z) ^ (m : ℂ)
+    else ((#J - 1).factorial * Real.Gamma m / Real.Gamma (n + α) : ℝ) /
+      ((1 - bdot ζ z) ^ (m : ℂ) * (1 - bdot z ζ) ^ #J)) • basisForm J
+
+/-- The operator `H^b_α` with kernel `h^b_α`; its values are of interest on `∂𝔹`. -/
+def opHBdry (α : ℝ) (f : Form n) : Form n := fun J z ↦
+  if J = Finset.univ then 0 else pairing α f fun ζ ↦ kernelHBdry α J ζ z
+
+/-- The coefficient of `dz̄_J` in the kernel `h_α` of the operator `H'_α`, pp. 264–265, `q = #J`, as
+a form in `dζ`, with the constants that the paper does not compute. -/
+def kernelH (α : ℝ) (J : Finset (Fin n)) (ζ z : Fin n → ℂ) : Finset (Fin n) → ℂ :=
+  let m : ℝ := α + n - #J - 1
+  let a := aFun ζ z
+  if #J = 0 then
+    (-(Real.Gamma m / Real.Gamma (n + α) : ℝ) / (1 - bdot ζ z) ^ (m : ℂ) *
+      (((α - 1) / Real.pi : ℝ) * ∫ τ in Metric.ball (0 : ℂ) 1, ((1 - ‖τ‖ ^ 2) ^ (α - 2) : ℝ) *
+        ((Complex.log (1 - bdot z ζ) + Complex.log (1 - conj a * τ)) *
+          (1 - a * conj τ) ^ (-m : ℂ)))) • basisForm J
+  else
+    ((#J - 1).factorial * Real.Gamma m / Real.Gamma (n + α) : ℝ) •
+      ((mInt (α - 2) m #J a / ((1 - bdot ζ z) ^ (m : ℂ) * (1 - bdot z ζ) ^ #J)) • basisForm J +
+        ((m / α : ℝ) * mInt (α - 1) (m + 1) #J a /
+          ((1 - bdot ζ z) ^ ((m + 1 : ℝ) : ℂ) * (1 - bdot z ζ) ^ #J)) •
+            wedge (fun j ↦ conj (ζ j)) (contract z (basisForm J)))
+
+/-- The operator `H'_α`. -/
+def opH (α : ℝ) (f : Form n) : Form n := fun J z ↦ pairing α f fun ζ ↦ kernelH α J ζ z
+
+/-- `√(-ρ) |v|_E + |∂̄ρ ∧ v|_E` for the ball, `|·|_E` the Euclidean norm of a form. -/
+def hsNorm (z : Fin n → ℂ) (v : Finset (Fin n) → ℂ) : ℝ :=
+  √(-rhoBall n z) * √(∑ J, ‖v J‖ ^ 2) + √(∑ J, ‖wedge (dbarRho (rhoBall n) z) v J‖ ^ 2)
+
+end CH
+
+end
+
+end
+
+run_cmd do
+  let source := `CanonicalHomotopy.Omitted.FibreLog
+  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
+  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
+
+section
+
+public section
+
+open MeasureTheory Set Finset
+
+open scoped ComplexConjugate
+
+namespace CH
+
+variable {n : ℕ} {α γ : ℝ}
+
+/-- **Remark 6**: the first term in the integral for `h⁰_α` does not depend on `a`. -/
+theorem remark6_first (hα : 1 < α) (N : ℝ) {a : ℂ} (ha : ‖a‖ < 1) : mInt (α - 2) N 0 a = 1 := by
+  sorry
+
+/-- **Remark 6**: the integral with the logarithm is `Φ(|a|²)` with `Φ(0) = 0`; the formula for `Φ'`
+has the factor `-(α + n - 1)` (in the paper `α + n`); and `Φ` is `log (1 - x)` plus a rational
+function. -/
+theorem remark6_phi (hn : 0 < n) (hα : 1 < α) : ∃ Φ Φ' : ℝ → ℝ, Φ 0 = 0 ∧
+    (∀ a : ℂ, ‖a‖ < 1 →
+      ((α - 1) / Real.pi : ℝ) * ∫ τ in Metric.ball (0 : ℂ) 1, ((1 - ‖τ‖ ^ 2) ^ (α - 2) : ℝ) *
+        (Complex.log (1 - conj a * τ) * (1 - a * conj τ) ^ (-(α + n - 1 : ℝ) : ℂ)) =
+      (Φ (‖a‖ ^ 2) : ℂ)) ∧
+    (∀ x ∈ Ioo (-1 : ℝ) 1, HasDerivAt Φ (Φ' x) x) ∧
+    (∀ a : ℂ, ‖a‖ < 1 → (Φ' (‖a‖ ^ 2) : ℂ) =
+      (-(α + n - 1) / Real.pi : ℝ) * ∫ τ in Metric.ball (0 : ℂ) 1, ((1 - ‖τ‖ ^ 2) ^ (α - 1) : ℝ) *
+        ((1 - a * conj τ) ^ (-(α + n : ℝ) : ℂ) * (1 - conj a * τ)⁻¹)) ∧
+    ∃ Q : Polynomial ℝ, ∀ x ∈ Ico (0 : ℝ) 1,
+      Φ x = Real.log (1 - x) + Q.eval x / (1 - x) ^ (n - 1) := by
+  sorry
+
+/-- **Remark 6**: `∂m_{γ,j,k} = (jk/(γ+2)) m_{γ+1,j+1,k+1} ∂|a|²`; the paper has `jk/γ`. -/
+theorem remark6_dm (hγ : -1 < γ) (j k : ℝ) {ζ z : Fin n → ℂ} (hζ : ζ ∈ dom (rhoBall n))
+    (hz : z ∈ dom (rhoBall n)) (h : ζ ≠ z) (i : Fin n) :
+    dz i (fun w ↦ mInt γ j k (aFun w z)) ζ =
+      (j * k / (γ + 2) : ℝ) * mInt (γ + 1) (j + 1) (k + 1) (aFun ζ z) *
+        dz i (fun w ↦ ((‖aFun w z‖ ^ 2 : ℝ) : ℂ)) ζ := by
+  sorry
+
+/-- **Remark 6**: for `1 ≤ q ≤ n - 1` the fibre integrals of the kernel `h^q_α` are Jacobi
+polynomials in `|a|²` divided by `(1 - |a|²)^{n-1}`. -/
+theorem remark6_jacobi {q : ℕ} (hα : 1 < α) (hq : 1 ≤ q) (hqn : q + 1 ≤ n) {a : ℂ}
+    (ha : ‖a‖ < 1) :
+    mInt (α - 2) (α + n - q - 1) q a =
+      (((1 - ‖a‖ ^ 2) ^ (n - 1))⁻¹ * ((n - q - 1).factorial /
+        (ascPochhammer ℝ (n - q - 1)).eval α) *
+          jacobiAt (n - q - 1) (α - 1) (1 - n) (‖a‖ ^ 2) : ℝ) ∧
+    mInt (α - 1) (α + n - q) q a =
+      (((1 - ‖a‖ ^ 2) ^ (n - 1))⁻¹ * ((n - q - 1).factorial /
+        (ascPochhammer ℝ (n - q - 1)).eval (α + 1)) *
+          jacobiAt (n - q - 1) α (1 - n) (‖a‖ ^ 2) : ℝ) := by
+  sorry
+
+end CH
+
+end
+
+end
+
+run_cmd do
+  let source := `CanonicalHomotopy.Omitted.GraphDensity
+  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
+  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
+
+section
+
+public section
+
+open MeasureTheory Set Finset
+
+open scoped ComplexConjugate ContDiff
+
+namespace CH
+
+variable {n : ℕ} {ρ : (Fin n → ℂ) → ℝ} {α : ℝ}
+
+/-- **Lemma 3.5**, corrected: for `α ≥ 1`, if `f` and `∂̄f = g` are in `L²_α`, then there are test
+forms `φ` with `φ → f` and `∂̄φ → g` in `L²_α`. -/
+theorem lemma35 (hρ : IsDefining ρ) (hα : 1 ≤ α) {f g : Form n} (hf : MemL2 ρ α f)
+    (hg : MemL2 ρ α g) (hfg : IsWeakDbar (dom ρ) f g) {ε : ℝ} (hε : 0 < ε) :
+    ∃ φ : Form n, (∀ J, IsTest (dom ρ) (φ J)) ∧ (ip ρ α (f - φ) (f - φ)).re < ε ∧
+      (ip ρ α (g - dbar φ) (g - dbar φ)).re < ε := by
+  sorry
+
+/-- **Lemma 3.5 is false as printed**, for every `α ≥ 1`: in the disc, for the operator
+`𝒫 = ∂̄*_c` of order one with smooth coefficients, there is `f ∈ L²_α`, smooth in the disc, with
+`𝒫f = 0`, such that `(f, 𝒫f)` is not a limit of `(g, 𝒫g)` with `g` smooth up to the boundary. -/
+theorem lemma35_printed_false (hα : 1 ≤ α) :
+    ∃ c : ℝ, 0 < c ∧ ∃ f : Form 1, (∀ J, ContDiffOn ℝ ∞ (f J) (dom (rhoBall 1))) ∧
+      MemL2 (rhoBall 1) α f ∧ (∀ J, ∀ z ∈ dom (rhoBall 1), dbarStarBall c f J z = 0) ∧
+      ∃ ε : ℝ, 0 < ε ∧ ∀ g : Form 1, SmoothUpTo (rhoBall 1) g →
+        MemL2 (rhoBall 1) α (f - g) ∧ MemL2 (rhoBall 1) α (dbarStarBall c g) ∧
+        ε ≤ (ip (rhoBall 1) α (f - g) (f - g)).re +
+          (ip (rhoBall 1) α (dbarStarBall c g) (dbarStarBall c g)).re := by
+  sorry
+
+end CH
+
+end
+
+end
+
+run_cmd do
+  let source := `CanonicalHomotopy.Omitted.Remark1
+  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
+  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
+
+section
+
+public section
+
+open MeasureTheory Set Finset
+
+open scoped ComplexConjugate
+
+namespace CH
+
+variable {n p q : ℕ} {ρ : (Fin n → ℂ) → ℝ} {α ℓ : ℝ}
+
+/-- On `(0,q)`-forms `pqDensity` is the integrand of (1.1). -/
+theorem pqDensity_ofForm (ρ : (Fin n → ℂ) → ℝ) (α : ℝ) (f g : Form n) :
+    pqDensity ρ α (ofForm f) (ofForm g) = density ρ α f g := by
+  sorry
+
+/-- **Remark 1**: `⟨f, g⟩_Ω dV = (-ρ)^{n-p-q} ⟨f, g⟩_ω ωⁿ/n!` for `(p,q)`-forms. Only
+the bidegree of `f` matters, because forms of different bidegree are orthogonal. -/
+theorem remark1_density {f g : PQForm n} (hf : IsBidegree p q f) {z : Fin n → ℂ}
+    (hz : z ∈ dom ρ) :
+    pqDensity ρ α f g z = kahlerDensity ρ ((n : ℝ) - p - q + α) f g z := by
+  sorry
+
+/-- **Remark 1, (2.4)**. -/
+theorem remark1_norm (hρ : IsDefining ρ) {f g : PQForm n} (hf : IsBidegree p q f) :
+    pqIp ρ α f g = (Real.Gamma (n + α) / (2 ^ n * Real.pi ^ n * Real.Gamma α) : ℝ) *
+      kahlerIp ρ ((n : ℝ) - p - q + α) f g := by
+  sorry
+
+/-- **Remark 1**, the other form of (2.3): `‖u‖_{ℓ,ω} ≤ C_ℓ ‖f‖_{ℓ,ω}` for `ℓ > n - q`; `C`
+depends on `ρ`, `ℓ` and `q`. -/
+theorem remark1_estimate (hρ : IsDefining ρ) (hℓ : (n : ℝ) - q < ℓ) :
+    ∃ C : ℝ, ∀ f : Form n, IsDegree (q + 1) f →
+      (∀ J, AEStronglyMeasurable (f J) (volume.restrict (dom ρ))) →
+      IntegrableOn (kahlerDensity ρ ℓ (ofForm f) (ofForm f)) (dom ρ) → IsWeakDbar (dom ρ) f 0 →
+      ∃ u : Form n, IsDegree q u ∧
+        (∀ J, AEStronglyMeasurable (u J) (volume.restrict (dom ρ))) ∧
+        IntegrableOn (kahlerDensity ρ ℓ (ofForm u) (ofForm u)) (dom ρ) ∧
+        IsWeakDbar (dom ρ) u f ∧
+        √(kahlerIp ρ ℓ (ofForm u) (ofForm u)).re ≤
+          C * √(kahlerIp ρ ℓ (ofForm f) (ofForm f)).re := by
+  sorry
+
+end CH
+
+end
+
+end
+
+run_cmd do
+  let source := `CanonicalHomotopy.Omitted.HenkinSkoda
+  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
+  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
+
+section
+
+public section
+
+open MeasureTheory Set Finset
+
+namespace CH
+
+variable {n : ℕ}
+
+open Kernel
+
+/-- **(1.4)** in the ball, for forms that are smooth up to the boundary: `∂̄u = f` has a solution,
+smooth up to the boundary, with
+`∫_{∂𝔹} |∂̄ρ ∧ u|_E ≤ C ∫_𝔹 (-ρ)^{-1/2} (√(-ρ) |f|_E + |∂̄ρ ∧ f|_E)`.
+Both integrals converge, and `C` depends only on `n`. Forms that are not smooth up to the boundary
+are not covered. -/
+theorem estimate14_ball (n : ℕ) : ∃ C : ℝ, 0 ≤ C ∧ ∀ (q : ℕ) (f : Form n), IsDegree (q + 1) f →
+    SmoothUpTo (rhoBall n) f → (∀ J, ∀ z ∈ dom (rhoBall n), dbar f J z = 0) →
+    ∃ u : Form n, IsDegree q u ∧ SmoothUpTo (rhoBall n) u ∧
+      (∀ J, ∀ z ∈ dom (rhoBall n), dbar u J z = f J z) ∧
+      IntegrableOn (fun z ↦ (-rhoBall n z) ^ (-(1 / 2) : ℝ) * hsNorm z (f · z))
+        (dom (rhoBall n)) ∧
+      Integrable (fun z ↦ √(∑ J, ‖wedge (dbarRho (rhoBall n) z) (u · z) J‖ ^ 2))
+        (sphereMeasure n) ∧
+      ∫ z, √(∑ J, ‖wedge (dbarRho (rhoBall n) z) (u · z) J‖ ^ 2) ∂sphereMeasure n ≤
+        C * ∫ z in dom (rhoBall n), (-rhoBall n z) ^ (-(1 / 2) : ℝ) * hsNorm z (f · z) := by
+  sorry
+
+end CH
+
+end
+
+end
+
+run_cmd do
+  let source := `CanonicalHomotopy.Omitted.KernelDerivative
+  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
+  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
+
+section
+
+public section
+
+open MeasureTheory Set Finset Filter
+
+open scoped ComplexConjugate
+
+namespace CH
+
+open Kernel
+
+variable {n : ℕ} {α : ℝ}
+
+/-- **Remark 6**: `k_α = ∂_ζ h_α`, with the kernel (5.3) of `K_α`. For `J = univ` both sides are
+`0`. -/
+theorem remark6_kernel (hα : 1 < α) (J : Finset (Fin n))
+    {ζ z : Fin n → ℂ} (hζ : ζ ∈ dom (rhoBall n)) (hz : z ∈ dom (rhoBall n)) (h : ζ ≠ z)
+    (K : Finset (Fin n)) :
+    kernelInt α J ζ z K = ∑ j ∈ K, sgn j K * dz j (fun w ↦ kernelH α J w z (K.erase j)) ζ := by
+  sorry
+
+end CH
+
+end
+
+end
+
+run_cmd do
+  let source := `CanonicalHomotopy.Omitted.KernelH
+  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
+  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
+
+section
+
+public section
+
+open MeasureTheory Set Finset
+
+open scoped ComplexConjugate
+
+namespace CH
+
+variable {n : ℕ} {α : ℝ}
+
+open Kernel
+
+/-- The integrals that define `H'_α f` converge absolutely. -/
+theorem integrableOn_kernelH (hn : 0 < n) (hα : 1 < α) {f : Form n} (hf : SmoothUpTo (rhoBall n) f)
+    (J : Finset (Fin n)) {z : Fin n → ℂ} (hz : z ∈ dom (rhoBall n)) :
+    IntegrableOn (density (rhoBall n) α f fun I ζ ↦ conj (kernelH α J ζ z I))
+      (dom (rhoBall n)) := by
+  sorry
+
+/-- **Lemma 5.3**, the symmetry: `(H'_α f, φ)_α = (f, H'_α φ)_α`, and both integrals converge. The
+forms may have components of all degrees, also of degree `n`. -/
+theorem lemma53_symm (hn : 0 < n) (hα : 1 < α) {f φ : Form n} (hf : SmoothUpTo (rhoBall n) f)
+    (hφ : SmoothUpTo (rhoBall n) φ) :
+    IntegrableOn (density (rhoBall n) α (opH α f) φ) (dom (rhoBall n)) ∧
+      IntegrableOn (density (rhoBall n) α f (opH α φ)) (dom (rhoBall n)) ∧
+      ip (rhoBall n) α (opH α f) φ = ip (rhoBall n) α f (opH α φ) := by
+  sorry
+
+end CH
+
+end
+
+end
+
+run_cmd do
+  let source := `CanonicalHomotopy.Omitted.KernelHSmooth
+  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
+  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
+
+section
+
+public section
+
+open MeasureTheory Set Finset
+
+open scoped ContDiff
+
+namespace CH
+
+open Kernel
+
+variable {n : ℕ} {α : ℝ}
+
+/-- `H^b_α` maps forms that are smooth up to the boundary to smooth tangential forms (p. 261).
+The integrals converge for `|z| = 1` (`Kernel.integrableOn_ballW_hbScalar_mul`). -/
+theorem isSmoothB_opHBdry (hα : 0 < α) {f : Form n} (hf : SmoothUpTo (rhoBall n) f) :
+    IsSmoothB (rhoBall n) (opHBdry α f) := by
+  sorry
+
+/-- **The operator `H'_α` of p. 262**: `(H'_α f)~ = H^b_{α-1} f̃` as tangential forms, almost
+everywhere on the sphere of `ℂⁿ⁺¹`. -/
+theorem opHBdry_lift (hn : 0 < n) (hα : 1 < α) {f : Form n} (hf : SmoothUpTo (rhoBall n) f) :
+    TangEq (rhoBall (n + 1)) (opHBdry (α - 1) (lift f)) (lift (opH α f)) := by
+  sorry
+
+/-- **Lemma 5.3**, the regularity: `H'_α f` is smooth up to the boundary if `f` is. -/
+theorem lemma53_smooth (hα : 1 < α) {f : Form n} (hf : SmoothUpTo (rhoBall n) f) :
+    ∃ F : Form n, SmoothUpTo (rhoBall n) F ∧ ∀ J, EqOn (F J) (opH α f J) (dom (rhoBall n)) := by
+  sorry
+
+end CH
+
+end
+
+end
+
+run_cmd do
+  let source := `CanonicalHomotopy.Omitted.LocalSolvability
+  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
+  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
+
+section
+
+public section
+
+open MeasureTheory Set Finset
+
+open scoped ComplexConjugate ContDiff
+
+namespace CH
+
+variable {n : ℕ} {ρ : (Fin n → ℂ) → ℝ} {α : ℝ}
+
+/-- **Theorem 2.2**, as stated in the paper: for `α > 0` every closed `f ∈ L²_loc` of degree `q + 1`
+is `∂̄u` with `u ∈ L²_loc`, and `‖u‖²_α ≤ C ‖f‖²_{α+1}`, estimate (2.3), if the right side is
+finite; `C` depends only on `ρ` and `α`. -/
+theorem theorem22_loc (hρ : IsDefining ρ) (hα : 0 < α) : ∃ C : ℝ, ∀ q (f : Form n),
+    IsDegree (q + 1) f →
+    (∀ J, ∀ K ⊆ dom ρ, IsCompact K → MemLp (f J) 2 (volume.restrict K)) →
+    IsWeakDbar (dom ρ) f 0 → ∃ u, IsDegree q u ∧
+      (∀ J, ∀ K ⊆ dom ρ, IsCompact K → MemLp (u J) 2 (volume.restrict K)) ∧
+      IsWeakDbar (dom ρ) u f ∧
+      (MemL2 ρ (α + 1) f → MemL2 ρ α u ∧ (ip ρ α u u).re ≤ C * (ip ρ (α + 1) f f).re) := by
   sorry
 
 end CH

@@ -16,12 +16,12 @@ Let `D = {ρ < 0}` be strictly pseudoconvex, with the metric form `Ω = (−ρ) 
 
 ## Main results
 
-All 84 main results are proved without `sorry`, use only the axioms `propext`, `Classical.choice` and `Quot.sound`, and are accepted by comparator against the self-contained file `CHChallenge.lean`.
+All 102 main results are proved without `sorry`, use only the axioms `propext`, `Classical.choice` and `Quot.sound`, and are accepted by comparator against the self-contained file `CHChallenge.lean`.
 
 | Paper | Lean (namespace `CH`) |
 |---|---|
 | Lemma 2.1 | `lemma21_inner`, `lemma21_volume`, `lemma21_bigB` |
-| Theorem 2.2 with the estimate (2.3), all `α > 0`; solvability in `L²_α` | `theorem22` (for `‖f‖_{α+1} < ∞`), `solvable`; for the ball also `solvable_ball`, by a different proof, and `IsCanonical.norm_le` (`‖K_α‖² ≤ 1/α`) |
+| Theorem 2.2 with the estimate (2.3), all `α > 0`; solvability in `L²_α` | `theorem22_loc` (every closed `f ∈ L²_loc`, as in the paper), `theorem22` (for `‖f‖_{α+1} < ∞`), `solvable`; for the ball also `solvable_ball`, by a different proof, and `IsCanonical.norm_le` (`‖K_α‖² ≤ 1/α`) |
 | Existence and uniqueness of `P_α`, `K_α` | `exists_isProj`, `exists_isCanonical`, `exists_isCanonical_ball`, `IsProj.ae_eq`, `IsCanonical.ae_eq` |
 | (1.3), Proposition 3.7, (3.6) | `homotopy`, `prop37`, `exists_isGreen`, `IsGreen.box_eq`, `IsGreen.of_box` |
 | Propositions 3.1–3.4, 3.6 | `prop31`, `prop32`, `prop34`, `prop34_iff`, `prop36` |
@@ -35,14 +35,21 @@ All 84 main results are proved without `sorry`, use only the axioms `propext`, `
 | Theorem 6.1, Proposition 6.2, Theorem 6.3 | `theorem61_*`, `prop62_*`, `homotopy_pq`, `theorem63_a` … `theorem63_c2` |
 | (6.6), (6.7), Proposition 6.4 | `estimate66`, `estimate66_kernel`, `estimate67`, `proposition64_ball`, `proposition64_boundary` |
 | Remarks 2 and 4, corrected | `remark2_*`, `remark4_*` |
+| Lemma 3.5, corrected (for `∂̄`), and a counterexample to the printed one | `lemma35`, `lemma35_printed_false` |
+| Remark 1 with (2.4): the metric `ω = i∂∂̄ log(1/(−ρ))` | `pqDensity_ofForm`, `remark1_density`, `remark1_norm`, `remark1_estimate` |
+| Lemma 5.3: `H'_α` is symmetric and preserves smoothness | `lemma53_symm`, `lemma53_smooth`, `opHBdry_lift`, `isSmoothB_opHBdry`, `integrableOn_kernelH` |
+| Remark 6, with corrected constants; `k_α = ∂_ζ h_α` | `remark6_first`, `remark6_phi`, `remark6_dm`, `remark6_jacobi`, `remark6_kernel` |
+| (1.4) in the ball, for forms smooth up to the boundary | `estimate14_ball` |
 
 ### Hypotheses and limits
 
-- **Theorem 2.2** is quoted in the paper. Here it is proved on every domain, with the estimate (2.3), by the method of Donnelly and Fefferman that the paper mentions. It is stated for closed `f` with `‖f‖_{α+1} < ∞`. The paper also claims solvability for `f` only in `L²_loc`; that is not covered, and not used.
+- **Theorem 2.2** is quoted in the paper. Here it is proved on every domain, with the estimate (2.3), by the method of Donnelly and Fefferman that the paper mentions. `theorem22_loc` is the statement of the paper: every closed `f ∈ L²_loc` has a solution in `L²_loc`, with (2.3) if `‖f‖_{α+1} < ∞`.
 - **Solvability of `∂̄_b`** on `∂D`, which the paper quotes from Folland–Kohn, is proved for every domain and every `n` (`solvableB`), by a different method: a form on `∂D` is extended to a closed form in `L²(D)`, the equation is solved in `D` with an estimate near `∂D`, and the solution is restricted to `∂D`. No main result has a quoted theorem as a hypothesis.
 - **Section 5 and Section 6** (the ball): the boundary homotopy formula (5.5), which the paper quotes, is not used.
 - **The estimates (6.6)–(6.9)** are proved for forms that are smooth up to the boundary, with explicit ranges of `α`.
-- **Not formalized:** (1.4), Remark 1, Remarks 5 and 6, Lemma 5.3, Lemma 3.5 (false as printed, not needed), and some remarks in the text. The complete list is in [`blueprint/README.md`](blueprint/README.md).
+- **The kernel of `H'_α`** (Lemma 5.3) is not printed with its constants. It is computed here (`opH`), and `opHBdry_lift` proves that it is the operator that the paper defines through the sphere of `ℂⁿ⁺¹`.
+- **(1.4)**, the estimate of Henkin and Skoda, which the paper quotes for every `D`, is proved only in the ball and for `f` smooth up to the boundary.
+- **Not formalized:** (1.4) for general `D` (the known proofs use integral formulas, which we did not find in any Lean library), Remark 5 (it compares kernels that the paper does not write), and some remarks in the text. The complete list is in [`blueprint/README.md`](blueprint/README.md).
 
 ### Corrections to the paper
 
@@ -58,9 +65,9 @@ A corrected version of the paper is in [`fixed/canonical_homotopy_fixed.pdf`](fi
 
 | Path | Content |
 |---|---|
-| `CanonicalHomotopy/` | The library. `Defs.lean` contains every definition used in the main statements. |
+| `CanonicalHomotopy/` | The library. `Defs.lean` contains the definitions used in the main statements; those of the results of M16 are in `Omitted/Defs.lean` (and `kahlerMatrix` in `Adjoint/Divergence.lean`). |
 | `PaperLib/` | Part of a library of the Formal Papers Authors (Google DeepMind): the weighted `L²` estimate for `∂̄`. See [`VENDORED.md`](VENDORED.md). |
-| `blueprint/` | One document per module (M01–M15) with detailed proofs, Lean statements and dependencies. Start with `blueprint/README.md`. |
+| `blueprint/` | One document per module (M01–M16) with detailed proofs, Lean statements and dependencies. Start with `blueprint/README.md`. |
 | `NOTEBOOK.md` | Mistakes, clarifications and simplifications found in the paper. |
 | `reviews/` | Reports of the independent referees (Claude agents). |
 | `fixed/` | The corrected paper. |

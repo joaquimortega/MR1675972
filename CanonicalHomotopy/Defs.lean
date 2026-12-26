@@ -13,9 +13,10 @@ public import Mathlib
 M. Andersson, J. Boo, J. Ortega-Cerdà, *Canonical homotopy operators for the `∂̄` complex in
 strictly pseudoconvex domains*, Bull. Soc. Math. France **126** (1998), 245–271 (MR1675972).
 
-This file imports only `Mathlib` and contains every definition that appears in the statements of
-the main theorems. The definitions that the main theorems use are copied into `CHChallenge.lean`,
-so it must stay free of project imports.
+This file imports only `Mathlib` and contains the definitions that appear in the statements of
+the main theorems; those of the results that no other proof uses are in `Omitted/Defs.lean`, and
+`kahlerMatrix` is in `Adjoint/Divergence.lean`. The definitions that the main theorems use are
+copied into `CHChallenge.lean`, so it must stay free of project imports.
 
 ## Conventions
 

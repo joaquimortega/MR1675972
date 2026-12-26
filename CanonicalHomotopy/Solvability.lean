@@ -425,8 +425,8 @@ private theorem exists_norm_density_self_le_normSum (hρ : IsDefining ρ) : ∃ 
     _ = K * (T + W) * (normSum (u · z) * (-ρ z) ^ (α - 1)) := by ring
 
 /-- **Theorem 2.2**, for `‖f‖_{α+1} < ∞`: for `α > 0`, every closed form `f ∈ L²_{α+1}` of degree
-`q + 1` is `∂̄u`, with `‖u‖²_α ≤ C ‖f‖²_{α+1}`, estimate (2.3); `C` depends only on `ρ` and `α`. The
-solvability for `f` only in `L²_loc`, also stated in the paper, is not claimed. -/
+`q + 1` is `∂̄u`, with `‖u‖²_α ≤ C ‖f‖²_{α+1}`, estimate (2.3); `C` depends only on `ρ` and `α`. For
+`f` only in `L²_loc` see `theorem22_loc`. -/
 theorem theorem22 (hρ : IsDefining ρ) (hα : 0 < α) : ∃ C, ∀ q (f : Form n), IsDegree (q + 1) f →
     IsClosedL2 ρ (α + 1) f → ∃ u, IsDegree q u ∧ MemL2 ρ α u ∧ IsWeakDbar (dom ρ) u f ∧
       (ip ρ α u u).re ≤ C * (ip ρ (α + 1) f f).re := by

@@ -86,6 +86,24 @@
   "CH.remark4_boundary",
   "CH.remark4_singularity",
   "CH.remark4_disc",
-  "CH.remark4_disc_operator"
+  "CH.remark4_disc_operator",
+  "CH.pqDensity_ofForm",
+  "CH.remark1_density",
+  "CH.remark1_norm",
+  "CH.remark1_estimate",
+  "CH.lemma35",
+  "CH.lemma35_printed_false",
+  "CH.theorem22_loc",
+  "CH.remark6_first",
+  "CH.remark6_phi",
+  "CH.remark6_dm",
+  "CH.remark6_jacobi",
+  "CH.remark6_kernel",
+  "CH.integrableOn_kernelH",
+  "CH.lemma53_symm",
+  "CH.isSmoothB_opHBdry",
+  "CH.opHBdry_lift",
+  "CH.lemma53_smooth",
+  "CH.estimate14_ball"
  ]
 }

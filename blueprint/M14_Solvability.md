@@ -159,7 +159,7 @@ bounded), and `c·model ρ (α+1) z f ≤ |density_{α+1}(f,f)|`. The densities 
 **`solvable`**. `L²_α ⊂ L²_{α+1}`: `density_{α+1} = t·density_α` and `t ≤ T`.
 
 ## 5. Differences from the paper
-The paper says "`f` in `L²_loc`"; here `‖f‖_{α+1} < ∞`. For `‖f‖_{α+1} = ∞` the estimate says nothing, and only the existence of a local solution is left, which is not used.
+The paper says "`f` in `L²_loc`"; here `‖f‖_{α+1} < ∞`. For `‖f‖_{α+1} = ∞` the estimate says nothing, and only the existence of a local solution is left, which is not used; see `theorem22_loc`, M16.
 
 ## 6. Lean statements
 They are in the five files of §0; the names here are those of Lean.
